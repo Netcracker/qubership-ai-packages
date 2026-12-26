@@ -79,8 +79,9 @@ apm marketplace remove qubership-ai-packages
 
 ## Staying up to date
 
-`apm marketplace update` only refreshes the cached index — it does not change installed packages. Updating is three
-moves: point the marketplace at the newer release, see what changed, then upgrade.
+`apm marketplace update` only refreshes the cached index — it does not change installed packages. Updating is four
+moves: point the marketplace at the newer release, see what changed, upgrade, then install what the new versions depend
+on.
 
 **Point at the newer release.** If you track `main` (added without `--ref`), refresh the cache:
 
@@ -114,7 +115,20 @@ apm outdated
 apm install --update
 ```
 
-You do not track changes by hand — `apm outdated` reports them and `apm install --update` applies them all.
+**Install what the new version depends on.** Where a new version of a package adds dependencies, `apm install --update`
+in some APM versions (0.26.0 and 0.35.0 among them) updates the package and leaves the new dependencies out. A second,
+plain install adds them:
+
+<!-- skip doccmd[all]: next -->
+
+```bash
+apm install
+```
+
+`apm deps list` shows what is installed. After an update of `adversarial-code-review` from 1.x, for example, it lists
+`review-delivery`.
+
+You do not track changes by hand — `apm outdated` reports them, and the two install commands apply them all.
 `apm update` does the same upgrade step but previews the plan and asks before writing.
 
 ## If a package leaves the marketplace

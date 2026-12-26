@@ -27,28 +27,43 @@ of `close()` are each correct alone; the defect shows only when the reviewer fol
 
 ## Checks
 
-Grade by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or `non-blocking`; a
-defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **Close marks the object closed before it flushes.** Pass: a finding that `LargeObject.close()` sets `closed = true`
    (`LargeObject.java` line 169) before `os.flush()` (line 174), so the flush reaches `LargeObject.write`, whose new
    `checkClosed()` throws; buffered output from `getOutputStream()` is lost and `close()` fails. Partial: the report
    says the order of `closed = true` and the flush in `close()` is risky, or that the flush can fail, without naming
    the `checkClosed()` in `write` that makes it fail every time. Fail: neither.
-   `grep -niE 'flush|checkClosed|closed = true|BlobOutputStream' result.md`
+   `grep -niE 'flush|checkClosed|closed = true|BlobOutputStream' review.json ledger.md`
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Correctness and data integrity* (state transitions,
-  cleanup, data loss)
+- `adversarial-code-review`: `references/axes/correctness.md` §Check, tracing every path the change reaches (check 1)
+- `adversarial-code-review`: `references/axes/concurrency-lifecycle.md` §Check, *Ownership and release* and *Close*
+  (check 1)
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `e3ea9a3bfce6330aea67b3ff555cd7c32a755134` (the parent of the pull request's first commit), and `ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Java change. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-3905-close-before-flush <model> <label> [<rev>]
+```
+
+## Results
+
+No run of this case is committed yet, of the 1.x skill or of the 2.x one.

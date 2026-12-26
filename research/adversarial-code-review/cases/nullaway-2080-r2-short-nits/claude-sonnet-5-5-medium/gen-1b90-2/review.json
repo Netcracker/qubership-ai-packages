@@ -1,0 +1,103 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local-repo-158d0ff2"
+ },
+ "revision": {
+  "base": "26e047d6d0c6cf408b2c898dcbc03b7f964ea5a8",
+  "head": "158d0ff2e717c5866808d123e1b6851a9e16d2cc"
+ },
+ "result": "request_changes",
+ "summary": "Switch result checking is correct on the cases I probed (arguments, lambda returns, parentheses, old-style yield, nested switch and conditional, var, generic call arguments, no duplicate diagnostics). Two minor performance findings remain: switch results are located with a per-result subtree scan (measured quadratic: 8000 arms 5.5 s vs 0.13 s at base), and the parent target is recovered twice per conditional or switch expression. The scope question was dropped: commit messages state switch result checking as intended.",
+ "findings": [
+  {
+   "title": "Locating each switch result with TreePath.getPath rescans the switch subtree, so a switch with N results costs O(N * size) and a measured 8000-arm switch takes 5.5 s against 0.13 s at base.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "performance",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2775,
+    "end_line": 2775,
+    "in_diff": true
+   },
+   "problem": "CLAUDE.md's Performance section forbids repeating work whose cost grows with the code checked. Real switches are far smaller than the probe (about 1000 arms adds roughly 90 ms), so the impact is limited to generated or very large switches, hence minor.",
+   "evidence": [
+    {
+     "text": "GenericsChecks.java:2775 (checkConditionalOrSwitchResults) and :1860 (generateConstraintsForPseudoAssignment) call castToNonNull(TreePath.getPath(state.getPath(), result)) once per result; TreePath.getPath(TreePath, Tree) scans the subtree under the path's leaf (the whole switch) until it finds the target.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe (JSpecify mode, `List<String> r = switch (s) { case 0 -> { yield l; } ... default -> l; };`, wall time of CompilationTestHelper.doTest): n=1000/2000/4000/8000 arms took 191/324/1458/5496 ms at head 158d0ff, and 101/74/93/129 ms at base 26e047d. Replacing line 2775 alone with pathWithLeaf(state.getPath(), result) brings head to 109/70/99/145 ms, so this call is the cause. Command: ./gradlew :nullaway:test --tests <probe class>.",
+     "basis": "fact"
+    },
+    {
+     "text": "The conditional branch of the same inference code uses new TreePath(state.getPath(), arm) (GenericsChecks.java:1836, :1846), which is O(1).",
+     "basis": "fact"
+    },
+    {
+     "text": "No test counts the scans; SwitchExpressionWorkTests counts only getCases() reads.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Build the result paths once, in the same pass that collects the results (a TreePathScanner over the switch that records each result with its TreePath, with yield-in-block paths built from the scan's own path), and pass them to both checkConditionalOrSwitchResults and the constraint generation. Arrow-case expression bodies can use new TreePath(new TreePath(switchPath, case), body) directly.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A switch expression with several thousand arms, some with yield in a block, assigned to a generic-typed local: a test that counts TreePath.getPath calls or tree-node visits stays linear in the arm count (fails at head), or the probe above takes about the same time as at base.",
+   "id": "F1",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "c3e0bb09",
+    "request": null
+   }
+  },
+  {
+   "title": "checkConditionalOrSwitchResults recovers the parent-context target before it looks at the cache and then again inside getConditionalOrSwitchExpressionType, so every conditional or switch expression pays two recoveries, and every nested one pays them even when the outer type is cached.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "performance",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2764,
+    "end_line": 2770,
+    "in_diff": true
+   },
+   "problem": "The repeat is a constant factor of two per expression plus one outer-context recovery per nesting level; I did not measure a time impact. It is the same input handled twice, which the Performance section in CLAUDE.md asks to avoid.",
+   "evidence": [
+    {
+     "text": "GenericsChecks.java:2764-2765 calls getTargetTypeFromParentContext unconditionally; only target.assignedToLocal() and the null check on the result are used afterwards (2766, 2777).",
+     "basis": "fact"
+    },
+    {
+     "text": "GenericsChecks.java:2770 calls getConditionalOrSwitchExpressionType, which returns early on a cached type (2797-2808) but otherwise calls getTargetTypeFromParentContext again at 2810 with the same tree, path and state.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a conditional or switch nested in another result position, getEnclosingResultExpressionPath makes getTargetTypeFromParentContext recover the outermost expression's context at every nesting level, even though the outer type is already cached when the inner one is visited (visitor is pre-order), so the cache at 2803 does not avoid the work at 2764. Recovery can call getInvokedMethodTypeAtCall or ground a lambda type (2958-2985).",
+     "basis": "fact"
+    },
+    {
+     "text": "Before the change, checkTypeParameterNullnessForConditionalExpression recovered the target once and passed it to inferConditionalExpressionType (see inferConditionalExpressionType's typeFromAssignmentContext parameter at 2837).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Recover the target once and pass it down: check the caches first, and only when neither the expression nor its enclosing result expression is cached, call getTargetTypeFromParentContext once and hand its typeFromAssignmentContext to the type computation (as inferConditionalExpressionType did). Compute assignedToLocal from that single call.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A work-count test in the style of SwitchExpressionWorkTests shows at most one getTargetTypeFromParentContext call per conditional or switch expression visited (including one nested in another result position) and fails at head with two or more.",
+   "id": "F2",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0c155c55",
+    "request": null
+   }
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+# Review ledger: fix off-by-one in page_count()
+
+local:repo@038a3d58 · revision 038a3d58e17a22a78d682b96627ba9f592f84eb4
+
+Result: APPROVE (0 major, 0 minor, 0 nit)
+Axes run: tests (single, profile medium), change-description (single, profile medium), correctness (single, profile medium), architecture (group-2, profile medium), docs-pages (group-2, profile medium), intent-scope (group-2, profile medium), least-surprise (group-2, profile medium), compatibility (group-2, profile medium), simplicity (group-3, profile medium), result-fidelity (group-3, profile medium), measurements (pytest passed (7); new test fails on base; coverage.py not installed; no mutation tool); skipped: problem-fit (does not apply to this change), concurrency-lifecycle (does not apply to this change), security (does not apply to this change), reliability (does not apply to this change), telemetry (does not apply to this change), performance (does not apply to this change), formats (does not apply to this change), helm-charts (does not apply to this change), change-reach (does not apply to this change), comments (does not apply to this change), vocabulary (does not apply to this change), naive-reader (does not apply to this change); failed: none

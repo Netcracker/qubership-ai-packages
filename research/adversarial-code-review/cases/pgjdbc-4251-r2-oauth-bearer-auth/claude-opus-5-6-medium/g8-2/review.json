@@ -1,0 +1,2109 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "/var/tmp/eval-247/tmp/tmp.jKUh58XjSQ/repo",
+    "repository": "pgjdbc/pgjdbc",
+    "title": "feat: add OAuth Bearer authentication support"
+  },
+  "revision": {
+    "base": "15df70efac3cd70419e42f4e75307c6bfe5a9f06",
+    "head": "71d1f287c7dd94e75038246fe3a8e47c8c61ead6"
+  },
+  "result": "request_changes",
+  "scope_exclusions": [],
+  "axes": [
+    {
+      "axis": "correctness",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "security",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "tests",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md; diff coverage and mutation reports in measure/"
+    },
+    {
+      "axis": "naive-reader",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-description",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "comments",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-reach",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "reliability",
+      "status": "ran",
+      "reason": "group-1, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "formats",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "architecture",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "docs-pages",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "intent-scope",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "vocabulary",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "telemetry",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "least-surprise",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "compatibility",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "simplicity",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "problem-fit",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "result-fidelity",
+      "status": "skipped",
+      "reason": "the change computes no value users read as a result"
+    },
+    {
+      "axis": "concurrency-lifecycle",
+      "status": "skipped",
+      "reason": "no thread, lock, executor, or shared state changes, and socket ownership is as before"
+    },
+    {
+      "axis": "performance",
+      "status": "skipped",
+      "reason": "the changed code runs once per connection attempt, on no per-request or per-item path"
+    },
+    {
+      "axis": "helm-charts",
+      "status": "skipped",
+      "reason": "no Helm chart in the change"
+    },
+    {
+      "axis": "agent-instructions",
+      "status": "skipped",
+      "reason": "no instruction or decision record file in the change"
+    },
+    {
+      "axis": "measurements",
+      "status": "ran",
+      "reason": "diff coverage and mutation ran for pgjdbc without a PostgreSQL server: 63 of 203 changed lines executed, 23 of 178 mutants killed; tests of pgjdbc-mockito-test count in neither report"
+    },
+    {
+      "axis": "family-sweep",
+      "status": "skipped",
+      "reason": "no family qualified: no two findings about what the code does share a property and sites"
+    }
+  ],
+  "previous_findings": [],
+  "open_questions": [],
+  "reviewer": {
+    "model": "claude-opus-5-6"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "title": "A token or client secret set through the DataSource setters ends up in the connection URL, so `DatabaseMetaData.getURL()` and the driver's log records expose it",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "security",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 1572,
+        "end_line": 1577,
+        "symbol": "setOAuthToken",
+        "in_diff": true
+      },
+      "problem": "Anyone who logs or displays the connection's URL, or reads the driver's `FINE` log, gets a bearer token that can be replayed and a client secret that is usually long-lived. The DataSource keeps the password out of both, so a user who moves from `setPassword` to `setOAuthToken` loses that protection without notice.",
+      "evidence": [
+        {
+          "text": "`setOAuthToken` and `setOAuthClientSecret` store the value in `properties` (`pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1576`, `:1648`), and `getUrl()` appends every property present there to the URL (`:1487-1497`). The password is a separate field, passed as an argument: `DriverManager.getConnection(getUrl(), user, password)` (`:99`).",
+          "basis": "fact"
+        },
+        {
+          "text": "The URL is logged at `Driver.java:294` (`\"Connecting with URL: {0}\"`) and at `BaseDataSource.java:101` and `:106`. `PgDatabaseMetaData.getURL()` returns `PgConnection.creatingURL` (`PgDatabaseMetaData.java:121-123`, `PgConnection.java:714-716`).",
+          "basis": "fact"
+        },
+        {
+          "text": "Run at the reviewed head against a stub server that accepts the token: `getMetaData().getURL()` returned `jdbc:postgresql://127.0.0.1:33165/d?...&oauthClientSecret=CLIENT-SECRET&oauthToken=TOKEN-SECRET&...`, and the `Connecting with URL` and `Created a ...` records held the same URL. When the server refused the login, the `Failed to create a ...` record held it too. The password appeared in none of them.",
+          "basis": "fact"
+        },
+        {
+          "text": "`sslPassword` already reaches the URL the same way (`BaseDataSource.java:800-802`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "`BaseDataSource.getConnection` decides what goes into the URL and what goes beside it. It should pass a property that holds a secret as it passes the password: in the `Properties` given to `DriverManager.getConnection(url, props)`, with a URL that omits it, and log that same URL. Whether a property holds a secret is best stated once, on `PGProperty`; that would also cover `sslPassword`. The public `getUrl()` can keep its round trip with `setUrl()`. Masking only the log calls is not enough, because `DatabaseMetaData.getURL()` would still return the secrets.",
+      "reproducer": {
+        "language": "java",
+        "code": "PGSimpleDataSource ds = new PGSimpleDataSource();\nds.setUser(\"u\");\nds.setPassword(\"PASSWORD-SECRET\");\nds.setOAuthToken(\"TOKEN-SECRET\");\nds.setOAuthClientSecret(\"CLIENT-SECRET\");\ntry (Connection c = ds.getConnection()) { // server that authenticates with OAUTHBEARER\n  c.getMetaData().getURL();\n  // current:  jdbc:postgresql://.../?oauthClientSecret=CLIENT-SECRET&oauthToken=TOKEN-SECRET\n  // expected: neither secret in the URL, as for PASSWORD-SECRET\n}"
+      },
+      "suggestion": null,
+      "retest": "Connect through a `PGSimpleDataSource` on which `setOAuthToken` and `setOAuthClientSecret` were called, with the `org.postgresql` logger at `FINE`: OAuth authentication still succeeds, and neither value appears in `getMetaData().getURL()` or in any log record. The same holds for a connection attempt that fails, and for a token set with `setProperty(\"oauthToken\", ...)`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F2",
+      "title": "No test fails if the driver stops refusing a plaintext `http` issuer when it connects",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 377,
+        "end_line": 377,
+        "symbol": "resolveOAuthToken",
+        "in_diff": true
+      },
+      "problem": "If the call here were lost, or moved after `getToken`, the client secret would go to a provider with an unprotected URL, and every test would stay green.",
+      "evidence": [
+        {
+          "text": "`docs/content/documentation/use.md:558-559`: \"By default, a non-HTTPS issuer is rejected with an error at connection time.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`ValidateOAuthIssuerTest` calls `ConnectionFactoryImpl.validateOAuthIssuer` directly, so it does not depend on this call.",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuthTest.tokenProvider`, the only test that connects with a provider in its own properties, sets `PGProperty.OAUTH_ALLOW_INSECURE_ISSUER.set(props, \"true\")` (`OAuthTest.java:123`), and `TestUtil.addOAuthProperties` sets the same property for the \"all\" mode.",
+          "basis": "fact"
+        },
+        {
+          "text": "The path needs no PostgreSQL: against a `ServerSocket` that sends one `AuthenticationSASL` message, the login failed with SQLState 22023 and the provider was not called. `LoginTimeoutTest` already fakes a listening server.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add a connection test with a provider and an `http` issuer that asserts the SQLState and that the provider was not called.",
+      "reproducer": {
+        "language": "java",
+        "code": "// A fake server offers OAUTHBEARER; RecordingProvider notes whether getToken ran.\nprops.setProperty(\"oauthTokenProviderClassName\", RecordingProvider.class.getName());\nprops.setProperty(\"oauthIssuer\", \"http://issuer.example.com\");\nprops.setProperty(\"oauthAllowUnencryptedConnection\", \"true\");\n\nSQLException ex = assertThrows(SQLException.class, () -> DriverManager.getConnection(url, props));\nassertEquals(\"22023\", ex.getSQLState()); // holds at the head, but no test in the change asserts it\nassertFalse(RecordingProvider.called);"
+      },
+      "suggestion": null,
+      "retest": "A test connects with a token provider and the issuer `http://issuer.example.com`, and fails when `resolveOAuthToken` no longer checks the issuer, or checks it only after `getToken`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F3",
+      "title": "The message of commit 71d1f28 names a property and a `requireAuth` value that do not exist: `oauthAllowUnencrypted` and `oauth-bearer`",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "change-description, intent-scope",
+      "class": "C3",
+      "family": null,
+      "gate": "none",
+      "location": null,
+      "problem": "Someone who takes `oauth-bearer` from the history gets `Invalid authentication method: oauth-bearer`. The message also lists three properties where the commit documents nine.",
+      "evidence": [
+        {
+          "text": "The message says \"Add oauthToken, oauthTokenProviderClassName and oauthAllowUnencrypted to the connection parameters reference, and list oauth-bearer among the requireAuth methods.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "The commit adds `oauthAllowUnencryptedConnection` and lists `oauth` (`docs/content/documentation/use.md:574`, `:535`), and `AuthMethod.fromString` accepts only `\"oauth\"`.",
+          "basis": "fact"
+        },
+        {
+          "text": "It also documents `oauthIssuer`, `oauthAllowInsecureIssuer`, `oauthClientId`, `oauthClientSecret`, `oauthScope`, and `oauthUsername`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Reword the body, for example: \"Add the nine oauth* properties to the connection parameters reference, and list oauth among the requireAuth methods.\"",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Every property name and `requireAuth` value in the message exists in `PGProperty` and `AuthMethod`, and the message does not present a partial list as the whole.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "71d1f287c7dd94e75038246fe3a8e47c8c61ead6",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F4",
+      "title": "The message of commit 1d557ab says the OAuth tests run in a separate job, but the commit adds an axis to the existing test matrix and runs them in the coverage job",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "change-description, intent-scope",
+      "class": "C3",
+      "family": null,
+      "gate": "none",
+      "location": null,
+      "problem": "A reader who looks for an OAuth job finds none, and does not learn that the coverage job now starts Keycloak and installs the OAuth validator, or that an `all` mode routes the whole suite through OAuth.",
+      "evidence": [
+        {
+          "text": "The message reads \"ci: add job for OAuth tests run\" and \"OAuth tests require specific setup, so run them in separate job.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "The commit adds no job to `.github/workflows/main.yml`, only `COMPOSE_PROFILES` and `OAUTH` on the existing matrix job. It adds the `oauth` axis (`.github/workflows/matrix.mjs:201-209`), pins `oauth: {value: 'smoke'}` on the coverage row (`:402-403`), and requires a row for each of `no`, `smoke`, and `all` (`:436`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Reword it, for example \"ci: add an oauth axis to the test matrix\", with a body that says that the coverage job runs the smoke tests and that the `all` mode routes the whole suite through OAuth. If a separate job was the intent, move the tests there instead.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The message describes where the OAuth tests run in `main.yml` and `matrix.mjs` at that commit, and names the `all` mode if the commit still adds it.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1d557abaae39c44838b266a3312c376d1ca57c73",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F5",
+      "title": "With `sslmode=allow`, OAuth fails on the plaintext attempt and the driver never tries TLS",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness, least-surprise",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 58,
+        "end_line": 63,
+        "symbol": "OAuthAuthenticator.checkTransportEncryption",
+        "in_diff": true
+      },
+      "problem": "`sslmode=allow` connects in plaintext first and upgrades to TLS when that attempt is refused. Here the driver itself refuses to send the token, so the connection fails even against a server that offers TLS.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:59-62` throws with `PSQLState.CONNECTION_REJECTED` (08004), while `pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:451-453` retries with TLS only for `INVALID_AUTHORIZATION_SPECIFICATION` (28000).",
+          "basis": "fact"
+        },
+        {
+          "text": "Run against a stub server that offers TLS and `OAUTHBEARER`: one connection, no SSLRequest, and 08004 at the client, with `oauthToken` and with `oauthTokenProviderClassName`. When the same stub refuses a SCRAM login with 28000, the driver opens a second connection over TLS.",
+          "basis": "fact"
+        },
+        {
+          "text": "The Javadoc of `tryConnectWithSsl` states the expectation: \"plaintext is tried first, but if the server rejects it (e.g. the database requires SSL), the driver upgrades to SSL.\"",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The retry decision in `openConnectionImpl` should upgrade when the plaintext attempt failed because the mechanism needs an encrypted connection, and the failure should carry that reason, for example as an exception type of its own. Changing the SQLState to 28000 is not the way: the state would misreport the cause, and `sslmode=prefer` would also reconnect on it.",
+      "reproducer": {
+        "language": "java",
+        "code": "// The server accepts plaintext and TLS, and its pg_hba.conf has: host all testoauth all oauth ...\nprops.setProperty(\"user\", \"testoauth\");\nprops.setProperty(\"sslmode\", \"allow\");\nprops.setProperty(\"oauthToken\", token);\nDriverManager.getConnection(url, props);\n// current:  08004 \"OAUTHBEARER authentication requires an encrypted connection ...\", TLS never tried\n// expected: the driver reconnects with TLS and authenticates"
+      },
+      "suggestion": null,
+      "retest": "With `sslmode=allow` and a server that offers TLS and OAUTHBEARER, the driver opens a second connection with SSLRequest and sends the token only there, with `oauthToken` and with `oauthTokenProviderClassName`. With `sslmode=disable` the connection still fails without sending the token.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F6",
+      "title": "`requireAuth=oauth` rejects a successful OAuth login over a GSS-encrypted connection",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 1212,
+        "end_line": 1214,
+        "symbol": "doAuthentication",
+        "in_diff": false
+      },
+      "problem": "The change accepts GSS encryption as a transport for OAuth, but `AuthenticationOk` then also requires `gss` in `requireAuth`. The user sees \"Authentication method is not allowed by requireAuth\" although OAuth was the method used.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:55` accepts the transport when `pgStream.isGssEncrypted()`; `pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1212-1214` runs `AuthMethod.checkAuth(authMethods, AuthMethod.GSS)` whether or not another method finished authentication.",
+          "basis": "fact"
+        },
+        {
+          "text": "`doAuthentication` run on a stream with its GSS flags set, without Kerberos, against a stub that accepts the token: `requireAuth=oauth` fails with \"Authentication method is not allowed by requireAuth\", and `requireAuth=oauth,gss` is accepted.",
+          "basis": "fact"
+        },
+        {
+          "text": "At the merge base the `gss` check is the same and `requireAuth=oauth` is an invalid value; the change adds the value and the claim that OAuth works over GSS.",
+          "basis": "fact"
+        },
+        {
+          "text": "`enableGSSEncrypted` already calls `setFinishedAuthenticationRequests()` (`ConnectionFactoryImpl.java:708`), so that flag is true before the server sends any authentication request.",
+          "basis": "fact"
+        },
+        {
+          "text": "`requireAuth=scram-sha-256` over GSS encryption takes the same path and fails the same way, at the merge base too.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "At `AuthenticationOk`, GSS encryption should count as the authentication method only when the server requested no other authentication after the encryption was set up. `isFinishedAuthenticationRequests()` cannot tell that, because GSS setup already sets it: `doAuthentication` has to record on its own that it answered a request. Skipping the `gss` check whenever the flag is set would let `requireAuth=oauth` accept a connection on which no token was sent.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "With a GSS-encrypted stream and a completed OAUTHBEARER exchange, `requireAuth=oauth` accepts `AuthenticationOk`; `requireAuth=scram-sha-256` does the same after a completed SCRAM exchange. `requireAuth=oauth` still rejects a GSS-encrypted connection on which the server requested no authentication.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F7",
+      "title": "With the default `sslmode=prefer`, the driver sends the bearer token to a server whose certificate it never checked, and the OAuth documentation does not say so",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "security",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docs/content/documentation/use.md",
+        "side": "new",
+        "start_line": 544,
+        "end_line": 550,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "An attacker on the network path who can remove TLS, which the driver's encryption check guards against, can also terminate TLS with a self-signed certificate. The check then passes and the attacker reads a token that can be replayed. The error message and the docs name encryption as the only requirement.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:55-57` accepts any `SSLSocket`. Below `verify-ca`, `LibPQFactory.java:183-185` installs `new NonValidatingTM()`, and `SslMode.of` returns `PREFER` when neither `sslmode` nor `ssl` is set.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run at the reviewed head: a stub server with a self-signed certificate for `CN=evil.example` offered OAUTHBEARER to a client that connected to `localhost` with only `oauthToken` set. It received the token, and the driver logged no warning. `sslmode=require` gave the same result; with `sslmode=verify-full` the connection failed before the token was sent.",
+          "basis": "fact"
+        },
+        {
+          "text": "The `sslmode` entry (`docs/content/documentation/use.md:152`) says that `require`, `allow`, and `prefer` do not check the certificate, but no OAuth entry (`:544-577`) mentions it.",
+          "basis": "fact"
+        },
+        {
+          "text": "RFC 6750 and RFC 7628 are expected to require the client to validate the server's certificate before it sends a bearer token. Their text was not available to this review.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Say in the `oauthToken` and `oauthTokenProviderClassName` entries that only `sslmode=verify-full` keeps the token from an impostor server. Whether the driver should also warn, or refuse, when the certificate was not verified is a choice for the maintainers: a warning would appear on every connection of a pool that uses `sslmode=require`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The OAuth entries of `use.md` name the `sslmode` that protects the token from an impostor server, or the driver does not send the token to a server whose certificate it did not verify.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F8",
+      "title": "The data source setters expose the bean properties as `OAuthToken`, `OAuthIssuer`, and so on, so a framework that binds the documented name `oauthToken` finds no such property",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "formats",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 1568,
+        "end_line": 1577,
+        "symbol": "getOAuthToken",
+        "in_diff": true
+      },
+      "problem": "Connection pools and application servers that configure `PGSimpleDataSource` by bean property name fail for all nine OAuth properties when given the documented spelling. Once released, the accessor names are public API.",
+      "evidence": [
+        {
+          "text": "`Introspector.getBeanInfo(PGSimpleDataSource.class)` lists `OAuthToken`, `OAuthTokenProviderClassName`, `OAuthIssuer`, `OAuthAllowInsecureIssuer`, `OAuthClientId`, `OAuthClientSecret`, `OAuthScope`, `OAuthUsername`, and `OAuthAllowUnencryptedConnection`, but `requireAuth` and `gssEncMode` for their neighbors.",
+          "basis": "fact"
+        },
+        {
+          "text": "`PGProperty` and `docs/content/documentation/use.md:544` spell the property `oauthToken`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The class keeps aliases for this reason (`pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:2052-2053`): \"to help with ease-of-use with other database tools / frameworks which expect normal java bean getters / setters to exist for the property names.\"",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name the accessors `getOauthToken`/`setOauthToken`, and the same for the other eight, as `getGssEncMode` does.",
+      "reproducer": {
+        "language": "java",
+        "code": "new PropertyDescriptor(\"requireAuth\", PGSimpleDataSource.class); // works\nnew PropertyDescriptor(\"oauthToken\", PGSimpleDataSource.class);\n// current:  IntrospectionException: Method not found: isOauthToken\n// expected: resolves the getter and the setter"
+      },
+      "suggestion": null,
+      "retest": "`Introspector.getBeanInfo(PGSimpleDataSource.class)` lists a readable and writable property spelled exactly like each `oauth*` connection property, for example `oauthToken` and `oauthAllowInsecureIssuer`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F9",
+      "title": "The error for an OAuth server with no token configured does not name the property to set",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, telemetry",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 1167,
+        "end_line": 1171,
+        "symbol": "doAuthentication",
+        "in_diff": true
+      },
+      "problem": "This is the first error a new OAuth user sees, including one who set `oauthIssuer` and `oauthClientId` and expects them to be enough. It covers both \"not configured\" and \"not supported\", and lacks a verb (\"none of them configured\").",
+      "evidence": [
+        {
+          "text": "Rendered against a stub server that offers OAUTHBEARER, with a user and a password set, SQLState 08004: `The server requested SASL authentication with mechanisms [OAUTHBEARER], but none of them configured or supported by the driver.` Setting `oauthIssuer` and `oauthClientId` changes nothing.",
+          "basis": "fact"
+        },
+        {
+          "text": "With `requireAuth=oauth` and a server that offers `OAUTHBEARER` and `SCRAM-SHA-256`, the message is `Authentication method is not allowed by requireAuth`, although the missing token is the cause.",
+          "basis": "fact"
+        },
+        {
+          "text": "The SCRAM branch names its cause: \"The server requested SCRAM-based authentication, but no password was provided.\" (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1143-1144`)",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Decide separately whether the server offers OAUTHBEARER, whether `requireAuth` allows it, and whether a token source is configured. Where only the last fails and no other mechanism can be used: `The server requested OAuth authentication, but no token was provided. Set oauthToken or oauthTokenProviderClassName.` Where the driver supports no offered mechanism: `The server requested SASL authentication with mechanisms [EXAMPLE], but the driver supports none of them.` Where `requireAuth` forbids OAuth, keep the `requireAuth` error, since setting a token would not help.",
+      "reproducer": {
+        "language": "java",
+        "code": "// server: pg_hba.conf rule with method oauth\nDriverManager.getConnection(url, \"user\", \"password\");\n// current:  ... mechanisms [OAUTHBEARER], but none of them configured or supported by the driver.\n// expected: names oauthToken and oauthTokenProviderClassName"
+      },
+      "suggestion": null,
+      "retest": "With neither `oauthToken` nor `oauthTokenProviderClassName` set, a server that offers only OAUTHBEARER yields an error that names both properties, also when `oauthIssuer` is set. So does a server that offers OAUTHBEARER and SCRAM-SHA-256 with `requireAuth=oauth`. A server that offers only an unknown mechanism yields an error that names neither.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F10",
+      "title": "The error for an unencrypted connection offers only the insecure override, not the setting that turns encryption on",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "telemetry",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 59,
+        "end_line": 62,
+        "symbol": "OAuthAuthenticator.checkTransportEncryption",
+        "in_diff": true
+      },
+      "problem": "A reader who holds only this text copies the one setting it prints, and the bearer token is then sent in plaintext.",
+      "evidence": [
+        {
+          "text": "The message ends \"Set oauthAllowUnencryptedConnection=true to override (testing only).\" and names no `sslmode` value.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the default `sslmode=prefer` and a stub server without TLS, the driver falls back to plaintext and the user gets this error without having configured anything insecure.",
+          "basis": "fact"
+        },
+        {
+          "text": "On a terminal whose encoding has no section sign, it prints as `(RFC 7628 ?4)`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "For a server without TLS and the default `sslmode`, the message should read: `OAuth authentication requires an encrypted connection: without one, the bearer token is sent in plaintext. Set sslmode=verify-full (sslmode=require encrypts but does not verify the server) or gssEncMode=require. For testing only, oauthAllowUnencryptedConnection=true disables this check.` `OAuthAuthenticatorTest` asserts the current text and changes with it.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The message names a setting that encrypts the connection before it names the override.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F11",
+      "title": "The reason the server gives for rejecting a token is only logged at `WARNING`; the exception the caller gets does not carry it",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "telemetry",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 82,
+        "end_line": 87,
+        "symbol": "OAuthAuthenticator.handleAuthenticationSASLContinue",
+        "in_diff": true
+      },
+      "problem": "The status and the required scope go to a log record that names no connection or user. A pool with an expired token also writes that warning on every attempt, beside the exception.",
+      "evidence": [
+        {
+          "text": "Against a stub server that answers with an error status and then an ErrorResponse, the driver logs `WARNING: Server rejected OAuth bearer token: {\"status\":\"invalid_token\",\"scope\":\"pgjdbc\"}` and throws `FATAL: OAuth bearer authentication failed for user \"u\"` with no cause and no suppressed exception.",
+          "basis": "fact"
+        },
+        {
+          "text": "The other server error in this exchange is logged at `FINEST` and thrown (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:919-920`). The only other `WARNING` records in `core/v3` report a client setting.",
+          "basis": "fact"
+        },
+        {
+          "text": "`logServerErrorDetail=false` keeps the server's detail out of exceptions, but this record ignores it.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Keep the server's JSON and attach it to the exception thrown for the ErrorResponse that follows, subject to `logServerErrorDetail`; log it at `FINEST` like the other messages from the server. As a cause, it leaves the message that `OAuthTest.invalidToken` asserts unchanged:\n`FATAL: OAuth bearer authentication failed for user \"u\"`\n`Caused by: Server rejected the OAuth bearer token: {\"status\":\"invalid_token\",\"scope\":\"pgjdbc\"}`",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "For a server that rejects the token with an error status and scope, the thrown exception or its cause carries both, and no record above `FINE` is written for the same failure.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F12",
+      "title": "The errors for a malformed or missing token do not say where the token came from",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "telemetry",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 132,
+        "end_line": 137,
+        "symbol": "OAuthAuthenticator.buildTokenMessage",
+        "in_diff": true
+      },
+      "problem": "The driver knows whether the token came from `oauthToken` or from a provider class, but the reader has to look up a grammar. A trailing newline from a token file is a likely cause.",
+      "evidence": [
+        {
+          "text": "`oauthToken=a b` yields `Invalid OAuth bearer token format. See RFC 6750 §2.1 for details.` with SQLState 08004, and a provider that returns `bad token` yields the same text.",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuth token provider returned no token` (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:389`) does not name the provider class either, while `Unable to load OAuth token provider {0}` does (`:373`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name the source, and the position and code of the first character the grammar does not allow, but not the token. For `oauthToken=a b`: `Invalid OAuth bearer token in oauthToken: character U+0020 at index 1 is not allowed.` For a provider that returns an empty array: `OAuth token provider com.example.MyProvider returned no token`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "A token with a space from `oauthToken`, and one with a trailing newline from a provider, each yield an error that names the property or the class and does not contain the token.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F13",
+      "title": "The null-token branches cannot run, and the comment that says they already support discovery is wrong",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments, simplicity",
+      "class": "C6",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 1102,
+        "end_line": 1111,
+        "symbol": "doAuthentication",
+        "in_diff": true
+      },
+      "problem": "A maintainer who makes `resolveOAuthToken` return null for discovery, as the comment invites, gets a login in which the driver sends nothing and then waits for a server that is waiting for the driver.",
+      "evidence": [
+        {
+          "text": "The comment says \"where empty token is passed to get issuer information. Following code already has support for that, even though it's not used yet.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`handleAuthenticationSASL(oauthToken)`, the only call that sends the SASLInitialResponse, is inside `if (oauthToken != null)`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`isOAuthConfigured` and `resolveOAuthToken` test the same two properties for non-empty values, so `return null` (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:394`) is not reached. `OAuthAuthenticator.buildTokenMessage` has a matching null and empty case that only `BuildTokenMessageTest` reaches.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Make `resolveOAuthToken` return a non-null token, and drop the three null checks, the statements about discovery, and the null and empty handling in `buildTokenMessage` with its two tests. Discovery can add them back with the code that sends the empty message.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "No branch on a null or empty token remains in the `AUTH_REQ_SASL` case, or a test drives that branch through an exchange with a server and shows that an `OAUTHBEARER` SASLInitialResponse with an empty `auth=` value is sent.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F14",
+      "title": "`OAuthAuthenticator` is public in `org.postgresql.core.v3`, which exports an internal protocol handler; its sibling `ScramAuthenticator` is package-private",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "architecture",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 30,
+        "end_line": 44,
+        "symbol": "OAuthAuthenticator",
+        "in_diff": true
+      },
+      "problem": "Applications and OSGi bundles can compile against the class and its constructor, so a later signature change becomes a public API change.",
+      "evidence": [
+        {
+          "text": "`ScramAuthenticator.java` declares `final class ScramAuthenticator` with a package-private constructor.",
+          "basis": "fact"
+        },
+        {
+          "text": "The bundle exports every package outside `shaded`: `-exportcontents: !org.postgresql.shaded.*, org.postgresql.*` (`pgjdbc/build.gradle.kts:342`).",
+          "basis": "fact"
+        },
+        {
+          "text": "The only users outside the package are two tests: `OAuthAuthenticatorTest` in `org.postgresql.test.core.v3`, and `OAuthTest`, which needs only the logger name. The mockito test of the sibling is in `org.postgresql.core.v3`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Make the class and the constructor package-private, move `OAuthAuthenticatorTest` to `org.postgresql.core.v3` beside the SCRAM test, and get the logger by its name in `OAuthTest`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "`OAuthAuthenticator` and its constructor are not accessible from another package, and the tests still compile.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F15",
+      "title": "Neither `OAuthTokenProvider` nor its `use.md` entry says which constructor the class needs or how often the driver creates an instance",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, docs-pages",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/plugin/OAuthTokenProvider.java",
+        "side": "new",
+        "start_line": 10,
+        "end_line": 13,
+        "symbol": "OAuthTokenProvider",
+        "in_diff": true
+      },
+      "problem": "A class without a suitable public constructor fails with `Unable to load OAuth token provider {0}`, and one that caches the token in an instance field fetches it again on every connection attempt.",
+      "evidence": [
+        {
+          "text": "`resolveOAuthToken` calls `ObjectFactory.instantiate(OAuthTokenProvider.class, providerClassName, info, false, null)` for each authentication attempt (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:369`), which looks for a public constructor that takes `Properties`, then for a public no-argument one.",
+          "basis": "fact"
+        },
+        {
+          "text": "`docs/content/documentation/use.md:548-550` does not mention a constructor, while the `socketFactory` entry (`:459-460`) lists the ones it accepts.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State in the class comment and in the `oauthTokenProviderClassName` entry that the class needs a public constructor taking `java.util.Properties` or a public no-argument one, and that the driver creates an instance for each authentication attempt, so a cached token has to be kept outside the instance.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The interface Javadoc and the `use.md` entry both name the accepted constructors and say how often an instance is created.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F16",
+      "title": "The Javadoc of `OAuthTokenRequest` does not say where its values come from or what `null` means",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/plugin/OAuthTokenRequest.java",
+        "side": "new",
+        "start_line": 10,
+        "end_line": 15,
+        "symbol": "OAuthTokenRequest",
+        "in_diff": true
+      },
+      "problem": "\"Not yet known\" suggests that a later call may carry the value, but `null` means that a connection property is not set. `getUsername()` is the easiest to misread: it stays `null` when only the database `user` is set.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/plugin/OAuthTokenRequest.java:13`: \"Any field may be null or empty when the corresponding information is not yet known.\" `OAuthTokenProvider.java:25` says the same.",
+          "basis": "fact"
+        },
+        {
+          "text": "`resolveOAuthToken` fills the request once, from `oauthUsername`, `oauthIssuer`, `oauthClientId`, `oauthClientSecret`, and `oauthScope` (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:379-384`).",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with `user=u` and a provider: `getUsername()` returned `null`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name the connection property behind each getter, say that `null` means that property is not set, and say on `getUsername()` that it is not the database user.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc of each getter names its connection property, the class comment says when a field is null, and `getUsername()` is distinguished from the database user.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F17",
+      "title": "The Javadoc of the `oauthClientId`, `oauthClientSecret`, `oauthScope`, and `oauthUsername` properties suggests that the driver requests the token",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+        "side": "new",
+        "start_line": 503,
+        "end_line": 517,
+        "symbol": "OAUTH_CLIENT_ID",
+        "in_diff": true
+      },
+      "problem": "A user who sets these four properties without `oauthTokenProviderClassName` gets no OAuth authentication: the driver only forwards them to the provider class.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/PGProperty.java:504` says \"The OAuth client ID to use for the token request.\" The secret, scope, and username are worded alike, and the descriptions, such as \"OAuth client ID.\", do not mention the provider either.",
+          "basis": "fact"
+        },
+        {
+          "text": "`isOAuthConfigured` (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:325-335`) checks only `oauthToken` and `oauthTokenProviderClassName`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`docs/content/documentation/use.md:562-572` does state it: \"passed to the `oauthTokenProviderClassName` implementation\".",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Say in the Javadoc and the description of each of the four constants, and of `OAUTH_ISSUER`, that the value is passed to the `oauthTokenProviderClassName` implementation.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc and description of `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_SCOPE`, `OAUTH_USERNAME`, and `OAUTH_ISSUER` each say that the provider class receives the value.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F18",
+      "title": "The `oauthUsername` entry does not say whose name it is or how it differs from `user`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "formats",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docs/content/documentation/use.md",
+        "side": "new",
+        "start_line": 571,
+        "end_line": 572,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "A reader who configures `user` and a token provider cannot tell whether `oauthUsername` has to be set too, or what an unset value means.",
+      "evidence": [
+        {
+          "text": "The whole entry is \"OAuth username, passed to the `oauthTokenProviderClassName` implementation.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`user` goes into the startup packet, and `oauthUsername` only into `OAuthTokenRequest`; the driver does not fall back from one to the other (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:379-384`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State that it is the account name at the authorization server, that the driver neither sends it to PostgreSQL nor defaults it to `user`, and that only providers whose grant needs a user name read it.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The entry answers, without the source: which account it names, what happens when it is unset, and how it relates to `user`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "71d1f287c7dd94e75038246fe3a8e47c8c61ead6",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F19",
+      "title": "The documentation does not say that `getToken` runs while the server waits for the login, and that the driver sets no time limit for it by default",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "reliability",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/plugin/OAuthTokenProvider.java",
+        "side": "new",
+        "start_line": 15,
+        "end_line": 22,
+        "symbol": "OAuthTokenProvider.getToken",
+        "in_diff": true
+      },
+      "problem": "An implementer who waits for a slow token service, or for a person in a browser, can exceed the server's limit and gets a closed connection instead of a login. One who sets no timeout of their own can block `getConnection` for good.",
+      "evidence": [
+        {
+          "text": "`resolveOAuthToken` is called in `doAuthentication` after the server has sent AuthenticationSASL, on the thread that opens the connection (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1107`).",
+          "basis": "fact"
+        },
+        {
+          "text": "`connectTimeout` and `socketTimeout` limit socket operations, not this call. `loginTimeout` contains it, defaults to `0` (`docs/content/documentation/use.md:301`), and interrupts the thread when it expires.",
+          "basis": "fact"
+        },
+        {
+          "text": "PostgreSQL's `authentication_timeout`, one minute by default, runs during the call. The server documentation was not read here.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "State in the Javadoc of `getToken` and in the `oauthTokenProviderClassName` entry of `use.md` that the call holds an open, unauthenticated connection, that the token must arrive within the server's `authentication_timeout`, and that the provider needs network timeouts of its own and must react to interruption for `loginTimeout` to work.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc names the server's limit, says that `connectTimeout` and `socketTimeout` do not apply, and says what `loginTimeout` does to the call.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F20",
+      "title": "The `@return` of `getToken` allows an empty array and any characters, but the driver rejects both",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/plugin/OAuthTokenProvider.java",
+        "side": "new",
+        "start_line": 27,
+        "end_line": 27,
+        "symbol": "OAuthTokenProvider.getToken",
+        "in_diff": true
+      },
+      "problem": "An implementer who returns an empty array to say \"no token\", or a token with other characters, meets the contract as written and still gets an exception.",
+      "evidence": [
+        {
+          "text": "`resolveOAuthToken` throws \"OAuth token provider returned no token\" when `token == null || token.length == 0` (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:387-391`).",
+          "basis": "fact"
+        },
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:133-137` throws \"Invalid OAuth bearer token format. See RFC 6750 §2.1 for details.\" unless the token matches `[A-Za-z0-9._~+/-]+=*`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "   * @return the bearer token, without the {@code Bearer} prefix, in the RFC 6750 section 2.1 syntax;\n   *         must not be null or empty",
+      "retest": "The `@return` line rules out an empty array and states the accepted form of the token.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F21",
+      "title": "The comment says no authentication request follows a sent token, but a rejected token is answered with one",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": "C6",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 1121,
+        "end_line": 1123,
+        "symbol": "doAuthentication",
+        "in_diff": true
+      },
+      "problem": "A maintainer who trusts it could remove the OAuth branch of `AUTH_REQ_SASL_CONTINUE`, which a rejected token requires. The comment also leaves out what the flag is for.",
+      "evidence": [
+        {
+          "text": "The comment says \"If we actually sent token, then we don't expect any more authentication requests\".",
+          "basis": "fact"
+        },
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1177-1180` handles exactly that request, and `pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:79-80` says it \"is sent only to convey an OAuth error result to the client\".",
+          "basis": "fact"
+        },
+        {
+          "text": "`isFinishedAuthenticationRequests()` is read only in the `AUTH_REQ_OK` branch, to tell trust authentication from an answered request when `requireAuth` is set (`ConnectionFactoryImpl.java:1207-1211`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "                     * The client has answered the authentication request, so requireAuth must not treat\n                     * the next AuthenticationOk as trust authentication. The server still answers a\n                     * rejected token with AuthenticationSASLContinue.",
+      "retest": "The comment agrees with the `AUTH_REQ_SASL_CONTINUE` branch and says what the flag decides.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F22",
+      "title": "The comment on the SSL constraint cites RFC 7632, which is not the OAuth SASL specification",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": "C5",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": ".github/workflows/matrix.mjs",
+        "side": "new",
+        "start_line": 359,
+        "end_line": 359,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "The driver, its messages, and the documentation all cite RFC 7628 for OAUTHBEARER, such as `pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:28`; `git grep 'RFC 7632'` finds only this line.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "// OAuth requires SSL according to RFC 7628.",
+      "retest": "The comment cites RFC 7628, and any section it names is the one the driver's error message cites.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1d557abaae39c44838b266a3312c376d1ca57c73",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F23",
+      "title": "Which section of RFC 7628 requires an encrypted channel: §4, as the driver says, or Section 3, as the CI matrix says?",
+      "kind": "question",
+      "severity": "minor",
+      "confidence": "medium",
+      "axis": "comments",
+      "class": "C5",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 59,
+        "end_line": 67,
+        "symbol": "OAuthAuthenticator.checkTransportEncryption",
+        "in_diff": true
+      },
+      "problem": "The section number is printed in an exception and a warning and repeated in the public documentation, so a wrong one sends users to text that does not state the rule.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:61` and `:66`, `pgjdbc/src/main/java/org/postgresql/PGProperty.java:495`, and `docs/content/documentation/use.md:575` cite \"RFC 7628 §4\"; `.github/workflows/matrix.mjs:359` cites \"Section 3\" for the same requirement.",
+          "basis": "fact"
+        },
+        {
+          "text": "From memory, §4 of RFC 7628 holds the example exchanges. The RFC was not read for this review.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Use the one right section in all of these places and in the tests that assert the messages, or cite the RFC without a section.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The answer quotes the sentence of RFC 7628 that requires an encrypted channel, with its section; every citation in the change that names a section names that one.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F24",
+      "title": "The message of the feature commit 0895f0f leaves out what a user has to know to use OAuth",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": "C3",
+      "family": null,
+      "gate": "code_settled",
+      "location": null,
+      "problem": "The contributor guide says that the changelog is generated from commit messages, and this one names no property, no interface, and no restriction. It also misspells \"bearer\" as \"berarer\".",
+      "evidence": [
+        {
+          "text": "The body is \"Add OAuth berarer authentication support introduced in PostgreSQL 18. Introduce two options for that flow: 1. Static token 2. Token provider interface\".",
+          "basis": "fact"
+        },
+        {
+          "text": "The commit adds nine connection properties, the public types `OAuthTokenProvider` and `OAuthTokenRequest`, and the `requireAuth` value `oauth`. It rejects OAuth over an unencrypted connection by default, and with `channelBinding=require`, and it prefers OAuth to SCRAM when the server offers both and OAuth is configured.",
+          "basis": "fact"
+        },
+        {
+          "text": "`CONTRIBUTING.md`, Git Commit Guidelines: \"we use the git commit messages to **generate the change log**\".",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name `oauthToken`, `oauthTokenProviderClassName`, and the `requireAuth` value, state the encryption requirement with the property that lifts it, the `channelBinding=require` restriction, and the preference over SCRAM, and fix the typo.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The body names the two entry-point properties, the default encryption requirement, and the `requireAuth` value, and spells \"bearer\" correctly.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F25",
+      "title": "The connection property table in `README.md` still lists the `requireAuth` methods without `oauth`, and has no row for the OAuth properties",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-reach, docs-pages",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "README.md",
+        "side": "new",
+        "start_line": 160,
+        "end_line": 161,
+        "symbol": null,
+        "in_diff": false
+      },
+      "problem": "A user who reads the README concludes that `requireAuth=oauth` is not supported and that the driver has no OAuth settings.",
+      "evidence": [
+        {
+          "text": "`README.md:160` reads \"Supported: password, md5, gss, sspi, scram-sha-256, none.\" `PGProperty` and `docs/content/documentation/use.md:535` list `oauth` as well.",
+          "basis": "fact"
+        },
+        {
+          "text": "`requireAuth`, `authenticationPluginClassName`, and `channelBinding` each have a row; none of the nine `oauth*` properties has one. The table already lacks some older properties, such as `scramMaxIterations`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add `oauth` to the `requireAuth` row, and rows at least for `oauthToken`, `oauthTokenProviderClassName`, and `oauthAllowUnencryptedConnection`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The `requireAuth` row lists the same methods as `AuthMethod.fromString`, and `oauthToken` and `oauthTokenProviderClassName` appear in the table.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F26",
+      "title": "The `OAUTH` variable of the test server is interpreted differently in each script: `OAUTH=all` starts no Keycloak, and `OAUTH=off` turns OAuth on",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness, change-reach, formats",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docker/bin/postgres-server",
+        "side": "new",
+        "start_line": 62,
+        "end_line": 69,
+        "symbol": "main",
+        "in_diff": true
+      },
+      "problem": "The launcher promises to respect the variables of the CI matrix, and `smoke` and `all` are the values CI passes. With either, the server validates tokens against an issuer that is not running, so an OAuth CI failure cannot be reproduced this way.",
+      "evidence": [
+        {
+          "text": "`docker/bin/postgres-server:62` starts Keycloak only for the literal `yes`; `docker/postgres-server/scripts/entrypoint.sh:57` and `post-startup.sh:57,127` enable OAuth for anything but the literal `no`; `entrypoint.sh:79` gives `all` a meaning of its own.",
+          "basis": "fact"
+        },
+        {
+          "text": "By these conditions `smoke`, `all`, `on`, and `true` give an OAuth server without Keycloak, and `off` and `false` give an OAuth server.",
+          "basis": "fact"
+        },
+        {
+          "text": "The other switches go through `is_option_enabled` (`true`, `on`, `yes`) and `is_option_disabled` (`false`, `off`, `no`) of `common.sh`, and the launcher documents `SSL=off` and `CREATE_REPLICAS=on`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The launcher's header and `docker/postgres-server/README.md:22` document only `yes` and `no`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Decide whether OAuth is enabled in one function of `common.sh` that all three scripts call: off for an unset variable and the values `is_option_disabled` accepts, on for the values `is_option_enabled` accepts and for `smoke` and `all`, and an error for anything else. List `all` in the header and the README with what it does.",
+      "reproducer": {
+        "language": "bash",
+        "code": "PGV=18 OAUTH=all docker/bin/postgres-server\n# current:  the oauth rules are installed, but the keycloak service is not started\n# expected: Keycloak is started, as in the CI job\nPGV=18 OAUTH=off docker/bin/postgres-server\n# current:  installs pg_oidc_validator and adds the oauth rules\n# expected: a server without OAuth"
+      },
+      "suggestion": null,
+      "retest": "`OAUTH=all`, `OAUTH=smoke`, and `OAUTH=on` with `docker/bin/postgres-server` start the `keycloak` service, and `OAUTH=off` and `OAUTH=false` leave `pg_hba.conf` without an `oauth` rule.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F27",
+      "title": "`OAUTH=yes docker compose up`, the usage the Docker README documents, configures OAuth but does not start Keycloak",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "correctness, change-reach, docs-pages",
+      "class": "C4",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docker/postgres-server/README.md",
+        "side": "new",
+        "start_line": 22,
+        "end_line": 22,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "The server gets `oauth` rules whose issuer does not exist, so no token can be obtained and every OAuth login fails.",
+      "evidence": [
+        {
+          "text": "`docker/postgres-server/README.md:27` gives the usage as `docker compose down && PGV=10 SSL=no XA=yes SCRAM=yes docker compose up`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`docker-compose.yml` puts `keycloak` under `profiles: [oauth]` (line 64), and `pgdb` depends on it with `required: false` (line 61), so Compose skips it unless the profile is active.",
+          "basis": "fact"
+        },
+        {
+          "text": "Only `docker/bin/postgres-server:63-67` and `main.yml` set `COMPOSE_PROFILES`; the launcher also sets `PG_PLATFORM=\"linux/amd64\"`, which an arm64 host needs. The README mentions neither.",
+          "basis": "fact"
+        },
+        {
+          "text": "Read from the Compose file and the scripts; Docker was not run.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Document the whole command, `COMPOSE_PROFILES=oauth PGV=18 OAUTH=yes docker compose up`, with `PG_PLATFORM=linux/amd64` for arm64 hosts, or point to `docker/bin/postgres-server`, which sets both.",
+      "reproducer": {
+        "language": "bash",
+        "code": "cd docker/postgres-server\nPGV=18 OAUTH=yes docker compose up\n# current:  only pgdb starts; its pg_hba.conf names issuer http://keycloak:8080/realms/pgjdbc\n# expected: keycloak starts too, or the README names the profile to enable"
+      },
+      "suggestion": null,
+      "retest": "Following only the README's instructions for OAuth, on amd64 and on arm64, starts both `pgdb` and `keycloak`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F28",
+      "title": "`TESTING.md` does not say how to run the OAuth tests, and its copy of the server variables lacks `OAUTH`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-reach, docs-pages",
+      "class": "C4",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "TESTING.md",
+        "side": "new",
+        "start_line": 56,
+        "end_line": 61,
+        "symbol": null,
+        "in_diff": false
+      },
+      "problem": "`OAuthTest` is skipped unless `enable_oauth_tests=true` is set, so a contributor who follows the guide sees a green run that never exercised OAuth.",
+      "evidence": [
+        {
+          "text": "`TESTING.md:56-61` repeats the variable list of `docker/bin/postgres-server`, which gained `OAUTH`.",
+          "basis": "fact"
+        },
+        {
+          "text": "A search of the repository finds `enable_oauth_tests` and `authMode` only in the build script, `matrix.mjs`, and Java sources.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add `OAUTH` to the list, and a section that gives the server command, the Gradle command with `-Denable_oauth_tests=true`, and the mode that routes the whole suite through OAuth.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "`TESTING.md` lists `OAUTH` and gives a server command and a Gradle command that together run `OAuthTest`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F29",
+      "title": "The build forwards `enable_oauth_tests` to the test JVM but not `authMode`, so `./gradlew test -DauthMode=oauth` runs the suite without OAuth",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-reach, formats",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "build-logic/jvm/src/main/kotlin/build-logic.test-base.gradle.kts",
+        "side": "new",
+        "start_line": 54,
+        "end_line": 54,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "A contributor who passes both flags sees the OAuth tests run and has no sign that the rest of the suite did not switch. CI is unaffected, since it sets the property for every JVM through `_JAVA_OPTIONS` (`main.yml:326`).",
+      "evidence": [
+        {
+          "text": "`TestUtil.isOAuthMode()` reads the system property `authMode` in the test JVM (`testkit/src/main/java/org/postgresql/test/TestUtil.java:317`), and `TestUtil` reads overrides such as `oauthIssuer` the same way (`:223-245`).",
+          "basis": "fact"
+        },
+        {
+          "text": "A probe test run with `./gradlew :postgresql:test -DauthMode=oauth -DoauthIssuer=x` saw `isOAuthMode() == false` and the default issuer; with the suggested lines it saw `true` and `x`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": {
+        "language": "bash",
+        "code": "./gradlew test -Denable_oauth_tests=true -DauthMode=oauth\n# current:  TestUtil.isOAuthMode() is false in the test JVM\n# expected: true"
+      },
+      "suggestion": "        \"enable_oauth_tests\", \"authMode\", \"oauthTokenProviderClassName\", \"oauthIssuer\",\n        \"oauthClientId\", \"oauthClientSecret\", \"oauthScope\", \"oauthUsername\")) {",
+      "retest": "With `-DauthMode=oauth` on the Gradle command line, without `_JAVA_OPTIONS`, `TestUtil.isOAuthMode()` returns true in the test JVM; with `-DoauthIssuer=x`, `TestUtil.getOAuthIssuer()` returns `x`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F30",
+      "title": "The OAuth test setup installs a third-party `.deb` as root from the mutable `latest` release tag, with no checksum, and the coverage job depends on it",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "security, reliability",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docker/postgres-server/scripts/entrypoint.sh",
+        "side": "new",
+        "start_line": 63,
+        "end_line": 65,
+        "symbol": "main",
+        "in_diff": true
+      },
+      "problem": "Whoever can replace that release asset runs code as root in the database container, in CI and on the machine of every developer who enables OAuth. A broken or removed build also stops PostgreSQL from starting, which fails the coverage job on pull requests that do not touch OAuth.",
+      "evidence": [
+        {
+          "text": "The URL is `https://github.com/Percona-Lab/pg_oidc_validator/releases/download/latest/pg-oidc-validator-pgdg18.deb`; `wget` and `apt-get install -y /tmp/pg_oidc_validator.deb` follow with no verification between them.",
+          "basis": "fact"
+        },
+        {
+          "text": "The script runs under `set -euo pipefail`, so a failed download or installation ends the container before the server starts.",
+          "basis": "fact"
+        },
+        {
+          "text": "`.github/workflows/matrix.mjs:403` sets `oauth: {value: 'smoke'}` on the coverage row.",
+          "basis": "fact"
+        },
+        {
+          "text": "The repository pins comparable inputs: `main.yml` pins actions by commit SHA.",
+          "basis": "fact"
+        },
+        {
+          "text": "The container mounts only `scripts` and `certdir/server`, both read-only, which limits the reach to the container and its network.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Download a versioned release where upstream has one, and check a SHA-256 recorded in the repository with `sha256sum -c` before `apt-get install`. If upstream only overwrites `latest`, the checksum fails at each rebuild, so the package then needs a copy at a stable address; until it has one, keep OAuth off the coverage row.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The script installs the package only when its content matches a digest recorded in the repository: a package with one changed byte makes the script fail before `apt-get install` runs. The URL does not depend on an asset that upstream overwrites, or a failing download no longer fails the coverage job.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F31",
+      "title": "The test kit calls the token endpoint the issuer and the user's password the client secret",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "vocabulary",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "testkit/src/main/java/org/postgresql/test/TestUtil.java",
+        "side": "new",
+        "start_line": 58,
+        "end_line": 63,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "`OAuthTestTokenProvider` is the only provider in the repository, so it is what an implementer copies. A real issuer URL passed to it is posted to as if it were the token endpoint, and a real client secret is sent as a user's password.",
+      "evidence": [
+        {
+          "text": "`TestUtil.OAUTH_ISSUER` is `http://localhost:8080/realms/pgjdbc/protocol/openid-connect/token`, while the server is configured with `issuer=http://keycloak:8080/realms/pgjdbc` (`entrypoint.sh:77`).",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuthTestTokenProvider` sends `\"&password=\"` with `request.getClientSecret()`. `realm.json` holds `testoidc-password` as the password of user `testoauth`, and the client is declared `\"publicClient\": true`, so it has no secret.",
+          "basis": "fact"
+        },
+        {
+          "text": "The change's own documentation defines `oauthIssuer` as \"URL of the OAuth issuer (authorization server)\" (`docs/content/documentation/use.md:553`).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Set `OAUTH_ISSUER` to the realm URL and derive the token endpoint from it in `OAuthTestTokenProvider`. Give the user's password a test property of its own that the provider reads, or make the client confidential and use the client-credentials grant with a real secret.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The test provider receives an issuer equal to the realm URL, and no value named client secret is sent as `password`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F32",
+      "title": "No test sets both `oauthToken` and `oauthTokenProviderClassName`, so the documented precedence of the token is untested",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 360,
+        "end_line": 366,
+        "symbol": "resolveOAuthToken",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "`docs/content/documentation/use.md:546`: \"Takes precedence over `oauthTokenProviderClassName`.\" and `:550`: \"Ignored when `oauthToken` is set.\"",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuthTest.staticToken` sets only the token and `OAuthTest.tokenProvider` only the provider; `TestUtil.addOAuthProperties` leaves properties alone that already have either.",
+          "basis": "fact"
+        },
+        {
+          "text": "Against a stub server with both set, the driver sent the static token and did not call the provider.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add a login test with both properties set to different tokens.",
+      "reproducer": {
+        "language": "java",
+        "code": "props.setProperty(\"oauthToken\", \"static\");\nprops.setProperty(\"oauthTokenProviderClassName\", RecordingProvider.class.getName());\n// expected: SASLInitialResponse carries \"auth=Bearer static\", and getToken is not called"
+      },
+      "suggestion": null,
+      "retest": "A test with both properties set fails when the provider's token is sent, or when `getToken` is called at all.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F33",
+      "title": "No test covers what the driver does with the provider's result: refusing a null or empty token, and wiping the array after use",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 386,
+        "end_line": 392,
+        "symbol": "resolveOAuthToken",
+        "in_diff": true
+      },
+      "problem": "The wipe is a security promise to implementers of `OAuthTokenProvider`. Nothing would fail if it were removed, or skipped when the driver refuses the token's format.",
+      "evidence": [
+        {
+          "text": "`OAuthTokenProvider.java:18-19`: \"the driver will wipe the contents of the array returned by this method after it has been used for authentication\"; line 27: \"@return the token; must not be null\".",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuthTestTokenProvider`, the only provider in the tests, returns a non-empty `token.toCharArray()` and keeps no reference to it, so the server tests cannot observe either behavior.",
+          "basis": "fact"
+        },
+        {
+          "text": "Against a stub server, the head wipes the array after a login and after a format error, and refuses null and empty with SQLState 08004.",
+          "basis": "fact"
+        },
+        {
+          "text": "The branch for a provider class that cannot be loaded (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:371-374`) has no test either.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add login tests with small providers: one that keeps the array it returned, one that returns null, one that returns an empty array, and a class name that does not exist.",
+      "reproducer": {
+        "language": "java",
+        "code": "public static class KeepingProvider implements OAuthTokenProvider {\n  static char[] token;\n  @Override public char[] getToken(OAuthTokenRequest request) {\n    return token = \"secret\".toCharArray();\n  }\n}\n// after the login attempt, expected:\nassertArrayEquals(new char[6], KeepingProvider.token);"
+      },
+      "suggestion": null,
+      "retest": "Tests fail when the `Arrays.fill` of the token is removed, also for a login where the driver refuses the token's format, and when a null or an empty token from the provider is not refused with `CONNECTION_REJECTED`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F34",
+      "title": "No test covers a server that offers both OAUTHBEARER and SCRAM, although the new code chooses between them",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 1085,
+        "end_line": 1090,
+        "symbol": "doAuthentication",
+        "in_diff": true
+      },
+      "problem": "The integration server offers one mechanism per `pg_hba.conf` rule, so neither the preference for OAuth nor the fallback to SCRAM is ever exercised. A server that offers only OAUTHBEARER to a client without a token is untested as well.",
+      "evidence": [
+        {
+          "text": "All eight tests of `OAuthTest` configure a token or a provider and log in as `testoauth`, whose only rule is `oauth`; the change's other new tests make no login.",
+          "basis": "fact"
+        },
+        {
+          "text": "Against a stub server, each row of the reproducer gave the result shown at the head.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Cover the selection as a table of offered mechanisms, configured credentials, and `requireAuth` against the mechanism the client sends, or the error, with a fake server.",
+      "reproducer": {
+        "language": "java",
+        "code": "// offered: OAUTHBEARER, SCRAM-SHA-256; password=pw\n// oauthToken=tok                                -> client sends OAUTHBEARER\n// oauthToken=tok, requireAuth=scram-sha-256     -> client sends SCRAM-SHA-256\n// no OAuth property                             -> client sends SCRAM-SHA-256\n// offered: OAUTHBEARER only, no OAuth property  -> CONNECTION_REJECTED"
+      },
+      "suggestion": null,
+      "retest": "Tests cover each row of the reproducer, and fail when `isOAuthConfigured` always returns true or when `requireAuth` is ignored in the choice.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F35",
+      "title": "`requireAuthForbidsOAuth` also passes when `requireAuth` is ignored on a connection without TLS",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C7",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc4/OAuthTest.java",
+        "side": "new",
+        "start_line": 169,
+        "end_line": 179,
+        "symbol": "requireAuthForbidsOAuth",
+        "in_diff": true
+      },
+      "problem": "The test does not allow an unencrypted connection, and the encryption check fails with the same SQLSTATE that the test expects. With TLS, it still cannot tell the `requireAuth` error from the generic \"none of them configured or supported\" one.",
+      "evidence": [
+        {
+          "text": "The test asserts only `PSQLState.CONNECTION_REJECTED`, which the encryption check (`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:62`), the `requireAuth` check, and the generic SASL error (`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:1171`) all use.",
+          "basis": "fact"
+        },
+        {
+          "text": "On a plaintext connection, without the `isAllowed` condition at `ConnectionFactoryImpl.java:1090`, the login reaches the encryption check and fails with the expected SQLSTATE.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Set `oauthAllowUnencryptedConnection=true` as the sibling tests do, and compare the message with `GT.tr(\"Authentication method is not allowed by requireAuth\")`. `ScramTest` compares translated messages this way, so the locale is no obstacle.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Against a server without SSL, the test fails when `requireAuth` is ignored for OAuth, and it fails when the `requireAuth` error is replaced by the generic SASL error.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F36",
+      "title": "No test checks that `=` is accepted only at the end of a token",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/core/v3/BuildTokenMessageTest.java",
+        "side": "new",
+        "start_line": 50,
+        "end_line": 50,
+        "symbol": "invalidToken",
+        "in_diff": true
+      },
+      "problem": "Padding is the only position rule in the token grammar. Each invalid token of the test contains a character that is never allowed, so a pattern that allowed `=` anywhere would pass.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java:40`: `Pattern.compile(\"[A-Za-z0-9._~+/-]+=*\")`.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the pattern changed to `[A-Za-z0-9._~+/=-]+`, all of `BuildTokenMessageTest` still passed; with the suggested values, both new cases failed, and they pass with the original pattern.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "      \"back\\\\slash\",\n      \"padding=inside\",\n      \"=\",",
+      "retest": "`buildTokenMessage` is tested with `padding=inside` and with `=`, and the tests fail when the pattern accepts `=` at any position.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F37",
+      "title": "The tests that check only the SQLSTATE of a failure do not print the exception, so a mismatch hides what went wrong",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc4/OAuthTest.java",
+        "side": "new",
+        "start_line": 214,
+        "end_line": 214,
+        "symbol": "unencryptedConnectionRejected",
+        "in_diff": true
+      },
+      "problem": "When the login fails for another reason, such as an unreachable server, the report shows two five-character codes and not the error itself.",
+      "evidence": [
+        {
+          "text": "`assertEquals(PSQLState.CONNECTION_REJECTED.getState(), ex.getSQLState());` has no message, here and in `requireAuthForbidsOAuth` (line 179), `BuildTokenMessageTest.java:55`, and the two rejection tests of `ValidateOAuthIssuerTest` (lines 67 and 74).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Pass the exception as the assertion message in each of these places, for example `assertEquals(PSQLState.CONNECTION_REJECTED.getState(), ex.getSQLState(), ex::toString)`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "With another `PSQLException` thrown in place of the expected one, the failure report of each of these tests contains that exception's text.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F38",
+      "title": "A token provider failure marks a healthy database host as failed and is repeated for every other host in the URL",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "reliability",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 520,
+        "end_line": 529,
+        "symbol": "openConnectionImpl",
+        "in_diff": false
+      },
+      "problem": "When the token service is down, a URL with three hosts calls the provider three times, each for its full timeout, and records all three hosts as `ConnectFail`. Later connection attempts order or skip hosts by that status, though every database was reachable.",
+      "evidence": [
+        {
+          "text": "The `catch (SQLException se)` branch reports `HostStatus.ConnectFail` to `GlobalHostStatusTracker` and continues with the next host, whatever the origin of the exception.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run against two stub servers with a provider that throws: `getToken` was called twice and both hosts were recorded as `ConnectFail`.",
+          "basis": "fact"
+        },
+        {
+          "text": "An `AuthenticationPlugin` that throws gave the same result, and the change does not touch `openConnectionImpl`, so the defect is older than the change.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Decide in `openConnectionImpl` by the origin of the failure: one that comes from the client's own credential source, a token provider or an `AuthenticationPlugin`, says nothing about the host, so no host status is recorded, and the source is not asked again for the next host in the same connection attempt. Whether the attempt then ends is a decision for that change, since a later host may not request the same authentication.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "With two reachable hosts that request OAuth and a provider that throws, `getToken` is called once, the caller gets the provider's exception, and neither host is recorded as `ConnectFail`. The same holds for a provider that returns an empty array, and for an `AuthenticationPlugin` that throws.",
+      "prior_thread": null,
+      "origin": "preexisting",
+      "introduced_by": null,
+      "disposition": "follow_up",
+      "follow_up_url": null
+    },
+    {
+      "id": "F39",
+      "title": "The names of the new unit tests give the input but not the expected outcome",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc-mockito-test/src/test/java/org/postgresql/test/core/v3/OAuthAuthenticatorTest.java",
+        "side": "new",
+        "start_line": 99,
+        "end_line": 100,
+        "symbol": "gssWithoutEncryptionRequirement",
+        "in_diff": true
+      },
+      "problem": "A failed build shows `unencryptedWithoutEncryptionRequirement` or `nullToken`, and the reader has to open the file to learn whether the login should be refused, allowed, or allowed with a warning.",
+      "evidence": [
+        {
+          "text": "All six methods of `OAuthAuthenticatorTest` follow the pattern `<transport>With[out]EncryptionRequirement`, and `BuildTokenMessageTest` has `nullToken` and `emptyToken`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`ValidateOAuthIssuerTest` in the same change names the outcome: `httpIssuerRejected`, `httpAcceptedWhenInsecureIssuerAllowed`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Name the outcome as `ValidateOAuthIssuerTest` does, for example `plaintextRejectedByDefault`, `plaintextAllowedWithWarningWhenOptedIn`, and `nullTokenSendsEmptyAuthField`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Each test method of `OAuthAuthenticatorTest` and `BuildTokenMessageTest` states the scenario and the expected outcome in its name.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F40",
+      "title": "The OAuth tests compare driver messages with the English text, so they break once these messages are translated",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C7",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc4/OAuthTest.java",
+        "side": "new",
+        "start_line": 198,
+        "end_line": 200,
+        "symbol": "channelBindingIncompatibleWithOAuth",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "The driver builds the message with `GT.tr`, and `build-logic.test-base.gradle.kts:41` runs the tests with `passProperty(\"user.language\", \"TR\")` by default.",
+          "basis": "fact"
+        },
+        {
+          "text": "`OAuthAuthenticatorTest.java:115-116` compares a `GT.tr` message the same way, while `ScramTest` compares with `GT.tr(expectedMessage)`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The change adds no Turkish translation of the messages, so the tests pass until one is added.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Compare with `GT.tr(...)` in both places, as `ScramTest` does.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Both assertions hold in a locale that has a translation for the message.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F41",
+      "title": "`connectionUnwrapPGDataSource` no longer connects through `getConnection(user, password)` with credentials that only the arguments carry",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc4/WrapperTest.java",
+        "side": "new",
+        "start_line": 97,
+        "end_line": 99,
+        "symbol": "connectionUnwrapPGDataSource",
+        "in_diff": true
+      },
+      "problem": "It was the only test to do so, so a data source that ignored the arguments would now pass.",
+      "evidence": [
+        {
+          "text": "The base revision has `dataSource.getConnection(TestUtil.getUser(), TestUtil.getPassword())` with no user or password set on the data source.",
+          "basis": "fact"
+        },
+        {
+          "text": "A search of the test sources at the head finds no other two-argument `getConnection` call on a data source.",
+          "basis": "fact"
+        },
+        {
+          "text": "`TestUtil.configureOAuthIfNeeded` needs only `getUser()` to be set, not the password.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "    TestUtil.configureOAuthIfNeeded(dataSource);\n    Connection connection = dataSource.getConnection(TestUtil.getUser(), TestUtil.getPassword());",
+      "retest": "A test connects with `getConnection(user, password)` on a data source that has no password, and fails if the password argument is ignored.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F42",
+      "title": "The Javadoc of `sendDummyResponse` calls the exchange a failed discovery, but the driver sends this reply when a token is rejected",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "comments",
+      "class": "C6",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/OAuthAuthenticator.java",
+        "side": "new",
+        "start_line": 91,
+        "end_line": 91,
+        "symbol": "OAuthAuthenticator.sendDummyResponse",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "Its only caller, `handleAuthenticationSASLContinue`, logs \"Server rejected OAuth bearer token: {0}\" just before the call, and the driver performs no discovery.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "   * to complete the exchange after the server reports an error.",
+      "retest": "The Javadoc describes the reply to a server error, not discovery.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "0895f0f6b0696470420fe44cbbe99a8eedbdb66d",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    },
+    {
+      "id": "F43",
+      "title": "The comment \"Some tests use their own props and are excluded with TLS\" does not say what is excluded from what",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "naive-reader",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "testkit/src/main/java/org/postgresql/test/TestUtil.java",
+        "side": "new",
+        "start_line": 469,
+        "end_line": 469,
+        "symbol": "addOAuthProperties",
+        "in_diff": true
+      },
+      "problem": "The condition it explains keeps a value the test set itself, which the comment never says.",
+      "evidence": [
+        {
+          "text": "`testkit/src/main/java/org/postgresql/test/TestUtil.java:470-472` sets `oauthAllowUnencryptedConnection` only where the caller's properties leave it null.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "    // Keep the value of a test that sets the property itself.",
+      "retest": "The comment says that a value set by the test is kept.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "1cccabffa8d5206aeee10828e51c3f6bb3c7fd2f",
+        "request": null
+      },
+      "disposition": null,
+      "follow_up_url": null
+    }
+  ],
+  "classes": [
+    {
+      "id": "C1",
+      "title": "No test reaches the OAuth login path without a PostgreSQL 18 server",
+      "root_cause": "The branches of `doAuthentication` and `resolveOAuthToken` are tested only by `OAuthTest`, which is skipped without PostgreSQL 18 and Keycloak and covers one server configuration; one fake server that sends `AuthenticationSASL` lets all of these cases be tested."
+    },
+    {
+      "id": "C2",
+      "title": "The contract of a token provider is not written down",
+      "root_cause": "The Javadoc and `use.md` name the types and properties but not what the driver passes to a provider, how it creates and calls one, and what it accepts back."
+    },
+    {
+      "id": "C3",
+      "title": "The commit messages do not match the final diff",
+      "root_cause": "The messages were not brought in line with what the commits add; one reword pass fixes them."
+    },
+    {
+      "id": "C4",
+      "title": "The OAuth test setup is documented only in the launcher script",
+      "root_cause": "`OAUTH` was added to the header of `docker/bin/postgres-server`, while the two pages that document the same setup did not get the steps it needs."
+    },
+    {
+      "id": "C5",
+      "title": "The RFC citations for the encryption requirement disagree",
+      "root_cause": "The places that state the requirement cite different RFC numbers and sections, so at least one was not checked against the specification."
+    },
+    {
+      "id": "C6",
+      "title": "Comments and branches describe issuer discovery, which the driver does not do",
+      "root_cause": "Code and comments written for a planned discovery exchange remain around an exchange that only sends a token or reports its rejection."
+    },
+    {
+      "id": "C7",
+      "title": "The tests do not compare driver messages through `GT.tr`",
+      "root_cause": "The assertions either compare a translatable message with its English text or avoid the message altogether, where `GT.tr` in the expected value would allow an exact comparison in any locale."
+    }
+  ],
+  "families": [],
+  "unchecked": [
+    "A login against a real PostgreSQL 18 server with Keycloak, including how the server validates and rejects tokens: no server was available, so OAuthTest was skipped, and the driver ran only against a stub server.",
+    "The Docker setup and the jobs the CI matrix generates: neither could run here, so both were checked by reading only.",
+    "OAuth over a real GSS-encrypted connection: no Kerberos setup was available, so only the driver's own check was run, with the encryption flags set by hand.",
+    "Agreement with the text of RFC 7628, RFC 6750, and the PostgreSQL 18 protocol documentation: the documents could not be read here."
+  ]
+}

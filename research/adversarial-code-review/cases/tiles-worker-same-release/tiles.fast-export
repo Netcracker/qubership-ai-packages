@@ -1,0 +1,896 @@
+blob
+mark :1
+data 509
+# Hillshade tiles
+
+Renders shaded-relief map tiles, 64 by 64 pixels of 8-bit grayscale. Rendering runs in a worker
+process, so a crash there leaves the caller alive.
+
+`RenderClient` starts the worker from its own class path, so the caller and the worker are always the same build.
+`Frames` defines the messages that they exchange over the standard input and output of the worker.
+
+## Build and test
+
+```bash
+out=$(mktemp -d)
+javac -d "$out" $(find src test -name '*.java')
+java -cp "$out" tiles.TilesTest
+```
+
+blob
+mark :2
+data 1647
+package tiles;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
+/**
+ * Messages between {@link RenderClient} and {@link RenderWorker}. A message is a type byte and the fields that its write
+ * method lists. Both processes run the same build, so the format carries no version and may change in any commit.
+ */
+final class Frames {
+  /** Client to worker: render one tile. The worker replies with {@link #IMAGE} or {@link #FAILED}. */
+  static final byte RENDER = 1;
+
+  /** Worker to client: the pixels of a tile. */
+  static final byte IMAGE = 2;
+
+  /** Worker to client: the renderer threw a {@link RenderException}. */
+  static final byte FAILED = 3;
+
+  private Frames() {}
+
+  static void writeRender(DataOutputStream out, TileId tile) throws IOException {
+    out.writeByte(RENDER);
+    writeTile(out, tile);
+  }
+
+  static void writeImage(DataOutputStream out, byte[] pixels) throws IOException {
+    out.writeByte(IMAGE);
+    out.writeInt(pixels.length);
+    out.write(pixels);
+  }
+
+  static void writeFailed(DataOutputStream out, String message) throws IOException {
+    out.writeByte(FAILED);
+    out.writeUTF(message);
+  }
+
+  static void writeTile(DataOutputStream out, TileId tile) throws IOException {
+    out.writeInt(tile.zoom());
+    out.writeInt(tile.x());
+    out.writeInt(tile.y());
+  }
+
+  static TileId readTile(DataInputStream in) throws IOException {
+    return new TileId(in.readInt(), in.readInt(), in.readInt());
+  }
+
+  static byte[] readPixels(DataInputStream in) throws IOException {
+    byte[] pixels = new byte[in.readInt()];
+    in.readFully(pixels);
+    return pixels;
+  }
+}
+
+blob
+mark :3
+data 1166
+package tiles;
+
+/** Shades generated terrain with light from the northwest. */
+public final class Hillshade implements Renderer {
+  public static final int TILE_SIZE = 64;
+
+  @Override
+  public byte[] render(TileId tile) throws RenderException {
+    double step = 1.0 / ((long) TILE_SIZE << tile.zoom());
+    byte[] pixels = new byte[TILE_SIZE * TILE_SIZE];
+    for (int row = 0; row < TILE_SIZE; row++) {
+      for (int column = 0; column < TILE_SIZE; column++) {
+        double u = ((long) tile.x() * TILE_SIZE + column) * step;
+        double v = ((long) tile.y() * TILE_SIZE + row) * step;
+        double slope = (height(u + step, v + step) - height(u, v)) / step;
+        if (!Double.isFinite(slope)) {
+          throw new RenderException("no terrain at " + tile);
+        }
+        pixels[row * TILE_SIZE + column] = (byte) Math.round(127.5 + 127.5 * Math.tanh(slope / 8));
+      }
+    }
+    return pixels;
+  }
+
+  private static double height(double u, double v) {
+    double height = 0;
+    for (int octave = 1; octave <= 32; octave *= 2) {
+      height += Math.sin(6 * octave * u + octave) * Math.cos(5 * octave * v) / octave;
+    }
+    return height;
+  }
+}
+
+blob
+mark :4
+data 1977
+package tiles;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.Closeable;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Path;
+
+/**
+ * Renders tiles in a worker process. Not safe for use by several threads. After an {@link IOException} the worker is gone
+ * or out of step, and the client can only be closed.
+ */
+public final class RenderClient implements Closeable {
+  private final DataInputStream in;
+  private final DataOutputStream out;
+
+  RenderClient(InputStream in, OutputStream out) {
+    this.in = new DataInputStream(new BufferedInputStream(in));
+    this.out = new DataOutputStream(new BufferedOutputStream(out));
+  }
+
+  /** Starts a worker from the class path and the Java installation of this process. */
+  public static RenderClient start() throws IOException {
+    Process worker =
+        new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp",
+                System.getProperty("java.class.path"),
+                RenderWorker.class.getName())
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .start();
+    return new RenderClient(worker.getInputStream(), worker.getOutputStream());
+  }
+
+  /** Renders one tile and returns its pixels, row by row. */
+  public byte[] render(TileId tile) throws IOException, RenderException {
+    Frames.writeRender(out, tile);
+    out.flush();
+    byte type = in.readByte();
+    return switch (type) {
+      case Frames.IMAGE -> Frames.readPixels(in);
+      case Frames.FAILED -> throw new RenderException(in.readUTF());
+      default -> throw new IOException("unexpected reply " + type);
+    };
+  }
+
+  /** Closes the pipes. The worker exits when its input ends. */
+  @Override
+  public void close() throws IOException {
+    try (in) {
+      out.close();
+    }
+  }
+}
+
+blob
+mark :5
+data 273
+package tiles;
+
+/** Thrown when a tile cannot be rendered. The renderer that threw it stays usable. */
+public class RenderException extends Exception {
+  private static final long serialVersionUID = 1L;
+
+  public RenderException(String message) {
+    super(message);
+  }
+}
+
+blob
+mark :6
+data 1530
+package tiles;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/** Worker process: renders the tiles that {@link RenderClient} requests until its input ends. */
+final class RenderWorker {
+  private final Renderer renderer;
+  private final DataInputStream in;
+  private final DataOutputStream out;
+
+  RenderWorker(Renderer renderer, InputStream in, OutputStream out) {
+    this.renderer = renderer;
+    this.in = new DataInputStream(new BufferedInputStream(in));
+    this.out = new DataOutputStream(new BufferedOutputStream(out));
+  }
+
+  public static void main(String[] args) throws IOException {
+    OutputStream frames = System.out;
+    // Anything the renderer prints must stay out of the frames.
+    System.setOut(System.err);
+    new RenderWorker(new Hillshade(), System.in, frames).run();
+  }
+
+  void run() throws IOException {
+    for (int type = in.read(); type >= 0; type = in.read()) {
+      switch (type) {
+        case Frames.RENDER -> render(Frames.readTile(in));
+        default -> throw new IOException("unexpected request " + type);
+      }
+      out.flush();
+    }
+  }
+
+  private void render(TileId tile) throws IOException {
+    byte[] pixels;
+    try {
+      pixels = renderer.render(tile);
+    } catch (RenderException e) {
+      Frames.writeFailed(out, e.getMessage());
+      return;
+    }
+    Frames.writeImage(out, pixels);
+  }
+}
+
+blob
+mark :7
+data 298
+package tiles;
+
+/** Renders one tile. */
+@FunctionalInterface
+public interface Renderer {
+  /**
+   * Returns the pixels of the tile, row by row.
+   *
+   * @throws RenderException if this tile cannot be rendered; other tiles may still be
+   */
+  byte[] render(TileId tile) throws RenderException;
+}
+
+blob
+mark :8
+data 549
+package tiles;
+
+/** Address of a tile: column {@code x} and row {@code y} of the grid of 2^zoom by 2^zoom tiles. */
+public record TileId(int zoom, int x, int y) {
+  public static final int MAX_ZOOM = 20;
+
+  public TileId {
+    if (zoom < 0 || zoom > MAX_ZOOM) {
+      throw new IllegalArgumentException("zoom must be between 0 and " + MAX_ZOOM + ", got " + zoom);
+    }
+    int size = 1 << zoom;
+    if (x < 0 || x >= size || y < 0 || y >= size) {
+      throw new IllegalArgumentException("no tile " + x + "/" + y + " at zoom " + zoom);
+    }
+  }
+}
+
+blob
+mark :9
+data 3949
+package tiles;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Runs every test and exits with status 1 if any of them fails. */
+public final class TilesTest {
+  private interface Test {
+    void run() throws Exception;
+  }
+
+  private static final TileId TILE = new TileId(3, 5, 2);
+
+  public static void main(String[] args) {
+    Map<String, Test> tests = new LinkedHashMap<>();
+    tests.put("worker process renders the same pixels as the renderer", TilesTest::rendersInWorker);
+    tests.put("failed tile leaves the client usable", TilesTest::failedTileLeavesClientUsable);
+    tests.put("tile outside the grid is refused", TilesTest::refusesTileOutsideGrid);
+
+    int failures = 0;
+    for (Map.Entry<String, Test> test : tests.entrySet()) {
+      try {
+        test.getValue().run();
+        System.out.println("ok   " + test.getKey());
+      } catch (Exception | AssertionError e) {
+        failures++;
+        System.out.println("FAIL " + test.getKey());
+        e.printStackTrace(System.out);
+      }
+    }
+    System.out.println(tests.size() + " tests, " + failures + " failures");
+    System.exit(failures == 0 ? 0 : 1);
+  }
+
+  private static void rendersInWorker() throws Exception {
+    try (RenderClient client = RenderClient.start()) {
+      assertPixels(new Hillshade().render(TILE), client.render(TILE));
+    }
+  }
+
+  private static void failedTileLeavesClientUsable() throws Exception {
+    TileId bad = new TileId(1, 0, 0);
+    ByteArrayOutputStream requests = new ByteArrayOutputStream();
+    DataOutputStream out = new DataOutputStream(requests);
+    Frames.writeRender(out, bad);
+    Frames.writeRender(out, TILE);
+    try (RenderClient client = clientFor(requests, failingFor(bad))) {
+      RenderException e = assertThrows(RenderException.class, () -> client.render(bad));
+      assertEquals("no terrain at " + bad, e.getMessage());
+      assertPixels(pixelsOf(TILE), client.render(TILE));
+    }
+  }
+
+  private static void refusesTileOutsideGrid() {
+    assertThrows(IllegalArgumentException.class, () -> new TileId(1, 2, 0));
+    assertThrows(IllegalArgumentException.class, () -> new TileId(TileId.MAX_ZOOM + 1, 0, 0));
+  }
+
+  /** Returns a client whose input is everything a worker replies to {@code requests}. */
+  private static RenderClient clientFor(ByteArrayOutputStream requests, Renderer renderer) throws IOException {
+    ByteArrayOutputStream replies = new ByteArrayOutputStream();
+    new RenderWorker(renderer, new ByteArrayInputStream(requests.toByteArray()), replies).run();
+    return new RenderClient(new ByteArrayInputStream(replies.toByteArray()), new ByteArrayOutputStream());
+  }
+
+  private static Renderer failingFor(TileId bad) {
+    return tile -> {
+      if (tile.equals(bad)) {
+        throw new RenderException("no terrain at " + bad);
+      }
+      return pixelsOf(tile);
+    };
+  }
+
+  private static byte[] pixelsOf(TileId tile) {
+    return new byte[] {(byte) tile.zoom(), (byte) tile.x(), (byte) tile.y()};
+  }
+
+  private static void assertPixels(byte[] expected, byte[] actual) {
+    if (!Arrays.equals(expected, actual)) {
+      throw new AssertionError("expected " + Arrays.toString(expected) + ", got " + Arrays.toString(actual));
+    }
+  }
+
+  private static void assertEquals(Object expected, Object actual) {
+    if (!expected.equals(actual)) {
+      throw new AssertionError("expected " + expected + ", got " + actual);
+    }
+  }
+
+  private static <T extends Throwable> T assertThrows(Class<T> type, Test test) {
+    try {
+      test.run();
+    } catch (Throwable e) {
+      if (type.isInstance(e)) {
+        return type.cast(e);
+      }
+      throw new AssertionError("expected " + type.getName() + ", got " + e, e);
+    }
+    throw new AssertionError("expected " + type.getName() + ", nothing was thrown");
+  }
+}
+
+reset refs/heads/main
+commit refs/heads/main
+mark :10
+author Dev <dev@example.com> 1798242207 +0000
+committer Dev <dev@example.com> 1798242207 +0000
+data 453
+Render hillshade tiles in a worker process
+
+The map server crashed as a whole when rendering a tile exhausted the
+heap. RenderClient starts a worker from its own class path and sends it
+one request per tile over a pipe, so a crash ends the worker and reaches
+the caller as an IOException. A tile that cannot be rendered is reported
+as RenderException, and the worker goes on to the next request.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+M 100644 :1 README.md
+M 100644 :2 src/tiles/Frames.java
+M 100644 :3 src/tiles/Hillshade.java
+M 100644 :4 src/tiles/RenderClient.java
+M 100644 :5 src/tiles/RenderException.java
+M 100644 :6 src/tiles/RenderWorker.java
+M 100644 :7 src/tiles/Renderer.java
+M 100644 :8 src/tiles/TileId.java
+M 100644 :9 test/tiles/TilesTest.java
+
+blob
+mark :11
+data 599
+# Hillshade tiles
+
+Renders shaded-relief map tiles, 64 by 64 pixels of 8-bit grayscale. Rendering runs in a worker
+process, so a crash there leaves the caller alive.
+
+`RenderClient` starts the worker from its own class path, so the caller and the worker are always the same build.
+`renderAll` renders a list of tiles with one request, which avoids a round trip per tile.
+`Frames` defines the messages that they exchange over the standard input and output of the worker.
+
+## Build and test
+
+```bash
+out=$(mktemp -d)
+javac -d "$out" $(find src test -name '*.java')
+java -cp "$out" tiles.TilesTest
+```
+
+blob
+mark :12
+data 1265
+package tiles;
+
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Reads the worker's reply to one {@link Frames#RENDER_BATCH}. */
+final class BatchReader {
+  private enum State {
+    BEFORE_BATCH,
+    IN_BATCH,
+    COMPLETE
+  }
+
+  private final DataInputStream in;
+  private State state = State.BEFORE_BATCH;
+  private List<byte[]> images;
+
+  BatchReader(DataInputStream in) {
+    this.in = in;
+  }
+
+  List<byte[]> read() throws IOException, RenderException {
+    while (state != State.COMPLETE) {
+      accept(in.readByte());
+    }
+    return images;
+  }
+
+  private void accept(byte type) throws IOException, RenderException {
+    if (state == State.BEFORE_BATCH && type == Frames.BATCH_BEGIN) {
+      images = new ArrayList<>(in.readInt());
+      state = State.IN_BATCH;
+    } else if (state == State.IN_BATCH && type == Frames.IMAGE) {
+      images.add(Frames.readPixels(in));
+    } else if (state == State.IN_BATCH && type == Frames.FAILED) {
+      throw new RenderException(in.readUTF());
+    } else if (state == State.IN_BATCH && type == Frames.BATCH_END) {
+      state = State.COMPLETE;
+    } else {
+      throw new IOException("unexpected reply " + type + " in state " + state);
+    }
+  }
+}
+
+blob
+mark :13
+data 2930
+package tiles;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Messages between {@link RenderClient} and {@link RenderWorker}. A message is a type byte and the fields that its write
+ * method lists. Both processes run the same build, so the format carries no version and may change in any commit.
+ */
+final class Frames {
+  /** Client to worker: render one tile. The worker replies with {@link #IMAGE} or {@link #FAILED}. */
+  static final byte RENDER = 1;
+
+  /** Worker to client: the pixels of a tile. */
+  static final byte IMAGE = 2;
+
+  /** Worker to client: the renderer threw a {@link RenderException}. */
+  static final byte FAILED = 3;
+
+  /**
+   * Client to worker: render several tiles. The worker replies with {@link #BATCH_BEGIN}, one {@link #IMAGE} per tile in
+   * the order of the request, and {@link #BATCH_END}. A {@link #FAILED} in place of an image ends the reply.
+   */
+  static final byte RENDER_BATCH = 4;
+
+  /** Worker to client: the number of tiles in the batch that follows. */
+  static final byte BATCH_BEGIN = 5;
+
+  /** Worker to client: every tile of the batch was sent. */
+  static final byte BATCH_END = 6;
+
+  private Frames() {}
+
+  static void writeRender(DataOutputStream out, TileId tile) throws IOException {
+    out.writeByte(RENDER);
+    writeTile(out, tile);
+  }
+
+  static void writeRenderBatch(DataOutputStream out, List<TileId> tiles) throws IOException {
+    out.writeByte(RENDER_BATCH);
+    out.writeInt(tiles.size());
+    for (TileId tile : tiles) {
+      writeTile(out, tile);
+    }
+  }
+
+  static void writeBatchBegin(DataOutputStream out, int tileCount) throws IOException {
+    out.writeByte(BATCH_BEGIN);
+    out.writeInt(tileCount);
+  }
+
+  static void writeBatchEnd(DataOutputStream out) throws IOException {
+    out.writeByte(BATCH_END);
+  }
+
+  static void writeImage(DataOutputStream out, byte[] pixels) throws IOException {
+    out.writeByte(IMAGE);
+    out.writeInt(pixels.length);
+    out.write(pixels);
+  }
+
+  static void writeFailed(DataOutputStream out, String message) throws IOException {
+    out.writeByte(FAILED);
+    out.writeUTF(message);
+  }
+
+  static void writeTile(DataOutputStream out, TileId tile) throws IOException {
+    out.writeInt(tile.zoom());
+    out.writeInt(tile.x());
+    out.writeInt(tile.y());
+  }
+
+  static TileId readTile(DataInputStream in) throws IOException {
+    return new TileId(in.readInt(), in.readInt(), in.readInt());
+  }
+
+  static List<TileId> readTiles(DataInputStream in) throws IOException {
+    int count = in.readInt();
+    List<TileId> tiles = new ArrayList<>(count);
+    for (int i = 0; i < count; i++) {
+      tiles.add(readTile(in));
+    }
+    return tiles;
+  }
+
+  static byte[] readPixels(DataInputStream in) throws IOException {
+    byte[] pixels = new byte[in.readInt()];
+    in.readFully(pixels);
+    return pixels;
+  }
+}
+
+blob
+mark :14
+data 2409
+package tiles;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.Closeable;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * Renders tiles in a worker process. Not safe for use by several threads. After an {@link IOException} the worker is gone
+ * or out of step, and the client can only be closed.
+ */
+public final class RenderClient implements Closeable {
+  private final DataInputStream in;
+  private final DataOutputStream out;
+
+  RenderClient(InputStream in, OutputStream out) {
+    this.in = new DataInputStream(new BufferedInputStream(in));
+    this.out = new DataOutputStream(new BufferedOutputStream(out));
+  }
+
+  /** Starts a worker from the class path and the Java installation of this process. */
+  public static RenderClient start() throws IOException {
+    Process worker =
+        new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp",
+                System.getProperty("java.class.path"),
+                RenderWorker.class.getName())
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .start();
+    return new RenderClient(worker.getInputStream(), worker.getOutputStream());
+  }
+
+  /** Renders one tile and returns its pixels, row by row. */
+  public byte[] render(TileId tile) throws IOException, RenderException {
+    Frames.writeRender(out, tile);
+    out.flush();
+    byte type = in.readByte();
+    return switch (type) {
+      case Frames.IMAGE -> Frames.readPixels(in);
+      case Frames.FAILED -> throw new RenderException(in.readUTF());
+      default -> throw new IOException("unexpected reply " + type);
+    };
+  }
+
+  /**
+   * Renders several tiles and returns their pixels in the order of {@code tiles}.
+   *
+   * @throws RenderException for the first tile that cannot be rendered; the images of the other tiles are discarded
+   */
+  public List<byte[]> renderAll(List<TileId> tiles) throws IOException, RenderException {
+    Frames.writeRenderBatch(out, tiles);
+    out.flush();
+    return new BatchReader(in).read();
+  }
+
+  /** Closes the pipes. The worker exits when its input ends. */
+  @Override
+  public void close() throws IOException {
+    try (in) {
+      out.close();
+    }
+  }
+}
+
+blob
+mark :15
+data 1968
+package tiles;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
+
+/** Worker process: renders the tiles that {@link RenderClient} requests until its input ends. */
+final class RenderWorker {
+  private final Renderer renderer;
+  private final DataInputStream in;
+  private final DataOutputStream out;
+
+  RenderWorker(Renderer renderer, InputStream in, OutputStream out) {
+    this.renderer = renderer;
+    this.in = new DataInputStream(new BufferedInputStream(in));
+    this.out = new DataOutputStream(new BufferedOutputStream(out));
+  }
+
+  public static void main(String[] args) throws IOException {
+    OutputStream frames = System.out;
+    // Anything the renderer prints must stay out of the frames.
+    System.setOut(System.err);
+    new RenderWorker(new Hillshade(), System.in, frames).run();
+  }
+
+  void run() throws IOException {
+    for (int type = in.read(); type >= 0; type = in.read()) {
+      switch (type) {
+        case Frames.RENDER -> render(Frames.readTile(in));
+        case Frames.RENDER_BATCH -> renderBatch(Frames.readTiles(in));
+        default -> throw new IOException("unexpected request " + type);
+      }
+      out.flush();
+    }
+  }
+
+  private void renderBatch(List<TileId> tiles) throws IOException {
+    Frames.writeBatchBegin(out, tiles.size());
+    for (TileId tile : tiles) {
+      if (!render(tile)) {
+        return;
+      }
+    }
+    Frames.writeBatchEnd(out);
+  }
+
+  /** Sends the image or the failure, and returns whether it was an image. */
+  private boolean render(TileId tile) throws IOException {
+    byte[] pixels;
+    try {
+      pixels = renderer.render(tile);
+    } catch (RenderException e) {
+      Frames.writeFailed(out, e.getMessage());
+      return false;
+    }
+    Frames.writeImage(out, pixels);
+    return true;
+  }
+}
+
+blob
+mark :16
+data 5493
+package tiles;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Runs every test and exits with status 1 if any of them fails. */
+public final class TilesTest {
+  private interface Test {
+    void run() throws Exception;
+  }
+
+  private static final TileId TILE = new TileId(3, 5, 2);
+
+  public static void main(String[] args) {
+    Map<String, Test> tests = new LinkedHashMap<>();
+    tests.put("worker process renders the same pixels as the renderer", TilesTest::rendersInWorker);
+    tests.put("failed tile leaves the client usable", TilesTest::failedTileLeavesClientUsable);
+    tests.put("worker process renders a batch in request order", TilesTest::rendersBatchInWorker);
+    tests.put("empty batch has no images", TilesTest::rendersEmptyBatch);
+    tests.put("failed batch leaves the client usable", TilesTest::failedBatchLeavesClientUsable);
+    tests.put("tile outside the grid is refused", TilesTest::refusesTileOutsideGrid);
+
+    int failures = 0;
+    for (Map.Entry<String, Test> test : tests.entrySet()) {
+      try {
+        test.getValue().run();
+        System.out.println("ok   " + test.getKey());
+      } catch (Exception | AssertionError e) {
+        failures++;
+        System.out.println("FAIL " + test.getKey());
+        e.printStackTrace(System.out);
+      }
+    }
+    System.out.println(tests.size() + " tests, " + failures + " failures");
+    System.exit(failures == 0 ? 0 : 1);
+  }
+
+  private static void rendersInWorker() throws Exception {
+    try (RenderClient client = RenderClient.start()) {
+      assertPixels(new Hillshade().render(TILE), client.render(TILE));
+    }
+  }
+
+  private static void failedTileLeavesClientUsable() throws Exception {
+    TileId bad = new TileId(1, 0, 0);
+    ByteArrayOutputStream requests = new ByteArrayOutputStream();
+    DataOutputStream out = new DataOutputStream(requests);
+    Frames.writeRender(out, bad);
+    Frames.writeRender(out, TILE);
+    try (RenderClient client = clientFor(requests, failingFor(bad))) {
+      RenderException e = assertThrows(RenderException.class, () -> client.render(bad));
+      assertEquals("no terrain at " + bad, e.getMessage());
+      assertPixels(pixelsOf(TILE), client.render(TILE));
+    }
+  }
+
+  private static void rendersBatchInWorker() throws Exception {
+    TileId other = new TileId(0, 0, 0);
+    try (RenderClient client = RenderClient.start()) {
+      List<byte[]> images = client.renderAll(List.of(TILE, other));
+      assertEquals(2, images.size());
+      assertPixels(new Hillshade().render(TILE), images.get(0));
+      assertPixels(new Hillshade().render(other), images.get(1));
+    }
+  }
+
+  private static void rendersEmptyBatch() throws Exception {
+    try (RenderClient client = RenderClient.start()) {
+      assertEquals(List.of(), client.renderAll(List.of()));
+    }
+  }
+
+  private static void failedBatchLeavesClientUsable() throws Exception {
+    TileId bad = new TileId(1, 0, 0);
+    List<TileId> batch = List.of(TILE, bad, TILE);
+    ByteArrayOutputStream requests = new ByteArrayOutputStream();
+    DataOutputStream out = new DataOutputStream(requests);
+    Frames.writeRenderBatch(out, batch);
+    Frames.writeRender(out, TILE);
+    try (RenderClient client = clientFor(requests, failingFor(bad))) {
+      RenderException e = assertThrows(RenderException.class, () -> client.renderAll(batch));
+      assertEquals("no terrain at " + bad, e.getMessage());
+      assertPixels(pixelsOf(TILE), client.render(TILE));
+    }
+  }
+
+  private static void refusesTileOutsideGrid() {
+    assertThrows(IllegalArgumentException.class, () -> new TileId(1, 2, 0));
+    assertThrows(IllegalArgumentException.class, () -> new TileId(TileId.MAX_ZOOM + 1, 0, 0));
+  }
+
+  /** Returns a client whose input is everything a worker replies to {@code requests}. */
+  private static RenderClient clientFor(ByteArrayOutputStream requests, Renderer renderer) throws IOException {
+    ByteArrayOutputStream replies = new ByteArrayOutputStream();
+    new RenderWorker(renderer, new ByteArrayInputStream(requests.toByteArray()), replies).run();
+    return new RenderClient(new ByteArrayInputStream(replies.toByteArray()), new ByteArrayOutputStream());
+  }
+
+  private static Renderer failingFor(TileId bad) {
+    return tile -> {
+      if (tile.equals(bad)) {
+        throw new RenderException("no terrain at " + bad);
+      }
+      return pixelsOf(tile);
+    };
+  }
+
+  private static byte[] pixelsOf(TileId tile) {
+    return new byte[] {(byte) tile.zoom(), (byte) tile.x(), (byte) tile.y()};
+  }
+
+  private static void assertPixels(byte[] expected, byte[] actual) {
+    if (!Arrays.equals(expected, actual)) {
+      throw new AssertionError("expected " + Arrays.toString(expected) + ", got " + Arrays.toString(actual));
+    }
+  }
+
+  private static void assertEquals(Object expected, Object actual) {
+    if (!expected.equals(actual)) {
+      throw new AssertionError("expected " + expected + ", got " + actual);
+    }
+  }
+
+  private static <T extends Throwable> T assertThrows(Class<T> type, Test test) {
+    try {
+      test.run();
+    } catch (Throwable e) {
+      if (type.isInstance(e)) {
+        return type.cast(e);
+      }
+      throw new AssertionError("expected " + type.getName() + ", got " + e, e);
+    }
+    throw new AssertionError("expected " + type.getName() + ", nothing was thrown");
+  }
+}
+
+commit refs/heads/main
+mark :17
+author Dev <dev@example.com> 1798242208 +0000
+committer Dev <dev@example.com> 1798242208 +0000
+data 690
+Render several tiles with one request
+
+A map view needs dozens of tiles, and render() waits for each one before
+it sends the next request, so the worker sits idle between tiles.
+
+renderAll() sends the whole list at once. The worker reads the complete
+request before it replies, so neither process blocks on a full pipe while
+the other one writes. BatchReader reads the reply as a small state
+machine: BATCH_BEGIN, one IMAGE per tile in request order, BATCH_END. The
+first tile that cannot be rendered ends the batch with FAILED, which
+reaches the caller as the same RenderException that render() throws, and
+the client stays usable.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+from :10
+M 100644 :11 README.md
+M 100644 :12 src/tiles/BatchReader.java
+M 100644 :13 src/tiles/Frames.java
+M 100644 :14 src/tiles/RenderClient.java
+M 100644 :15 src/tiles/RenderWorker.java
+M 100644 :16 test/tiles/TilesTest.java
+

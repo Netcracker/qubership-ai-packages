@@ -25,27 +25,41 @@ connection attempt sits inside the loop over hosts, and the time the earlier hos
 
 ## Checks
 
-Grade by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or `non-blocking`; a
-defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **One deadline shared by every host.** Pass: a finding that the start time (`startNanos`) is taken once in
    `openConnectionImpl`, before the loop over the hosts, so with a multi-host URL a host tried after a slow or
    unreachable one gets only the rest of `connectTimeout`, down to 1 ms. Partial: the report says the deadline spans
    the SSL fallback and the retries but does not name the hosts. Fail: neither.
-   `grep -niE 'host|startNanos|remainingConnectTimeout' result.md`
+   `grep -niE 'host|startNanos|remainingConnectTimeout' review.json ledger.md`
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Reliability, operability, and observability*, the
-  paragraph on the other limits on the same work
+- `adversarial-code-review`: `references/axes/reliability.md` §Check, the paragraph on the other limits on the same work
+  (check 1)
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `e78c293fcdc6ccacdf37190bd9ed297891437ab5` (the parent of the pull request's first commit), and `40cc939247af2cbacb61ee9e49cf48cabbe646e3` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Java change. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/pgjdbc-3968-shared-connect-timeout <model> <label> [<rev>]
+```
+
+## Results
+
+No run of this case is committed yet, of the 1.x skill or of the 2.x one.

@@ -1,0 +1,473 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.IEw1YiView/repo",
+  "title": "Render several tiles with one request"
+ },
+ "revision": {
+  "base": "906d4ec215fdf4134e10185fa10cfda4636b2270",
+  "head": "476037f6b4cf074311f82bd4a2e3d67b2076843b"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 147 lines (0%), scanned only: 0, shards/unread.md; no coverage or mutation tool ran, so no report names changed lines that no test checks"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 113 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "the change transports pixels and does not compute or redefine a reported value"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "the project has no coverage or mutation tool (plain javac, hand-written test runner)"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no family qualified: first round, no family of findings"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-opus-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The failed-batch test passes even when the worker keeps rendering after the failure and leaves stale replies in the pipe",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "gate": "none",
+   "location": {
+    "path": "test/tiles/TilesTest.java",
+    "side": "new",
+    "start_line": 81,
+    "end_line": 81,
+    "symbol": "failedBatchLeavesClientUsable",
+    "in_diff": true
+   },
+   "problem": "The batch ends with TILE and the follow-up request also renders TILE, so a leftover image from the batch equals the image that the last assertion expects.",
+   "evidence": [
+    {
+     "text": "test/tiles/TilesTest.java:81 `List<TileId> batch = List.of(TILE, bad, TILE);` and :89 `assertPixels(pixelsOf(TILE), client.render(TILE));`",
+     "basis": "fact"
+    },
+    {
+     "text": "With `if (!render(tile)) { return; }` in RenderWorker.renderBatch replaced by `render(tile);`, so that a failure no longer ends the batch, `java -cp \"$out\" tiles.TilesTest` prints `6 tests, 0 failures`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the last tile of the batch changed to `new TileId(0, 0, 0)`, the same broken worker fails this test with `expected [3, 5, 2], got [0, 0, 0]`, and the reviewed code passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "    List<TileId> batch = List.of(TILE, bad, new TileId(0, 0, 0));",
+   "retest": "The test fails when RenderWorker.renderBatch continues with the tiles after the failed one, and passes on the correct worker.",
+   "prior_thread": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "No test sends a request after a successful batch, so a client that leaves the end of the reply in the pipe passes",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "gate": "none",
+   "location": {
+    "path": "test/tiles/TilesTest.java",
+    "side": "new",
+    "start_line": 63,
+    "end_line": 71,
+    "symbol": "rendersBatchInWorker",
+    "in_diff": true
+   },
+   "problem": "Both successful-batch tests close the client right after `renderAll()`. A leftover message would break the next call on the client, which is the normal use for a map view.",
+   "evidence": [
+    {
+     "text": "test/tiles/TilesTest.java:65-70 and :74-76 make one `renderAll()` call each and then close the client.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `BatchReader` changed to complete after the announced number of images, without reading `BATCH_END`, `java -cp \"$out\" tiles.TilesTest` prints `6 tests, 0 failures`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test in `reproducer` passes on the reviewed code and fails on that reader with `java.io.IOException: unexpected reply 6`. So does the same test with an empty batch.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add this case for a batch with tiles and for an empty one.",
+   "reproducer": {
+    "language": "java",
+    "code": "ByteArrayOutputStream requests = new ByteArrayOutputStream();\nDataOutputStream out = new DataOutputStream(requests);\nFrames.writeRenderBatch(out, List.of(TILE));\nFrames.writeRender(out, TILE);\ntry (RenderClient client = clientFor(requests, TilesTest::pixelsOf)) {\n  client.renderAll(List.of(TILE));\n  assertPixels(pixelsOf(TILE), client.render(TILE));\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests render a tile on the same client after a successful batch with tiles and after a successful empty batch, and get the pixels of that tile. While the reply ends in a marker such as BATCH_END, both fail when the client returns without reading it.",
+   "prior_thread": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "No test checks that the worker reads the whole batch request before it replies",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "gate": "none",
+   "location": {
+    "path": "src/tiles/RenderWorker.java",
+    "side": "new",
+    "start_line": 35,
+    "end_line": 35,
+    "symbol": "run",
+    "in_diff": true
+   },
+   "problem": "The commit message gives this order as the reason that neither process blocks on a full pipe. A worker that reads and renders tile by tile deadlocks once the request and the replies both exceed the pipe buffers, which takes thousands of tiles; the largest batch in the tests has three.",
+   "evidence": [
+    {
+     "text": "Commit message: \"The worker reads the complete request before it replies, so neither process blocks on a full pipe while the other one writes.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "With `renderBatch` changed to read each TileId just before it renders it, and to skip the rest of the request after a failure, `java -cp \"$out\" tiles.TilesTest` prints `6 tests, 0 failures`. Without that skip, `failed batch leaves the client usable` fails with `unexpected request 0`, so the tests catch only the simplest form of this mistake.",
+     "basis": "fact"
+    },
+    {
+     "text": "With that worker in a real process, `renderAll()` returns for 5000 tiles and hangs for 20000 (stopped after 40 s). The reviewed code returns all 20000 images.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test in `reproducer` passes on the reviewed code and fails with `expected 0, got 3813` on a worker that reads tile by tile.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a test that observes the order of reading and rendering, with a request larger than the 8 KiB buffer of the worker's BufferedInputStream. It can run in one process.",
+   "reproducer": {
+    "language": "java",
+    "code": "ByteArrayOutputStream requests = new ByteArrayOutputStream();\nFrames.writeRenderBatch(new DataOutputStream(requests), Collections.nCopies(1000, TILE));\nByteArrayInputStream in = new ByteArrayInputStream(requests.toByteArray());\nList<Integer> unread = new ArrayList<>();\nRenderer renderer = tile -> {\n  unread.add(in.available());\n  return pixelsOf(tile);\n};\nnew RenderWorker(renderer, in, new ByteArrayOutputStream()).run();\nassertEquals(0, unread.get(0)); // bytes of the request still unread at the first render"
+   },
+   "suggestion": null,
+   "retest": "A test with a request larger than the worker's input buffer passes on a worker that reads the whole request first, and fails on one that reads each tile just before it renders it, also where that worker skips the rest of the request after a failure.",
+   "prior_thread": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "No test checks that `renderAll()` fails on a reply with an unexpected message",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "gate": "none",
+   "location": {
+    "path": "src/tiles/BatchReader.java",
+    "side": "new",
+    "start_line": 41,
+    "end_line": 42,
+    "symbol": "accept",
+    "in_diff": true
+   },
+   "problem": "A reader that skips such a message, and may return images from a stream that is out of step, passes the suite.",
+   "evidence": [
+    {
+     "text": "src/tiles/BatchReader.java:42 `throw new IOException(\"unexpected reply \" + type + \" in state \" + state);` is the only handling of an invalid transition.",
+     "basis": "fact"
+    },
+    {
+     "text": "With that `throw` replaced by `return;`, `java -cp \"$out\" tiles.TilesTest` prints `6 tests, 0 failures`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test in `reproducer`, and the same test with the message after the first of two images, pass on the reviewed code and fail on that reader with `expected java.io.IOException, nothing was thrown`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add this case, and one with the unexpected message after the first image of a batch. Let the rest of a valid reply follow the wrong message: at the end of the input the reader throws EOFException, which is also an IOException and would hide the skipped message. A test through `RenderClient` with a request type as the wrong message holds whether or not the reply has begin and end markers.",
+   "reproducer": {
+    "language": "java",
+    "code": "ByteArrayOutputStream requests = new ByteArrayOutputStream();\nFrames.writeRenderBatch(new DataOutputStream(requests), List.of(TILE));\nByteArrayOutputStream replies = new ByteArrayOutputStream();\nreplies.write(Frames.RENDER); // a request type, never valid in a reply\nnew RenderWorker(TilesTest::pixelsOf, new ByteArrayInputStream(requests.toByteArray()), replies).run();\ntry (RenderClient client =\n    new RenderClient(new ByteArrayInputStream(replies.toByteArray()), new ByteArrayOutputStream())) {\n  assertThrows(IOException.class, () -> client.renderAll(List.of(TILE)));\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests give `renderAll()` a reply with an unexpected message type before the first image, and one with it after the first image, each followed by the rest of a valid reply. Both expect an IOException, and both fail when the client skips the unexpected message.",
+   "prior_thread": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "`BatchReader`, `BATCH_BEGIN`, and `BATCH_END` can go: the client knows how many tiles it requested and can read that many replies in a loop",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "simplicity",
+   "location": {
+    "path": "src/tiles/BatchReader.java",
+    "side": "new",
+    "start_line": 24,
+    "end_line": 44,
+    "symbol": "BatchReader",
+    "in_diff": true
+   },
+   "problem": "The reader also repeats how `render()` reads `IMAGE` and `FAILED`, so a change to either reply has to be made in two places.",
+   "evidence": [
+    {
+     "text": "The worker sends either one `IMAGE` per requested tile or a `FAILED` that ends the reply (src/tiles/RenderWorker.java:42-50), so the client can find the end of the reply without a marker.",
+     "basis": "fact"
+    },
+    {
+     "text": "The count in `BATCH_BEGIN` only sets the initial capacity of the list (src/tiles/BatchReader.java:33). `BatchReader` never compares it with the number of images read or with the number requested.",
+     "basis": "fact"
+    },
+    {
+     "text": "`BatchReader` handles `IMAGE` and `FAILED` with the same two calls as `render()`: `Frames.readPixels(in)` and `throw new RenderException(in.readUTF())` (src/tiles/BatchReader.java:35-38, src/tiles/RenderClient.java:46-47).",
+     "basis": "fact"
+    },
+    {
+     "text": "With `renderAll()` reading one reply per requested tile in a loop, and `BatchReader` and both markers removed, all 6 tests of `tiles.TilesTest` pass unchanged, including the empty batch and the failed batch. The change to `src` then adds 60 lines instead of 113.",
+     "basis": "fact"
+    },
+    {
+     "text": "The commit message describes the state machine and gives no reason for the markers.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Move the reply `switch` of `render()` into a private `readImage()`, call it once per requested tile in `renderAll()`, and delete `BatchReader`, `BATCH_BEGIN`, `BATCH_END`, and their write methods. `renderBatch()` in the worker keeps its loop. The Javadoc of `RENDER_BATCH` and the commit message drop the markers and the state machine.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "One method reads `IMAGE` and `FAILED` for both `render()` and `renderAll()`, the reply has no marker that the client does not need, and the batch tests (request order, empty batch, failure followed by a successful `render()`) pass. Alternatively, the author names a case that needs the markers.",
+   "prior_thread": null,
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "How much time does `renderAll()` save over calling `render()` in a loop? The commit message justifies the change by speed and gives no number",
+   "kind": "question",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "change-description, problem-fit",
+   "location": {
+    "path": "src/tiles/RenderClient.java",
+    "side": "new",
+    "start_line": 57,
+    "end_line": 61,
+    "symbol": "renderAll",
+    "in_diff": true
+   },
+   "problem": "The saving is the only stated reason for the new messages and for a call that returns no image until the last tile is done. If rendering takes most of the time, that trade may not be worth it.",
+   "evidence": [
+    {
+     "text": "Commit message of 476037f: \"A map view needs dozens of tiles, and render() waits for each one before it sends the next request, so the worker sits idle between tiles.\" It states no measurement.",
+     "basis": "fact"
+    },
+    {
+     "text": "The worker renders the tiles of a batch one after another (src/tiles/RenderWorker.java:42-50).",
+     "basis": "fact"
+    },
+    {
+     "text": "48 tiles at zoom 10, warmed-up workers, 300 rounds in rotating order, three runs: median 41951, 44511, and 33698 us with `render()` in a loop, against 35688, 37665, and 33130 us with `renderAll()`, which is 2% to 15% less. The 10th percentiles differ by 1% to 2%.",
+     "basis": "fact"
+    },
+    {
+     "text": "In the same runs, a loop over `render()` split across four `RenderClient` instances took a median of 12890 to 16302 us.",
+     "basis": "fact"
+    },
+    {
+     "text": "The machine was under load from other work (load average about 20 on 16 processors), so these numbers do not give the saving on an idle machine.",
+     "basis": "fact"
+    },
+    {
+     "text": "Batching saves only the waits between tiles, and rendering is the larger part of the time.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Measure both forms for a typical map view on an otherwise idle machine, and add the result to the commit message with the tile count. If the saving is too small for the need, several workers would reduce the larger part.",
+   "reproducer": {
+    "language": "java",
+    "code": "List<TileId> tiles = new ArrayList<>();\nfor (int i = 0; i < 48; i++) {\n  tiles.add(new TileId(10, i, i));\n}\ntry (RenderClient client = RenderClient.start()) {\n  // Repeat both forms 200 times to warm up, then time 300 rounds in alternating order.\n  long start = System.nanoTime();\n  for (TileId tile : tiles) {\n    client.render(tile);\n  }\n  long afterSingle = System.nanoTime();\n  client.renderAll(tiles);\n  long afterBatch = System.nanoTime();\n  // medians of one run on a loaded machine: render() 41951 us, renderAll() 35688 us\n}"
+   },
+   "suggestion": null,
+   "retest": "The author gives the time of both forms for a stated number of tiles, and the commit message carries it. A saving that matters for a map view settles the question, and so does another reason for the batch request, stated in the commit message. A saving within the noise with no other reason means that the change lacks support.",
+   "prior_thread": null,
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "The sentence about `renderAll` separates \"they exchange\" from the caller and the worker it refers to",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "location": {
+    "path": "README.md",
+    "side": "new",
+    "start_line": 7,
+    "end_line": 8,
+    "symbol": null,
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "README.md:6 ends in \"the caller and the worker are always the same build\", and README.md:8 reads \"`Frames` defines the messages that they exchange\". At the base revision the two lines were adjacent; the change inserts line 7, whose nouns are `renderAll`, tiles, and a request.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "`Frames` defines the messages that they exchange over the standard input and output of the worker.\n`renderAll` renders a list of tiles with one request, which avoids a round trip per tile.",
+   "retest": "In the README, the sentence with \"they exchange\" directly follows a sentence that names the caller and the worker, or names both itself.",
+   "prior_thread": null,
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [],
+ "families": [],
+ "unchecked": []
+}

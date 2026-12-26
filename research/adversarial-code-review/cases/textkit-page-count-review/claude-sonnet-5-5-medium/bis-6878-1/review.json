@@ -1,0 +1,194 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo@038a3d58",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 1 lines"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 5 lines by its coverage file, no coverage tool installed"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "no benefit claim to users"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "a count is not a reported measurement"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no shared state"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary change"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts, retries or limits"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs, metrics or failure branch added"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "O(1) arithmetic"
+  },
+  {
+   "axis": "simplicity",
+   "status": "skipped",
+   "reason": "one-line change"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no format touched"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "no member of a set or documented command changed"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments, names or output text added"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no comments or output text added"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "no coverage tool installed; hand-mutated 7 mutants, tests killed all 6 behaviour-changing ones; see measure/README.md"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no families"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ },
+ "result": "approve",
+ "findings": [
+  {
+   "title": "No test varies per_page, so page_count can be wrong for every per_page other than 5 and the suite stays green",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "tests/test_paginate.py",
+    "side": "new",
+    "start_line": 10,
+    "end_line": 12,
+    "symbol": "test_page_count_counts_partial_last_page",
+    "in_diff": true
+   },
+   "problem": "per_page is an input of the changed arithmetic, but every test that reaches the rounding uses per_page=5, so an implementation that bakes in that value passes all tests.",
+   "evidence": [
+    {
+     "text": "tests/test_paginate.py:7-16: page_count(10, 5), page_count(11, 5), page_count(0, 5) all use per_page=5; the zero case uses per_page=0 only on the rejection path.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutant: replacing '(total + per_page - 1) // per_page' with '(total + 4) // per_page' in a worktree at head gives '7 passed'; page_count(1, 1) would return 5 instead of 1.",
+     "basis": "fact"
+    },
+    {
+     "text": "Base 669de41 runs 6 tests green; the new test fails on the base (11 // 5 == 2), so the new test itself can fail.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "python",
+    "code": "def test_page_count_one_item_fills_a_page():\n    assert page_count(1, 5) == 1\n\ndef test_page_count_with_per_page_one():\n    assert page_count(3, 1) == 3"
+   },
+   "suggestion": null,
+   "retest": "With page_count mutated to (total + 4) // per_page, at least one test fails; the new cases pass at head.",
+   "prior_thread": null,
+   "id": "F1",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "038a3d58e17a22a78d682b96627ba9f592f84eb4",
+    "request": null
+   },
+   "disposition": null,
+   "gate": "none"
+  }
+ ],
+ "classes": [],
+ "families": []
+}
