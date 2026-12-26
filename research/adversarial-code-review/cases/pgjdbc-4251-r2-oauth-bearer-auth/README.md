@@ -194,7 +194,7 @@ Check 4 was also raised in round 1, as a hard limit on the number of mechanisms
 
 ## Skill parts
 
-- `adversarial-code-review`: `references/axes/security.md` §Check (checks 1, 7, and 9)
+- `adversarial-code-review`: `references/axes/security.md` §Check (checks 1, 4, 7, and 9)
 - `adversarial-code-review`: `references/axes/correctness.md` §Check, invalid inputs and state transitions (checks 1, 3,
   4, 5, and 6)
 - `adversarial-code-review`: `references/axes/telemetry.md` §Check, the text of every exception the change adds, and
