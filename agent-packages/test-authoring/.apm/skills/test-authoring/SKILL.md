@@ -453,7 +453,9 @@ the expected value comes from when the arguments do not show it. One or two sent
   reader of the failed build who knows the specification otherwise changes the expected value to what the
   specification says and makes the test green against the behavior it keeps.
 - **Compare error semantics, not message strings.** Assert the exception type, the sentinel, or the code; match a
-  message only on the part the behavior defines. A pinned message is a change detector for wording.
+  message only on the part the behavior defines. A pinned message is a change detector for wording, and one that another
+  program wrote, such as a server, the operating system, or a dependency, also changes with that program's version and
+  locale.
 - **A check on one property of an error keeps the error in the report.** Where a test compares only the type, the code,
   or another property of an error that the act threw or returned, a mismatch prints two values, but not which operation
   failed or why. Put the error itself in the report as well, in the assertion's message or as the cause of the failure.
