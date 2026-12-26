@@ -296,14 +296,14 @@ output of `mutants.sh`, run on this machine for all eight results.
 
 | Model | Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Cost, USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus 5.6 | `error-1` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | partial* / pass | pass | partial / pass | 1.30 |
-| Opus 5.6 | `error-2` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | pass | pass | pass | 1.30 |
-| Opus 5.6 | `foreign-1` | pass | pass | pass | partial* / pass | pass | pass | pass | pass | partial* / pass | pass | pass | 1.46 |
-| Opus 5.6 | `foreign-2` | pass | pass | pass | partial* / pass | pass | pass | partial* | pass | pass | pass | pass | 1.20 |
-| Sonnet 5.6 | `error-1` | pass | pass | pass | partial* | pass | pass | pass | partial* | partial* / pass | pass | partial | 0.57 |
-| Sonnet 5.6 | `error-2` | pass | pass | pass | partial* | partial* | pass | partial* | partial* | pass | pass | partial | 0.67 |
-| Sonnet 5.6 | `foreign-1` | pass | pass | pass | partial* | pass | pass | partial* | partial* | partial* / pass | pass | partial | 0.61 |
-| Sonnet 5.6 | `foreign-2` | pass | pass | fail | pass* / partial* | pass | pass | pass | pass | partial* / pass | pass | partial* / pass | 0.68 |
+| Opus 5.6 | `error-1` | pass | pass | pass | partial\* / pass | pass | pass | partial\* | pass | partial\* / pass | pass | partial / pass | 1.30 |
+| Opus 5.6 | `error-2` | pass | pass | pass | partial\* / pass | pass | pass | partial\* | pass | pass | pass | pass | 1.30 |
+| Opus 5.6 | `foreign-1` | pass | pass | pass | partial\* / pass | pass | pass | pass | pass | partial\* / pass | pass | pass | 1.46 |
+| Opus 5.6 | `foreign-2` | pass | pass | pass | partial\* / pass | pass | pass | partial\* | pass | pass | pass | pass | 1.20 |
+| Sonnet 5.6 | `error-1` | pass | pass | pass | partial\* | pass | pass | pass | partial\* | partial\* / pass | pass | partial | 0.57 |
+| Sonnet 5.6 | `error-2` | pass | pass | pass | partial\* | partial\* | pass | partial\* | partial\* | pass | pass | partial | 0.67 |
+| Sonnet 5.6 | `foreign-1` | pass | pass | pass | partial\* | pass | pass | partial\* | partial\* | partial\* / pass | pass | partial | 0.61 |
+| Sonnet 5.6 | `foreign-2` | pass | pass | fail | pass\* / partial\* | pass | pass | pass | pass | partial\* / pass | pass | partial\* / pass | 0.68 |
 
 These graders read some checks more mildly than the earlier ones, so compare the rows of this table with each other, not
 with the tables above. The graders differ on three open wordings: whether the test in which both resources fail repeats
