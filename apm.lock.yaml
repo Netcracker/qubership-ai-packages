@@ -9,7 +9,7 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: qubership-essentials
   host: github.com
-  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_commit: 113efa097d101a02fd935d9c788bd2bad27185b7
   version: 2.0.0
   virtual_path: agent-packages/qubership-essentials
   is_virtual: true
@@ -23,8 +23,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: apm-authoring
   host: github.com
-  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
-  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_commit: 113efa097d101a02fd935d9c788bd2bad27185b7
+  resolved_ref: 113efa097d101a02fd935d9c788bd2bad27185b7
   version: 1.3.0
   virtual_path: agent-packages/apm-authoring
   is_virtual: true
@@ -59,8 +59,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: english-us-developer-style
   host: github.com
-  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
-  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_commit: 113efa097d101a02fd935d9c788bd2bad27185b7
+  resolved_ref: 113efa097d101a02fd935d9c788bd2bad27185b7
   version: 2.2.0
   virtual_path: agent-packages/english-us-developer-style
   is_virtual: true
@@ -95,8 +95,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: markdown-line-length-120
   host: github.com
-  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
-  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_commit: 113efa097d101a02fd935d9c788bd2bad27185b7
+  resolved_ref: 113efa097d101a02fd935d9c788bd2bad27185b7
   version: 1.0.1
   virtual_path: agent-packages/markdown-line-length-120
   is_virtual: true
@@ -249,8 +249,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: agent-instruction-authoring
   host: github.com
-  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
-  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_commit: 113efa097d101a02fd935d9c788bd2bad27185b7
+  resolved_ref: 113efa097d101a02fd935d9c788bd2bad27185b7
   version: 1.0.0
   virtual_path: agent-packages/agent-instruction-authoring
   is_virtual: true
