@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.40.3
+apm_version: 1.0.2
 manifest_targets:
 - claude
 - codex
@@ -9,12 +9,12 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: qubership-essentials
   host: github.com
-  resolved_commit: 945ab921fab6132309a84dbbe4807408e53347c6
+  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
   version: 2.0.0
   virtual_path: agent-packages/qubership-essentials
   is_virtual: true
   package_type: apm_package
-  content_hash: sha256:593a7a894bbc270e44fcc1b52fadd45ff85ca6ebcd568b1e35fce45731162edc
+  content_hash: sha256:4aef23129755c9024e4972c0580d942ea5e5c0110b4548d71f96556c8715d973
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -23,8 +23,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: apm-authoring
   host: github.com
-  resolved_commit: 945ab921fab6132309a84dbbe4807408e53347c6
-  resolved_ref: 945ab921fab6132309a84dbbe4807408e53347c6
+  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
   version: 1.3.0
   virtual_path: agent-packages/apm-authoring
   is_virtual: true
@@ -59,8 +59,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: english-us-developer-style
   host: github.com
-  resolved_commit: 945ab921fab6132309a84dbbe4807408e53347c6
-  resolved_ref: 945ab921fab6132309a84dbbe4807408e53347c6
+  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
   version: 2.2.0
   virtual_path: agent-packages/english-us-developer-style
   is_virtual: true
@@ -83,7 +83,7 @@ dependencies:
     .claude/skills/english-developer-style/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/english-developer-style/SKILL.md: sha256:43caeff249a4fd7600c365241f042ca4ac069581f891dca6ebee645102c3097a
     .cursor/rules/english-developer-style.mdc: sha256:396ac43bf9e12c18dea727a4117ed8cf4ba149c8738d0843749a77225f6d446a
-  content_hash: sha256:eb4f7ae1ccbd14b9a3931253f1a868de78cf1a561905509b869aebed8eabf310
+  content_hash: sha256:eded26f781d29f6484c924efc4cab304631da7b763b4276e6d1ee3ec43f1f16e
   carried_licenses:
   - path: .apm/skills/english-developer-style/LICENSE
     source: LICENSE
@@ -95,8 +95,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: markdown-line-length-120
   host: github.com
-  resolved_commit: 945ab921fab6132309a84dbbe4807408e53347c6
-  resolved_ref: 945ab921fab6132309a84dbbe4807408e53347c6
+  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
   version: 1.0.1
   virtual_path: agent-packages/markdown-line-length-120
   is_virtual: true
@@ -119,7 +119,7 @@ dependencies:
     .claude/skills/markdown-line-length-120/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/markdown-line-length-120/SKILL.md: sha256:cf4d9f61dfbf07b8b86145e07710ba008016294db891c574f2ec876a5a7a972f
     .cursor/rules/markdown-line-length-120.mdc: sha256:c84876600d6c8c3adfe6843760904e405a0f2661fb57952689c8dd42cb7512ad
-  content_hash: sha256:b5638c0685e78f695c9976f1fc14ae3676fea1c1af3b027d005799afe15bf7ab
+  content_hash: sha256:d2baa841e51f3c8847d0b850401bb2e24b470dde65c53b10b4b67b55e75cd6b6
   carried_licenses:
   - path: .apm/skills/markdown-line-length-120/LICENSE
     source: LICENSE
@@ -131,8 +131,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-workflow-hub
   name: qubership-workflow-hub-usage
   host: github.com
-  resolved_commit: e6afd0a6bcc4f24d73e3e4d5fb9a31ada009e3f1
-  resolved_ref: e6afd0a6bcc4f24d73e3e4d5fb9a31ada009e3f1
+  resolved_commit: bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c
+  resolved_ref: bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c
   version: 1.0.0
   virtual_path: agent-packages/qubership-workflow-hub-usage
   is_virtual: true
@@ -192,46 +192,46 @@ dependencies:
     .agents/skills/qubership-actions-guide/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .agents/skills/qubership-actions-guide/SKILL.md: sha256:47b22501e9f19a38bdb2918ca9cf0c26a8d8b30d746b975f1933006cd93f29ff
     .agents/skills/qubership-actions-guide/cla.md: sha256:245533ccd1f9c6413e0a1b83cdb2d9f7d8e065a9fdb2d5a0fe9694b8b59b57f1
-    .agents/skills/qubership-actions-guide/cleanup.md: sha256:05b82bb4f1933c39981600ac53f916c510741eb25d3636b8b99bc31a600f7560
-    .agents/skills/qubership-actions-guide/docker.md: sha256:50859ac4df9bc845d383cf47cb3dcf8a8846fae4b9d3bbbbd42e265338bcb65b
+    .agents/skills/qubership-actions-guide/cleanup.md: sha256:4429d347df8ef1f86ec74ad21cb6870339dcda018826dd78dda31b8c9e64c264
+    .agents/skills/qubership-actions-guide/docker.md: sha256:288a0fdd072ffd7bb0f9aeb218334efc87bcf0a6bd8eb82e3c6fedf646504635
     .agents/skills/qubership-actions-guide/helm.md: sha256:2ea93804c4b487ead21619bd17858d9576f71e1def26531548f4ff1d22a00824
-    .agents/skills/qubership-actions-guide/maven.md: sha256:05e2975120a9e482630d35084ef44a86a0a85a686f99bfd39f3a84cf0055d134
+    .agents/skills/qubership-actions-guide/maven.md: sha256:708a19846bcc6e131e86e8e717336a59414cc23d35d6dd573466bad81db603e1
     .agents/skills/qubership-actions-guide/notifications.md: sha256:924424eb5dcdc17fdcb155a090af714a09e906e0808a520262dc7c2b0a4c5f5c
     .agents/skills/qubership-actions-guide/pr.md: sha256:b584affbec960cac32d107806ebf7fe10394609788941579c42c1b38c478f1f9
     .agents/skills/qubership-actions-guide/release.md: sha256:d26279c090f6e75733683c93e2c9f75413dd4293004d83960d784a2ee24303c8
-    .agents/skills/qubership-actions-guide/security.md: sha256:0eaee43ba8f688eb81463290636ddd162e42c665af4027a238e79ad12f92592f
-    .agents/skills/qubership-actions-guide/utilities.md: sha256:6eb806bfe16d08fc0978d7df23422579a38c27829cb089666bad7ff46b1c2051
+    .agents/skills/qubership-actions-guide/security.md: sha256:f6ca0bf8e7d63e8d30aa8051e7f5a1839e89d3af36f54aea6021907af738fe63
+    .agents/skills/qubership-actions-guide/utilities.md: sha256:d048139d545c39895d7ab97df5962028c978eb2b24a79410ef9a455bdfa32191
     .agents/skills/qubership-templates-guide/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .agents/skills/qubership-templates-guide/SKILL.md: sha256:1b8c37cfd3e230a3b145118957d7545baa73eee1d47a25d9186ae680e051fc44
     .agents/skills/qubership-workflow-conventions/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .agents/skills/qubership-workflow-conventions/SKILL.md: sha256:4e73031615cf16fa3ed72ff1bd66c2a2e1ddf4e44c9cf34cd931ce0e105aa1bf
     .agents/skills/qubership-workflow-conventions/debugging-playbook.md: sha256:4609eff134db5534ed21be6772e0595369c32525aecd25c9b9d8b0ffcbeabcfa
     .agents/skills/qubership-workflow-conventions/security-model.md: sha256:fe3f48341fa66504572e3b0779244e77d608e1fb437997eae6ab45c0c5cd133b
-    .agents/skills/qubership-workflow-conventions/workflow-patterns.md: sha256:5e3162d18c8d8a205dd5a42a30e7d20447135de535786fb43ce384f184707b25
+    .agents/skills/qubership-workflow-conventions/workflow-patterns.md: sha256:583cb3c6ee06f97687ce9a6e6e6b03d5362c1eb23583cae0456ee92cc9d1ed74
     .agents/skills/qubership-workflow-conventions/zizmor-rules.md: sha256:f0b1e9aa4def06f87e0bb8fff6ef23cdcfbd0565891cd64b274460e8029034dc
     .claude/rules/qubership-workflow-hub-usage.md: sha256:3b936301f81645936d916eb4b21578b8721dc373b521062860d7ed7731681636
     .claude/skills/qubership-actions-guide/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .claude/skills/qubership-actions-guide/SKILL.md: sha256:47b22501e9f19a38bdb2918ca9cf0c26a8d8b30d746b975f1933006cd93f29ff
     .claude/skills/qubership-actions-guide/cla.md: sha256:245533ccd1f9c6413e0a1b83cdb2d9f7d8e065a9fdb2d5a0fe9694b8b59b57f1
-    .claude/skills/qubership-actions-guide/cleanup.md: sha256:05b82bb4f1933c39981600ac53f916c510741eb25d3636b8b99bc31a600f7560
-    .claude/skills/qubership-actions-guide/docker.md: sha256:50859ac4df9bc845d383cf47cb3dcf8a8846fae4b9d3bbbbd42e265338bcb65b
+    .claude/skills/qubership-actions-guide/cleanup.md: sha256:4429d347df8ef1f86ec74ad21cb6870339dcda018826dd78dda31b8c9e64c264
+    .claude/skills/qubership-actions-guide/docker.md: sha256:288a0fdd072ffd7bb0f9aeb218334efc87bcf0a6bd8eb82e3c6fedf646504635
     .claude/skills/qubership-actions-guide/helm.md: sha256:2ea93804c4b487ead21619bd17858d9576f71e1def26531548f4ff1d22a00824
-    .claude/skills/qubership-actions-guide/maven.md: sha256:05e2975120a9e482630d35084ef44a86a0a85a686f99bfd39f3a84cf0055d134
+    .claude/skills/qubership-actions-guide/maven.md: sha256:708a19846bcc6e131e86e8e717336a59414cc23d35d6dd573466bad81db603e1
     .claude/skills/qubership-actions-guide/notifications.md: sha256:924424eb5dcdc17fdcb155a090af714a09e906e0808a520262dc7c2b0a4c5f5c
     .claude/skills/qubership-actions-guide/pr.md: sha256:b584affbec960cac32d107806ebf7fe10394609788941579c42c1b38c478f1f9
     .claude/skills/qubership-actions-guide/release.md: sha256:d26279c090f6e75733683c93e2c9f75413dd4293004d83960d784a2ee24303c8
-    .claude/skills/qubership-actions-guide/security.md: sha256:0eaee43ba8f688eb81463290636ddd162e42c665af4027a238e79ad12f92592f
-    .claude/skills/qubership-actions-guide/utilities.md: sha256:6eb806bfe16d08fc0978d7df23422579a38c27829cb089666bad7ff46b1c2051
+    .claude/skills/qubership-actions-guide/security.md: sha256:f6ca0bf8e7d63e8d30aa8051e7f5a1839e89d3af36f54aea6021907af738fe63
+    .claude/skills/qubership-actions-guide/utilities.md: sha256:d048139d545c39895d7ab97df5962028c978eb2b24a79410ef9a455bdfa32191
     .claude/skills/qubership-templates-guide/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .claude/skills/qubership-templates-guide/SKILL.md: sha256:1b8c37cfd3e230a3b145118957d7545baa73eee1d47a25d9186ae680e051fc44
     .claude/skills/qubership-workflow-conventions/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .claude/skills/qubership-workflow-conventions/SKILL.md: sha256:4e73031615cf16fa3ed72ff1bd66c2a2e1ddf4e44c9cf34cd931ce0e105aa1bf
     .claude/skills/qubership-workflow-conventions/debugging-playbook.md: sha256:4609eff134db5534ed21be6772e0595369c32525aecd25c9b9d8b0ffcbeabcfa
     .claude/skills/qubership-workflow-conventions/security-model.md: sha256:fe3f48341fa66504572e3b0779244e77d608e1fb437997eae6ab45c0c5cd133b
-    .claude/skills/qubership-workflow-conventions/workflow-patterns.md: sha256:5e3162d18c8d8a205dd5a42a30e7d20447135de535786fb43ce384f184707b25
+    .claude/skills/qubership-workflow-conventions/workflow-patterns.md: sha256:583cb3c6ee06f97687ce9a6e6e6b03d5362c1eb23583cae0456ee92cc9d1ed74
     .claude/skills/qubership-workflow-conventions/zizmor-rules.md: sha256:f0b1e9aa4def06f87e0bb8fff6ef23cdcfbd0565891cd64b274460e8029034dc
     .cursor/rules/qubership-workflow-hub-usage.mdc: sha256:4370214b5f0aa197a566188742fcb9f3403ceab32f5703aaab8f7d6926f238b2
-  content_hash: sha256:1e34905b35ac5b7ba3156f5ad81c589cfb1b7ada9fb1a127500abe4268ec424e
+  content_hash: sha256:f238ce62a7a769a82e50b17b3a9772f856222199c5107cab25eae5501b555985
   carried_licenses:
   - path: .apm/skills/qubership-actions-guide/LICENSE
     source: LICENSE
@@ -249,8 +249,8 @@ dependencies:
   materialization_repo_url: Netcracker/qubership-ai-packages
   name: agent-instruction-authoring
   host: github.com
-  resolved_commit: 945ab921fab6132309a84dbbe4807408e53347c6
-  resolved_ref: 945ab921fab6132309a84dbbe4807408e53347c6
+  resolved_commit: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
+  resolved_ref: 72f4c4a74df5d1f8c85e0453cc310fc08037cd8e
   version: 1.0.0
   virtual_path: agent-packages/agent-instruction-authoring
   is_virtual: true
@@ -479,7 +479,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:05b82bb4f1933c39981600ac53f916c510741eb25d3636b8b99bc31a600f7560
+  content_hash: sha256:4429d347df8ef1f86ec74ad21cb6870339dcda018826dd78dda31b8c9e64c264
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-actions-guide/docker.md
@@ -488,7 +488,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:50859ac4df9bc845d383cf47cb3dcf8a8846fae4b9d3bbbbd42e265338bcb65b
+  content_hash: sha256:288a0fdd072ffd7bb0f9aeb218334efc87bcf0a6bd8eb82e3c6fedf646504635
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-actions-guide/helm.md
@@ -506,7 +506,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:05e2975120a9e482630d35084ef44a86a0a85a686f99bfd39f3a84cf0055d134
+  content_hash: sha256:708a19846bcc6e131e86e8e717336a59414cc23d35d6dd573466bad81db603e1
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-actions-guide/notifications.md
@@ -542,7 +542,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:0eaee43ba8f688eb81463290636ddd162e42c665af4027a238e79ad12f92592f
+  content_hash: sha256:f6ca0bf8e7d63e8d30aa8051e7f5a1839e89d3af36f54aea6021907af738fe63
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-actions-guide/utilities.md
@@ -551,7 +551,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:6eb806bfe16d08fc0978d7df23422579a38c27829cb089666bad7ff46b1c2051
+  content_hash: sha256:d048139d545c39895d7ab97df5962028c978eb2b24a79410ef9a455bdfa32191
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-templates-guide
@@ -632,7 +632,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:5e3162d18c8d8a205dd5a42a30e7d20447135de535786fb43ce384f184707b25
+  content_hash: sha256:583cb3c6ee06f97687ce9a6e6e6b03d5362c1eb23583cae0456ee92cc9d1ed74
 - kind: project-relative
   target: claude
   value: .claude/skills/qubership-workflow-conventions/zizmor-rules.md
@@ -794,7 +794,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:05b82bb4f1933c39981600ac53f916c510741eb25d3636b8b99bc31a600f7560
+  content_hash: sha256:4429d347df8ef1f86ec74ad21cb6870339dcda018826dd78dda31b8c9e64c264
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-actions-guide/docker.md
@@ -803,7 +803,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:50859ac4df9bc845d383cf47cb3dcf8a8846fae4b9d3bbbbd42e265338bcb65b
+  content_hash: sha256:288a0fdd072ffd7bb0f9aeb218334efc87bcf0a6bd8eb82e3c6fedf646504635
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-actions-guide/helm.md
@@ -821,7 +821,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:05e2975120a9e482630d35084ef44a86a0a85a686f99bfd39f3a84cf0055d134
+  content_hash: sha256:708a19846bcc6e131e86e8e717336a59414cc23d35d6dd573466bad81db603e1
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-actions-guide/notifications.md
@@ -857,7 +857,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:0eaee43ba8f688eb81463290636ddd162e42c665af4027a238e79ad12f92592f
+  content_hash: sha256:f6ca0bf8e7d63e8d30aa8051e7f5a1839e89d3af36f54aea6021907af738fe63
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-actions-guide/utilities.md
@@ -866,7 +866,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:6eb806bfe16d08fc0978d7df23422579a38c27829cb089666bad7ff46b1c2051
+  content_hash: sha256:d048139d545c39895d7ab97df5962028c978eb2b24a79410ef9a455bdfa32191
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-templates-guide
@@ -947,7 +947,7 @@ deployments:
   owners:
   - netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
   active_owner: netcracker/qubership-workflow-hub/agent-packages/qubership-workflow-hub-usage
-  content_hash: sha256:5e3162d18c8d8a205dd5a42a30e7d20447135de535786fb43ce384f184707b25
+  content_hash: sha256:583cb3c6ee06f97687ce9a6e6e6b03d5362c1eb23583cae0456ee92cc9d1ed74
 - kind: project-relative
   target: codex
   value: .agents/skills/qubership-workflow-conventions/zizmor-rules.md
