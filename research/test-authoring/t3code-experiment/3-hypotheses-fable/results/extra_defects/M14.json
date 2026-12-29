@@ -1,0 +1,121 @@
+{
+  "slot_id": "M14",
+  "defects": [
+    {
+      "defect_id": "E1",
+      "kind": "omitted_case",
+      "description": "Omits SIGNED_URL_ROUTE_OPTIONS on layerAssetRoute while keeping it on layerAttachmentUploadRoute, so GET and HEAD requests to /api/assets/<token>/<name> record the raw bearer token in traces and request logs instead of REDACTED.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "    return yield* assetFileResponse(\n      asset,\n      request.method === \"GET\" ? request.headers.range : undefined,\n      request.headers[\"if-range\"],\n      request.method === \"HEAD\" ? \"HEAD\" : \"GET\",\n    ).pipe(\n      Effect.orElseSucceed(() => HttpServerResponse.text(\"Internal Server Error\", { status: 500 })),\n    );\n  }),\n  SIGNED_URL_ROUTE_OPTIONS,\n);",
+          "new_str": "    return yield* assetFileResponse(\n      asset,\n      request.method === \"GET\" ? request.headers.range : undefined,\n      request.headers[\"if-range\"],\n      request.method === \"HEAD\" ? \"HEAD\" : \"GET\",\n    ).pipe(\n      Effect.orElseSucceed(() => HttpServerResponse.text(\"Internal Server Error\", { status: 500 })),\n    );\n  }),\n);"
+        }
+      ]
+    },
+    {
+      "defect_id": "E2",
+      "kind": "omitted_case",
+      "description": "Annotates HttpApi.RedactedNames only on the webhookPost endpoint instead of the EnvironmentWebhooksHttpApi group, so POST /api/hooks/:hookId/:token redacts the token while secondary webhook methods (PUT, PATCH, and GET) leak the raw bearer token in traces and request logs.",
+      "edits": [
+        {
+          "file": "packages/contracts/src/environmentHttp.ts",
+          "old_str": "class EnvironmentWebhooksHttpApi extends HttpApiGroup.make(\"webhooks\")\n  .add(HttpApiEndpoint.post(\"webhookPost\", WEBHOOK_PATH, webhookEndpoint))\n  .add(HttpApiEndpoint.put(\"webhookPut\", WEBHOOK_PATH, webhookEndpoint))\n  .add(HttpApiEndpoint.patch(\"webhookPatch\", WEBHOOK_PATH, webhookEndpoint))\n  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint))\n  .annotate(HttpApi.RedactedNames, { params: [\"token\"] }) {}",
+          "new_str": "class EnvironmentWebhooksHttpApi extends HttpApiGroup.make(\"webhooks\")\n  .add(\n    HttpApiEndpoint.post(\"webhookPost\", WEBHOOK_PATH, webhookEndpoint).annotate(\n      HttpApi.RedactedNames,\n      { params: [\"token\"] },\n    ),\n  )\n  .add(HttpApiEndpoint.put(\"webhookPut\", WEBHOOK_PATH, webhookEndpoint))\n  .add(HttpApiEndpoint.patch(\"webhookPatch\", WEBHOOK_PATH, webhookEndpoint))\n  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint)) {}"
+        }
+      ]
+    },
+    {
+      "defect_id": "E3",
+      "kind": "wrong_condition",
+      "description": "Annotates EnvironmentWebhooksHttpApi with params: [\"hookId\", \"token\"] instead of [\"token\"], over-redacting the non-secret webhook identifier so traces and request logs record /api/hooks/REDACTED/REDACTED instead of /api/hooks/<id>/REDACTED.",
+      "edits": [
+        {
+          "file": "packages/contracts/src/environmentHttp.ts",
+          "old_str": "  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint))\n  .annotate(HttpApi.RedactedNames, { params: [\"token\"] }) {}",
+          "new_str": "  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint))\n  .annotate(HttpApi.RedactedNames, { params: [\"hookId\", \"token\"] }) {}"
+        }
+      ]
+    },
+    {
+      "defect_id": "E4",
+      "kind": "boundary",
+      "description": "Checks UNTRACED_REQUEST_PATHS.has(request.url) without stripping the query string in layerUntracedRequests, so plain POST /api/observability/v1/traces remains untraced while OTLP trace proxy requests with any query parameters emit HTTP server trace spans.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {\n  const queryIndex = request.url.indexOf(\"?\");\n  return UNTRACED_REQUEST_PATHS.has(\n    queryIndex === -1 ? request.url : request.url.slice(0, queryIndex),\n  );\n});",
+          "new_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) =>\n  UNTRACED_REQUEST_PATHS.has(request.url),\n);"
+        }
+      ]
+    },
+    {
+      "defect_id": "E5",
+      "kind": "omitted_case",
+      "description": "Empties UNTRACED_REQUEST_PATHS instead of retaining OTLP_TRACES_PROXY_PATH, so POST /api/observability/v1/traces is no longer excluded from HTTP middleware tracing and emits server spans on every browser OTLP trace export.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "const UNTRACED_REQUEST_PATHS: ReadonlySet<string> = new Set([OTLP_TRACES_PROXY_PATH]);",
+          "new_str": "const UNTRACED_REQUEST_PATHS: ReadonlySet<string> = new Set();"
+        }
+      ]
+    },
+    {
+      "defect_id": "E6",
+      "kind": "state_left_behind",
+      "description": "Leaves the global layerUnloggedSignedRequests middleware active in apps/server/src/http.ts and apps/server/src/server.ts, so signed asset, attachment upload, and webhook requests still have HttpMiddleware.withLoggerDisabled applied and are omitted from HTTP request logs instead of being logged with REDACTED paths.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "import * as ServerEnvironment from \"./environment/ServerEnvironment.ts\";\nimport {\n  browserApiCorsAllowedHeaders,",
+          "new_str": "import * as ServerEnvironment from \"./environment/ServerEnvironment.ts\";\nimport { WEBHOOK_ROUTE_PREFIX } from \"./scheduledTasks/ScheduledTaskService.ts\";\nimport {\n  browserApiCorsAllowedHeaders,"
+        },
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "// Signed URLs carry their bearer token in the path; spans and request logs record it as REDACTED.\nconst SIGNED_URL_ROUTE_OPTIONS = { redactedParams: [\"*\"] };\n\nexport const withUntracedRequests = Layer.provide(layerUntracedRequests);",
+          "new_str": "export const layerUnloggedSignedRequests = HttpRouter.middleware(\n  (httpEffect) =>\n    Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {\n      const queryIndex = request.url.indexOf(\"?\");\n      const path = queryIndex === -1 ? request.url : request.url.slice(0, queryIndex);\n      return path.startsWith(`${WEBHOOK_ROUTE_PREFIX}/`) ||\n        path.startsWith(`${ASSET_ROUTE_PREFIX}/`) ||\n        path.startsWith(`${ATTACHMENT_UPLOAD_ROUTE_PREFIX}/`)\n        ? HttpMiddleware.withLoggerDisabled(httpEffect)\n        : httpEffect;\n    }),\n  { global: true },\n);\n\n// Signed URLs carry their bearer token in the path; spans and request logs record it as REDACTED.\nconst SIGNED_URL_ROUTE_OPTIONS = { redactedParams: [\"*\"] };\n\nexport const withUntracedRequests = Layer.provide(layerUntracedRequests);"
+        },
+        {
+          "file": "apps/server/src/server.ts",
+          "old_str": "  Layer.provide(layerCommandReadiness),\n  Layer.provide(ServerHttp.layerBrowserApiCors),\n  Layer.provide(ServerHttp.layerHttpCompression),\n);",
+          "new_str": "  Layer.provide(layerCommandReadiness),\n  Layer.provide(ServerHttp.layerBrowserApiCors),\n  Layer.provide(ServerHttp.layerHttpCompression),\n  Layer.provide(ServerHttp.layerUnloggedSignedRequests),\n);"
+        }
+      ]
+    },
+    {
+      "defect_id": "E7",
+      "kind": "state_left_behind",
+      "description": "Leaves the WEBHOOK_ROUTE_PREFIX prefix check in HttpMiddleware.TracerDisabledWhen after removing asset and upload prefixes, so signed asset and upload requests emit redacted traces while webhook requests (/api/hooks/:hookId/:token) continue to be dropped from traces completely.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "import * as ServerEnvironment from \"./environment/ServerEnvironment.ts\";\nimport {\n  browserApiCorsAllowedHeaders,",
+          "new_str": "import * as ServerEnvironment from \"./environment/ServerEnvironment.ts\";\nimport { WEBHOOK_ROUTE_PREFIX } from \"./scheduledTasks/ScheduledTaskService.ts\";\nimport {\n  browserApiCorsAllowedHeaders,"
+        },
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {\n  const queryIndex = request.url.indexOf(\"?\");\n  return UNTRACED_REQUEST_PATHS.has(\n    queryIndex === -1 ? request.url : request.url.slice(0, queryIndex),\n  );\n});",
+          "new_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {\n  const queryIndex = request.url.indexOf(\"?\");\n  const path = queryIndex === -1 ? request.url : request.url.slice(0, queryIndex);\n  return UNTRACED_REQUEST_PATHS.has(path) || path.startsWith(`${WEBHOOK_ROUTE_PREFIX}/`);\n});"
+        }
+      ]
+    },
+    {
+      "defect_id": "E8",
+      "kind": "error_handling",
+      "description": "Replaces the wildcard asset route pattern with ${ASSET_ROUTE_PREFIX}/:token/:name and redacts only \"token\", so malformed asset requests missing a filename segment (GET /api/assets/<token>) and multi-segment asset paths (GET /api/assets/<token>/dir/file) fail to match layerAssetRoute, fall through to layerStaticAndDevRoute instead of returning the asset route's 404 or file response, and record the raw bearer token unredacted in traces and request logs (while valid single-segment requests also expose the filename instead of /api/assets/REDACTED).",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "export const layerAssetRoute = HttpRouter.add(\n  \"GET\",\n  `${ASSET_ROUTE_PREFIX}/*`,\n  Effect.gen(function* () {",
+          "new_str": "export const layerAssetRoute = HttpRouter.add(\n  \"GET\",\n  `${ASSET_ROUTE_PREFIX}/:token/:name`,\n  Effect.gen(function* () {"
+        },
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "    return yield* assetFileResponse(\n      asset,\n      request.method === \"GET\" ? request.headers.range : undefined,\n      request.headers[\"if-range\"],\n      request.method === \"HEAD\" ? \"HEAD\" : \"GET\",\n    ).pipe(\n      Effect.orElseSucceed(() => HttpServerResponse.text(\"Internal Server Error\", { status: 500 })),\n    );\n  }),\n  SIGNED_URL_ROUTE_OPTIONS,\n);",
+          "new_str": "    return yield* assetFileResponse(\n      asset,\n      request.method === \"GET\" ? request.headers.range : undefined,\n      request.headers[\"if-range\"],\n      request.method === \"HEAD\" ? \"HEAD\" : \"GET\",\n    ).pipe(\n      Effect.orElseSucceed(() => HttpServerResponse.text(\"Internal Server Error\", { status: 500 })),\n    );\n  }),\n  { redactedParams: [\"token\"] },\n);"
+        }
+      ]
+    }
+  ]
+}

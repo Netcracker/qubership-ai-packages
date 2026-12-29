@@ -1,0 +1,96 @@
+{
+ "run_id": "r94f18ee4",
+ "slot": "M58",
+ "arm": "N",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "withheld file diffs declares withheldFileDiff capability and forwards path reads and withheld metadata through getDiff"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson records withheldPaths only for files omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson records withheldPaths only for files omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E5",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer cuts one withheld file from raw_diffs, truncates long lines, and ignores cursor"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer keeps single-commit diffs without withheldFilesReadable or stats and refuses path reads"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths"
+   ]
+  }
+ ]
+}

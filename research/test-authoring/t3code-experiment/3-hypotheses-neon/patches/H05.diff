@@ -1,0 +1,50 @@
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+index a8ba1fba..86a91216 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -443,9 +443,11 @@ the expected value comes from when the arguments do not show it. One or two sent
+ - **A parameterized case carries a name that identifies it.** An index alone is a location, and two cases with one
+   name hide each other. Name the case by its condition (`minus one`, `empty list`), not its ordinal; whether the names
+   are unique is checked by running the suite and reading the ids.
+-- **Several assertions on one behavior report together.** `assertAll`, `expect.soft`, `t.Error`, and `EXPECT_*` show
+-  every failed assertion in one run; a hard abort (`t.Fatal`, `require`, `ASSERT_*`) is for the point after which
+-  continuing is meaningless, such as a nil result the next line dereferences.
++- **Group independent assertions when stopping early hides useful diagnosis.** Use `assertAll`, `expect.soft`,
++  `t.Error`, or `EXPECT_*` when a test checks several independent fields and seeing all mismatches together saves a
++  second run; one structured comparison on the defined fields (§6) or sequential assertions where later checks depend
++  on earlier ones need no soft wrapper. Reserve hard aborts (`t.Fatal`, `require`, `ASSERT_*`) for prerequisites after
++  which continuing is meaningless.
+ - **An expected value a reader would correct carries its reason in the message.** The signal is in the task or the
+   commit message: the value departs from the specification or the method's documentation, it stays as an earlier
+   release had it (`still`, `unchanged`, `as before`), or it is pinned rather than required. Write the reason into that
+@@ -639,10 +641,10 @@ before the test is. Each cause below has one fix, and every cause but the last i
+   return values, give it those as arguments or options and have the old callers keep calling it, so that the existing
+   tests stay as they are. An argument is a setting or a value, never a piece of a source or a document the expectation
+   depends on (§7). Two helpers that build the same thing with a few lines different are the copied setup of §7 one level
+-  up, however many lines differ: the reader compares the bodies to learn which one a test needs. This holds for a helper
+-  the change itself added beside an existing one, and for one the new test extracts from setup that an existing test in
+-  the same file writes inline: that test then calls the helper in place of its copy, with its expectations unchanged,
+-  and the part of the setup its expectation depends on stays in its body. A helper that assembles an input from pieces
++  up, however many lines differ: the reader compares the bodies to learn which one a test needs. Extract a helper from
++  setup an existing test writes inline, and switch that test to call it with its expectations unchanged, only where the
++  shared setup is longer than §7 principle 2 allows repeating; for a shorter setup, repeat it in the new test and leave
++  the existing test untouched. A helper that assembles an input from pieces
+   of syntax (§7) is neither called by the new test nor copied: the new test writes its input out whole, and leaves that
+   helper and its callers as they are.
+ - **A new test goes beside the nearest existing test of the unit it exercises**, in the file or directory named for
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md b/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
+index 5ac28548..0f0a7b31 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
+@@ -49,8 +49,9 @@ each kind.
+ ## Grouping assertions
+ 
+ `expect.soft(actual).toBe(expected)` records the failure and continues, and the test reports every soft failure as
+-its own block; a chain of bare `expect` calls stops at the first. Use `expect.soft` for several assertions on the
+-fields of one result.
++its own block; a chain of bare `expect` calls stops at the first. Use `expect.soft` when checking several independent
++properties where stopping on the first hides useful diagnosis; prefer a single assertion on the defined fields when
++that already prints the full diff.
+ 
+ An `async` test that forgets to `await` passes with no assertion run; `expect.assertions(n)` or
+ `expect.hasAssertions()` turns that into a failure.

@@ -1,0 +1,28 @@
+Review this GitHub PR with adversarial-code-review. This is a complete offline snapshot, already collected and isolated. Skip platform, workspace and publication steps. Supply your review locally. One commit, no discussion, CI passed including all package tests. No repository instructions. Base 1a0b110, head 2a0b220. PR title and commit: Use the configured lane for scheduled deliveries.
+Task: A scheduled delivery must reach the configured lane. Immediate deliveries still go to "live". The caller supplies lane as a nonempty string. No other changes.
+Full diff, including the complete post-change implementation and all tests of this feature:
+
+--- a/send.py
++++ b/send.py
+@@ -1,6 +1,6 @@
+ def submit(out, payload, scheduled, lane):
+-    emit(out, payload, "live")
++    emit(out, payload, lane if scheduled else "live")
+
+ def emit(out, payload, channel):
+     out.append((channel, payload))
+     return len(out)
+--- a/test_send.py
++++ b/test_send.py
+@@ -1,6 +1,11 @@
+ from send import submit, emit
+
+ def test_immediate():
+     out = []
+     submit(out, "note", False, "slow")
+     assert out == [("live", "note")]
++
++def test_scheduled():
++    out = []
++    emit(out, "note", "slow")
++    assert out == [("slow", "note")]

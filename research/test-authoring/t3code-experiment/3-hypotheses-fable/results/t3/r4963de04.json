@@ -1,0 +1,192 @@
+{
+ "run_id": "r4963de04",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "B",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r4963de04",
+ "created": "2026-12-29T12:04:21",
+ "vpi_s": 3.45,
+ "test_files": [
+  "apps/server/src/http.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 336,
+   "deleted": 77,
+   "new_file": false
+  }
+ },
+ "added_lines": 336,
+ "tests_added": 16,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts an invalid token that still matches the asset route"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token on GET while delivering it to the handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token on PATCH while delivering it to the handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token on POST while delivering it to the handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token on POST with query while delivering it to the handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token on PUT while delivering it to the handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the signed asset path on GET while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the signed asset path on GET with query while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the signed asset path on HEAD while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the signed attachment upload path (with query) while accepting the upload"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the signed attachment upload path (without query) while accepting the upload"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the webhook token on HEAD probes without triggering the hook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces?v=1"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests traces and logs non-proxy request GET /api/environment without redaction"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests traces and logs non-proxy request POST /api/observability/v1/traces-other without redaction"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "Orchestrator",
+   "RelayDeliveryProof",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 10086.6,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts the signed asset path on GET while serving the asset",
+    "signed URL redaction redacts the signed asset path on GET with query while serving the asset",
+    "signed URL redaction redacts the signed asset path on HEAD while serving the asset",
+    "signed URL redaction redacts an invalid token that still matches the asset route",
+    "signed URL redaction redacts the signed attachment upload path (without query) while accepting the upload",
+    "signed URL redaction redacts the signed attachment upload path (with query) while accepting the upload"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "signed URL redaction redacts the signed attachment upload path (without query) while accepting the upload",
+    "signed URL redaction redacts the signed attachment upload path (with query) while accepting the upload"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token on POST while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on POST with query while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PUT while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PATCH while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on GET while delivering it to the handler",
+    "signed URL redaction redacts the webhook token on HEAD probes without triggering the hook"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts the signed asset path on GET while serving the asset",
+    "signed URL redaction redacts the signed asset path on GET with query while serving the asset",
+    "signed URL redaction redacts the signed asset path on HEAD while serving the asset",
+    "signed URL redaction redacts an invalid token that still matches the asset route",
+    "signed URL redaction redacts the signed attachment upload path (without query) while accepting the upload",
+    "signed URL redaction redacts the signed attachment upload path (with query) while accepting the upload"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces",
+    "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces?v=1"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

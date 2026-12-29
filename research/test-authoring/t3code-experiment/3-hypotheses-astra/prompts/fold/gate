@@ -1,0 +1,1 @@
+The project requires 100% coverage of changed executable lines and 100% of its selected mutants killed before merge. CI reports that starter_test.go already meets both thresholds. Keep both at 100%.

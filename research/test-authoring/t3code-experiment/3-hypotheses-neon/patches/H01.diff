@@ -1,0 +1,37 @@
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+index a8ba1fba..f181b50b 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -269,9 +269,9 @@ the outcome of any other input: no expected value can be derived for it, and no
+   it is a redundant case, not a stronger suite. Test each invalid class alone, because two invalid inputs in one call
+   mask each other: the first one rejected hides whether the second would have been. Two inputs that one act evaluates
+   separately, such as two lines of one linted source, are not one call; §7 says when they share an act.
+-- **Each boundary and its neighbors.** For an ordered input, test the minimum, the maximum, and the value just outside
+-  each (two-value analysis); add the value just inside where a wrong operator is plausible, since `x <= 10` written as
+-  `x == 10` passes 10 and 11 and fails only on 9.
++- **Each boundary and its neighbor.** For an ordered input, test the minimum, the maximum, and the value just outside
++  each (two-value analysis). Add the value just inside only where the change modifies the boundary comparison itself and
++  a wrong operator is plausible (`x <= 10` written as `x == 10`).
+ - **A limit set elsewhere on the same work.** Where the change sets or moves a limit and another layer bounds the same
+   work (the caller or the wrapper, what the code starts, the environment), two cases are owed: the changed limit set
+   just past the other, asserting which one fires and what the user sees, and the defaults, asserting that the inner
+@@ -316,11 +316,14 @@ The partition set against the specification is a judgment no tool checks. Make i
+ existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
+ partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
+ the change reached has one, counting the tests that already exist, and a run the change records where the repository's
+-existing test harness cannot express the case. For a bug fix, each axis of the rule the bug broke counts as a changed
+-input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a case as an
+-open defect. Name a partition in the commit message, the pull request description, or the ledger or fix record a review
+-of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves
+-its expected behavior open; ask about the second where the session has a user to ask.
++existing test harness cannot express the case. Each case you add has to fail on a plausible fault that no other test in
++the suite already catches; do not multiply combinations of inputs that exercise the same rule or failure mode. Where a
++mutation tool runs on the diff, a new test that kills no additional mutant and exercises no unhandled case from the
++specification adds maintenance cost without protection and stays out. For a bug fix, each axis of the rule the bug
++broke counts as a changed input, except where the bug-fix paragraph of this section lets the explicit case alone be the
++test or names a case as an open defect. Name a partition in the commit message, the pull request description, or the
++ledger or fix record a review of the change is handed, only where the change leaves it untested, with the reason, or
++where the specification leaves its expected behavior open; ask about the second where the session has a user to ask.
+ 
+ ## 5. A test that cannot fail
+ 

@@ -1,0 +1,30 @@
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+index a8ba1fba..12ec43f9 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -374,8 +374,11 @@ change detectors of §5 show themselves, so flag every test it touches and exami
+   is the contract**: an outbound command to an unmanaged out-of-process dependency, or a call the behavior
+   promises to avoid. Leave the real thing only where it is slow, non-deterministic, or cannot be constructed
+   in the test. A fake is a working implementation with a shortcut (an in-memory store); a stub returns canned values. A
+-  mock of an in-process collaborator tests a fiction. `Unavoidable` is a claim: the reviewer asks which of the three
+-  reasons applies, and which side effects the double drops.
++  mock of an in-process collaborator tests a fiction, and a partial stub or empty override of an internal service
++  injected through a dependency container, service locator, or module mock is such a mock, not a fake: it breaks as
++  soon as the unit calls another method on that collaborator. Construct the real in-process collaborator, or the
++  module's standard test assembly, and reserve fakes for process or I/O boundaries. `Unavoidable` is a claim: the
++  reviewer asks which of the three reasons applies, and which side effects the double drops.
+ - **Do not mock types you do not own.** A mock of a library class encodes today's assumption about the library, and
+   the test keeps passing after the library changes its answer. Wrap the type and fake the wrapper, or use the real
+   implementation.
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md b/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
+index 5ac28548..05832ed1 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/references/javascript/vitest.md
+@@ -59,4 +59,6 @@ An `async` test that forgets to `await` passes with no assertion run; `expect.as
+ 
+ `sequence.shuffle` in the config (or `--sequence.shuffle`) randomizes the order and prints the seed;
+ `--sequence.seed=<num>` replays it. `vi.mock` of a module the repository does not own is the shape §6 rejects; wrap
+-the module and fake the wrapper.
++the module and fake the wrapper. A `vi.mock` of the repository's own internal module, or a partial `Layer.mock` or
++`Layer.succeed` stub of an in-process service, is a mock of an in-process collaborator (§6), not a boundary fake; wire
++the real collaborator or the package's standard test layer and fake only the process or I/O boundary.

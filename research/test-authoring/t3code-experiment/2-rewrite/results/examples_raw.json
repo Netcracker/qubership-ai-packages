@@ -1,0 +1,675 @@
+{
+  "M59": {
+    "pr": 24388,
+    "model": "opus",
+    "subject": "fix(pi): hold messages until compaction ends (#24388)",
+    "area": "shared",
+    "deleted_ratio_49319": 0.0,
+    "orig_files": [
+      "packages/provider-pi/src/server/adapter.test.ts"
+    ],
+    "rw_files": [
+      "packages/provider-pi/src/server/adapter.test.ts"
+    ],
+    "orig_tests": 8,
+    "rw_tests": 10,
+    "orig_lines": 339,
+    "rw_lines": 325,
+    "orig_titles": [
+      "retains native wake ownership and delivers a joining prompt held through compaction, aborted=false",
+      "retains native wake ownership and delivers a joining prompt held through compaction, aborted=true",
+      "delivers a turn-start prompt sent during detached compaction once it ends",
+      "retries a prompt Pi rejected because compaction started first, retried=true",
+      "retries a prompt Pi rejected because compaction started first, retried=false",
+      "restarts Pi when Stop interrupts a prompt held for detached compaction, restart=false",
+      "restarts Pi when Stop interrupts a prompt held for detached compaction, restart=true",
+      "delivers a steer sent during in-turn compaction once it ends"
+    ],
+    "rw_titles": [
+      "answers a message sent during compaction once compaction completes",
+      "answers a message sent during compaction once compaction is aborted",
+      "answers a message sent during compaction once compaction fails",
+      "answers a steer sent during compaction in the turn it steers",
+      "settles the turn when Pi accepts a held steer without running it",
+      "settles the turn when Pi rejects a held steer without running it",
+      "delivers messages in the order sent when compaction rejects the earliest ones",
+      "fails the turn when its prompt is rejected during compaction for another reason",
+      "restarts Pi and discards the held message when its turn is stopped",
+      "discards the held message when compaction ends while Pi is still stopping"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "missing_cleanup_or_state",
+        "orig": true,
+        "rw": true,
+        "desc": "nativeCompacting is cleared after flushing heldPrompts on compaction_end instead of before, so sendPrompt sees nativeCompacting === true and re-queues every held prompt back into h"
+      },
+      {
+        "id": "D2",
+        "kind": "wrong_condition",
+        "orig": false,
+        "rw": true,
+        "desc": "A prompt sent before compaction_start that races compaction and receives Pi's compaction rejection is appended to the end of heldPrompts instead of being inserted ahead of prompts "
+      },
+      {
+        "id": "D3",
+        "kind": "partial_fix",
+        "orig": false,
+        "rw": true,
+        "desc": "The completed compaction_end branch schedules a settle probe without checking releasedPromptTurnId !== turn.providerTurn.id, so a settle probe races a just-released held prompt, se"
+      },
+      {
+        "id": "D4",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "When compaction ends, held prompts are flushed without checking turn ownership, turn.interrupted, or stopRequested, so prompts held for an interrupted, stopped, or superseded turn "
+      }
+    ]
+  },
+  "M17": {
+    "pr": 44133,
+    "model": "neon",
+    "subject": "fix(server): a message sent before a launch binds its worktree no longer strands the run (#44133)",
+    "area": "server",
+    "deleted_ratio_49319": 0.0,
+    "orig_files": [
+      "apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts"
+    ],
+    "rw_files": [
+      "apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts",
+      "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "apps/server/src/project/WorktreeSetupTracker.test.ts"
+    ],
+    "orig_tests": 2,
+    "rw_tests": 18,
+    "orig_lines": 195,
+    "rw_lines": 769,
+    "orig_titles": [
+      "binding a worktree while a run is active does not detach the run's provider session",
+      "a message waits for the worktree a launch is still preparing"
+    ],
+    "rw_titles": [
+      "refuses a start_immediately message that reaches the thread lock while an unbound worktree is held",
+      "refuses a queue_after_active message that reaches the thread lock while an unbound worktree is held",
+      "accepts defer_start on an unbound thread while the workspace is held",
+      "accepts start_immediately after the worktree is\u2026 while the workspace is held",
+      "refuses a worktree change on thread.metadata.update while a starting turn is active on a live session",
+      "refuses a worktree change on thread.metadata.update while a running turn is active on a live session",
+      "accepts thread.metadata.update for a compare-and-set worktree handoff duri\u2026",
+      "accepts thread.metadata.update for a continuation worktree handoff during \u2026",
+      "accepts thread.metadata.update for a worktree change after the turn comple\u2026",
+      "accepts thread.metadata.update for a title change without switching worktr\u2026"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": false,
+        "rw": true,
+        "desc": "dispatchWithReceipt only awaits pending worktree preparation for start_immediately messages and omits queue_after_active, so normal queued messages sent right after a messageless w"
+      },
+      {
+        "id": "D2",
+        "kind": "missing_cleanup_or_state",
+        "orig": false,
+        "rw": true,
+        "desc": "ThreadLaunchService.schedulePreparation acquires the workspace hold inside the forked background fiber instead of before forking, leaving a window after launch returns where worksp"
+      },
+      {
+        "id": "D3",
+        "kind": "omitted_case",
+        "orig": false,
+        "rw": true,
+        "desc": "message.dispatch omits the in-lock guard rejecting a message when the thread has no bound worktree while worktree preparation still holds the workspace, allowing a message that rea"
+      },
+      {
+        "id": "D4",
+        "kind": "wrong_condition",
+        "orig": false,
+        "rw": true,
+        "desc": "The active-turn refusal on thread.metadata.update omits the expectedWorktreePath and continuation handoff exemption, so legitimate worktree handoffs that intentionally end the call"
+      }
+    ]
+  },
+  "M05": {
+    "pr": 36083,
+    "model": "neon",
+    "subject": "fix(server): MCP tools say why the orchestrator refused (#36083)",
+    "area": "server",
+    "deleted_ratio_49319": 0.75,
+    "orig_files": [
+      "apps/server/src/mcp/OrchestratorMcpService.test.ts"
+    ],
+    "rw_files": [
+      "apps/server/src/mcp/OrchestratorMcpService.test.ts"
+    ],
+    "orig_tests": 6,
+    "rw_tests": 17,
+    "orig_lines": 263,
+    "rw_lines": 522,
+    "orig_titles": [
+      "reports the dispatch cause instead of the generic wrapper when disposing a finished task's completion delivery fails",
+      "reports the dispatch cause instead of the generic wrapper when delegating fails",
+      "reports the dispatch cause instead of the generic wrapper when create_threads' thread.create dispatch fails",
+      "reports the dispatch cause instead of the generic wrapper when create_threads' message.dispatch dispatch fails",
+      "reports the dispatch cause instead of the generic wrapper when create_threads' thread.created.record dispatch fails",
+      "reports the dispatch cause instead of the generic wrapper when interrupting fails"
+    ],
+    "rw_titles": [
+      "surfaces the orchestrator refusal cause on delegateTask request",
+      "surfaces the orchestrator refusal cause on cancelTask completion disposal",
+      "surfaces the orchestrator refusal cause on cancelTask child stop",
+      "surfaces the orchestrator refusal cause on createThreads thread creation",
+      "surfaces the orchestrator refusal cause on createThreads prompt dispatch",
+      "surfaces the orchestrator refusal cause on createThreads timeline record",
+      "surfaces the orchestrator refusal cause on interruptThread non-stop",
+      "falls back to the outer dispatch message when delegateTask request has no cause",
+      "falls back to the outer dispatch message when cancelTask completion disposal has no cause",
+      "falls back to the outer dispatch message when cancelTask child stop has no cause"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "delegate_task drops the orchestrator's refusal reason on delegated_task.request dispatch failure, returning only the outer wrapper from errorMessage(error)."
+      },
+      {
+        "id": "D2",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "t3_thread_interrupt (non-stop path) omits userFacingDispatchErrorMessage and drops the orchestrator's refusal reason when interruptThread fails with a non-ThreadManagementError."
+      },
+      {
+        "id": "D3",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "task_cancel omits userFacingDispatchErrorMessage on both completion-delivery disposal and child-stop dispatch failures, returning only the generic wrapper message."
+      },
+      {
+        "id": "D4",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "create_threads fixes thread.create error reporting but forgets userFacingDispatchErrorMessage on the follow-up message.dispatch and thread.created.record dispatch failures."
+      }
+    ]
+  },
+  "M41": {
+    "pr": 48779,
+    "model": "neon",
+    "subject": "fix(shared): Windows PATH lookup finds mixed-case launchers like code.Cmd (#48779)",
+    "area": "shared",
+    "deleted_ratio_49319": 1.0,
+    "orig_files": [
+      "packages/shared/src/shell.casing.test.ts"
+    ],
+    "rw_files": [
+      "packages/shared/src/shell.test.ts"
+    ],
+    "orig_tests": 6,
+    "rw_tests": 19,
+    "orig_lines": 91,
+    "rw_lines": 381,
+    "orig_titles": [
+      "resolveCommandPath finds code.Cmd for code",
+      "resolveCommandPath finds code.cmd for code",
+      "resolveCommandPath finds null for kiro",
+      "the spawn resolver finds code.Cmd for code",
+      "the spawn resolver finds code.cmd for code",
+      "the spawn resolver finds null for kiro"
+    ],
+    "rw_titles": [
+      "finds listed mixed-case Windows launcher for bare command (code.Cmd) in a case-sensitive PATH directory",
+      "finds listed mixed-case Windows launcher for mixed-case name (Code.Cmd) in a case-sensitive PATH directory",
+      "finds listed mixed-case Windows launcher for uppercase extension (code.CMD) in a case-sensitive PATH directory",
+      "finds listed mixed-case Windows launcher for mixed-case extension (code.cMd) in a case-sensitive PATH directory",
+      "prefers generated PATHEXT spellings over listed mixed-case spellings for code",
+      "prefers generated PATHEXT spellings over listed mixed-case spellings for code.cMd",
+      "prefers an earlier PATHEXT extension's mixed-case launcher over a later extension's lowercase launcher",
+      "skips a non-executable mixed-case directory to find another listed launcher spelling",
+      "returns null when only a mixed-case directory matches the launcher name",
+      "does not resolve an ASCII command to a listed file whose name folds via Kelvin sign"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits candidateProbeOrder in resolveSpawnExecutableWithNode so editor discovery (findOnPath) finds mixed-case Windows launchers like code.Cmd in case-sensitive directories while co"
+      },
+      {
+        "id": "D2",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits the LISTED_NAME_PATTERN ASCII guard on directory entries in listedCandidateName and candidateProbeOrder, allowing non-ASCII filenames that JS toLowerCase() folds to ASCII (su"
+      },
+      {
+        "id": "D3",
+        "kind": "wrong_condition",
+        "orig": true,
+        "rw": true,
+        "desc": "Probes mixed-case directory spellings immediately after the uppercase PATHEXT candidate instead of waiting until both upper- and lower-case PATHEXT spellings have been tried, so a "
+      },
+      {
+        "id": "D4",
+        "kind": "omitted_case",
+        "orig": false,
+        "rw": true,
+        "desc": "Stops after adding only the first listed mixed-case spelling in candidateProbeOrder, so if a case-sensitive directory contains a non-executable entry (such as a subdirectory 'code."
+      }
+    ]
+  },
+  "M12": {
+    "pr": 24275,
+    "model": "opus",
+    "subject": "fix(server): serve audio and video from draft workspaces (#24275)",
+    "area": "server",
+    "deleted_ratio_49319": 0.0,
+    "orig_files": [
+      "apps/server/src/assets/AssetAccess.test.ts"
+    ],
+    "rw_files": [
+      "apps/server/src/assets/AssetAccess.test.ts"
+    ],
+    "orig_tests": 5,
+    "rw_tests": 9,
+    "orig_lines": 172,
+    "rw_lines": 175,
+    "orig_titles": [
+      "previews draft audio and video from relative workspace paths",
+      "rejects draft media escapes and disallowed types without enabling non-draft media",
+      "rejects draft media symlinks escaping the workspace or targeting disallowed types",
+      "preserves absolute draft previews through stable symlinks",
+      "rejects a draft media path swapped after workspace containment validation"
+    ],
+    "rw_titles": [
+      "serves the bytes of audio file media/voice.mp3 as audio/mpeg",
+      "serves the bytes of video file media/recording.mp4 as video/mp4",
+      "limits a video URL to that video, not its siblings",
+      "lets an HTML document's URL load its sibling images",
+      "changes a video's revision when the file is edited, not when its URL is renewed",
+      "refuses a file that is neither previewable nor media",
+      "refuses a video path that climbs out of the workspace",
+      "refuses a symlink to a video outside the workspace",
+      "refuses a video swapped for an outside symlink after the workspace check"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "Checks only isWorkspaceVideoPreviewPath in isDraftMedia and omits isWorkspaceAudioPreviewPath, so relative draft workspace audio files are still rejected with AssetPreviewTypeValid"
+      },
+      {
+        "id": "D2",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits expectedCanonicalPath when handing off contained draft media to finalizeAbsoluteMediaFileAsset, allowing a TOCTOU swap of the validated workspace file for an outside symlink "
+      },
+      {
+        "id": "D3",
+        "kind": "wrong_condition",
+        "orig": true,
+        "rw": false,
+        "desc": "Omits the draft-workspace-file resource tag check from isDraftMedia, allowing regular workspace-file requests for audio and video files to bypass the workspace preview type allowli"
+      },
+      {
+        "id": "D4",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Allows relative draft audio and video past preview type validation but omits the handoff to finalizeAbsoluteMediaFileAsset, issuing generic workspace-file tokens without fileRevisi"
+      }
+    ]
+  },
+  "M25": {
+    "pr": 42876,
+    "model": "neon",
+    "subject": "fix(web): timeline minimap no longer covers the Copy button when the chat lane is shifted left (#42876)",
+    "area": "web_client",
+    "deleted_ratio_49319": 1.0,
+    "orig_files": [
+      "apps/web/src/components/chat/MessagesTimeline.browser.test.tsx",
+      "apps/web/src/components/chat/MessagesTimeline.logic.test.ts"
+    ],
+    "rw_files": [
+      "apps/web/src/components/chat/MessagesTimeline.browser.test.tsx",
+      "apps/web/src/components/chat/MessagesTimeline.logic.test.ts"
+    ],
+    "orig_tests": 9,
+    "rw_tests": 23,
+    "orig_lines": 87,
+    "rw_lines": 241,
+    "orig_titles": [
+      "keeps the minimap inside a 256 px gutter",
+      "keeps the minimap inside a 48 px gutter",
+      "keeps the minimap inside a 32 px gutter",
+      "keeps the minimap inside a 24 px gutter",
+      "keeps the minimap inside a 6 px gutter",
+      "keeps the minimap inside a 0 px gutter",
+      "keeps the minimap inside a -4 px gutter",
+      "keeps the minimap off the copy button when the chat lane is shifted left",
+      "moves the minimap off the chat lane when the lane shifts left without resizing"
+    ],
+    "rw_titles": [
+      "keeps the minimap inside the gutter at NaN",
+      "keeps the minimap inside the gutter at Infinity",
+      "keeps the minimap inside the gutter at negative (-12px)",
+      "keeps the minimap inside the gutter at 0px",
+      "keeps the minimap inside the gutter at 6px",
+      "keeps the minimap inside the gutter at 7.9px (floored to 7px)",
+      "keeps the minimap inside the gutter at 8px",
+      "keeps the minimap inside the gutter at 45.9px (below 46px threshold)",
+      "keeps the minimap inside the gutter at 46px (minimum navigation reach)",
+      "keeps the minimap inside the gutter at 48.9px (floored to 48px)"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "measureTimelineGutter computes the side gutter from half the difference between viewport width and lane width (assuming the lane is centered) instead of the lane's actual left offs"
+      },
+      {
+        "id": "D2",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "observeLaneWidth only observes resize events on the lane itself and caches only lane.clientWidth instead of also watching the parent row frame, so opening a side details card that "
+      },
+      {
+        "id": "D3",
+        "kind": "wrong_condition",
+        "orig": true,
+        "rw": false,
+        "desc": "measureTimelineGutter uses lane.getBoundingClientRect().left directly instead of subtracting viewportElement.getBoundingClientRect().left, inflating the measured gutter by the view"
+      },
+      {
+        "id": "D4",
+        "kind": "error_handling",
+        "orig": true,
+        "rw": true,
+        "desc": "resolveTimelineMinimapHitStrip omits the Number.isFinite and Math.max(0, ...) guards when refactoring away from resolveTimelineSideGutter, returning negative widths for negative of"
+      }
+    ]
+  },
+  "M56": {
+    "pr": 49258,
+    "model": "neon",
+    "subject": "fix(pi): verify workspace edits and reject unsupported Plan mode (#49258)",
+    "area": "shared",
+    "deleted_ratio_49319": 0.0,
+    "orig_files": [
+      "packages/provider-pi/src/server/adapter.test.ts",
+      "packages/provider-pi/src/server/mcpExtensionSource.test.ts"
+    ],
+    "rw_files": [
+      "packages/provider-pi/src/server/adapter.test.ts",
+      "packages/provider-pi/src/server/mcpExtensionSource.test.ts"
+    ],
+    "orig_tests": 2,
+    "rw_tests": 62,
+    "orig_lines": 122,
+    "rw_lines": 772,
+    "orig_titles": [
+      "rejects unsupported Plan mode before opening a session or starting a turn",
+      "auto-accepts only built-in edits with a verified workspace destination"
+    ],
+    "rw_titles": [
+      "rejects dedicated Plan mode when opening a session without spawning Pi",
+      "rejects dedicated Plan mode when starting a turn without sending a prompt",
+      "allows standard builtin:read path without confirmation in Supervised mode",
+      "allows angle-bracket <builtin:read> path without confirmation in Supervised mode",
+      "allows builtin:grep without confirmation in Supervised mode",
+      "allows builtin:find without confirmation in Supervised mode",
+      "allows builtin:ls without confirmation in Supervised mode",
+      "requires confirmation in Supervised mode for an extension replacing read",
+      "requires confirmation in Supervised mode for an extension source claiming the builti\u2026",
+      "requires confirmation in Supervised mode for a builtin source with a mismatched tool\u2026"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "PiAdapter.startTurn omits the interactionMode === \"plan\" rejection check, so a session opened in default mode can still start a turn in unsupported dedicated Plan mode instead of r"
+      },
+      {
+        "id": "D2",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "The tool_call hook omits isBuiltinTool(toolName) when checking auto-accept-edits, so a custom extension tool named edit or write targeting a workspace path is auto-accepted without"
+      },
+      {
+        "id": "D3",
+        "kind": "boundary_off_by_one",
+        "orig": false,
+        "rw": true,
+        "desc": "isInside checks target.startsWith(root) without enforcing a path separator boundary, allowing edits to sibling directories sharing the workspace path prefix (such as /repo-other/fi"
+      },
+      {
+        "id": "D4",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "isWorkspaceEdit omits the lstat check for dangling symlinks while walking up nonexistent write targets, so a write through a dangling symlink inside the workspace pointing outside "
+      }
+    ]
+  },
+  "M32": {
+    "pr": 24268,
+    "model": "opus",
+    "subject": "fix(mobile): pause videos outside visible thread and PR content (#24268)",
+    "area": "web_client",
+    "deleted_ratio_49319": 0.1667,
+    "orig_files": [
+      "apps/mobile/src/lib/useMediaVideoPlayback.test.tsx"
+    ],
+    "rw_files": [
+      "apps/mobile/src/lib/useMediaVideoPlayback.test.tsx"
+    ],
+    "orig_tests": 10,
+    "rw_tests": 16,
+    "orig_lines": 335,
+    "rw_lines": 378,
+    "orig_titles": [
+      "retains the thread player and position while hidden and requires deliberate resume",
+      "retains the PR player and position while hidden and requires deliberate resume",
+      "does not start a hidden thread video when signing or native loading finishes late",
+      "does not start a hidden PR video when signing or native loading finishes late",
+      "stops inactive PR thumbnail requests (compact: false) and restarts on return",
+      "stops inactive PR thumbnail requests (compact: true) and restarts on return",
+      "pauses on screen blur and app inactivity without resuming on return",
+      "keeps the thread play request cancelled when loading finishes after returning",
+      "keeps the PR play request cancelled when loading finishes after returning",
+      "pauses when native fullscreen exits while the app remains in the background"
+    ],
+    "rw_titles": [
+      "pauses at its position when its thread content is hidden",
+      "pauses at its position when its pull request content is hidden",
+      "can be resumed from its position after its content is shown again",
+      "starts once loaded when nothing interrupts it",
+      "does not start when loaded behind hidden content",
+      "does not start if its content was hidden and shown again",
+      "does not start if its content was hidden and shown again \u2026",
+      "does not start if its screen lost and regained focus",
+      "does not start if the app went to the background and retu\u2026",
+      "keeps playing"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "useMediaVideoPlayback ignores options.visible === false when computing paused, so retained thread videos and videos in inactive PR sections keep playing outside visible content."
+      },
+      {
+        "id": "D2",
+        "kind": "missing_cleanup_or_state",
+        "orig": true,
+        "rw": true,
+        "desc": "createPlayRequest omits the interruption counter check, so an async video load that was interrupted by hiding the content or backgrounding the app unexpectedly resumes playback if "
+      },
+      {
+        "id": "D3",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "onFullscreenExit clears fullscreen.current without pausing when active.current is false, so exiting fullscreen into a hidden, unfocused, or paused section leaves the video playing."
+      },
+      {
+        "id": "D4",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "PullRequestMedia does not gate compact thumbnailSource or inline thumbnailVisible on PullRequestMediaVisibleContext, so inactive PR tabs still request video thumbnails."
+      }
+    ]
+  },
+  "M02": {
+    "pr": 47238,
+    "model": "opus",
+    "subject": "fix(server): MCP tool analytics name invalid params and cancelled calls (#47238)",
+    "area": "server",
+    "deleted_ratio_49319": 1.0,
+    "orig_files": [
+      "apps/server/src/mcp/McpHttpServer.test.ts"
+    ],
+    "rw_files": [
+      "apps/server/src/mcp/McpDeviceToolkit.test.ts"
+    ],
+    "orig_tests": 2,
+    "rw_tests": 4,
+    "orig_lines": 93,
+    "rw_lines": 102,
+    "orig_titles": [
+      "records invalid_params for rejected arguments and notes it for feedback",
+      "records cancelled for interrupted tool calls without noting a tool failure"
+    ],
+    "rw_titles": [
+      "arguments the tool's schema rejects are an invalid_params failure",
+      "a crash in the tool is an exception",
+      "an interrupted device_list call is cancelled, not a failure to report",
+      "an interrupted device_screenshot call is cancelled, not a failure to report"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits recognizing McpSchema.InvalidParams in exitFailureCode, leaving schema validation rejections classified as exception instead of invalid_params in tool analytics and ToolFailu"
+      },
+      {
+        "id": "D2",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits the interrupt-only classification in exitFailureCode, causing client-aborted and interrupted MCP tool calls to be reported as exception instead of cancelled and recorded in T"
+      },
+      {
+        "id": "D3",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "Forgets to exclude cancelled outcomes when noting tool failures, so interrupted calls are still recorded in ToolFailures for user feedback even though analytics classifies them as "
+      },
+      {
+        "id": "D4",
+        "kind": "wrong_condition",
+        "orig": false,
+        "rw": false,
+        "desc": "Uses Cause.hasInterrupts instead of Cause.hasInterruptsOnly in exitFailureCode, misclassifying causes that contain both a real failure or defect and an interrupt as cancelled and s"
+      }
+    ]
+  },
+  "M42": {
+    "pr": 22374,
+    "model": "neon",
+    "subject": "fix(gitlab): merge requests show their line counts (#22374)",
+    "area": "shared",
+    "deleted_ratio_49319": 0.75,
+    "orig_files": [
+      "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+      "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+      "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts"
+    ],
+    "rw_files": [
+      "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+      "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+      "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts"
+    ],
+    "orig_tests": 10,
+    "rw_tests": 51,
+    "orig_lines": 215,
+    "rw_lines": 1089,
+    "orig_titles": [
+      "reads line counts a hundred at a time per project, keeping the reads that answered",
+      "propagates unusable CLI and account failures from stats (class GitLabCliUnavailableError extends __vite_ssr_import_6__.TaggedError()(\"GitLabCliUnavailableError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI (`glab`) is required but not available on PATH.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+      "propagates unusable CLI and account failures from stats (class GitLabCliAuthenticationError extends __vite_ssr_import_6__.TaggedError()(\"GitLabCliAuthenticationError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI is not authenticated. Run `glab auth login` and retry.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+      "propagates unusable CLI and account failures from stats (class GitLabCliRateLimitError extends __vite_ssr_import_6__.TaggedError()(\"GitLabCliRateLimitError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab API rate limit exceeded.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+      "fills in the line counts the REST detail leaves out",
+      "reports an unauthenticated line count read instead of a detail without counts",
+      "gives linked threads line counts without reading the merge settings",
+      "keys the counts by merge request number",
+      "answers nothing for a project the token cannot see",
+      "reports a file list shorter than the summary as truncated"
+    ],
+    "rw_titles": [
+      "returns empty stats without running glab for an empty change request list",
+      "queries unique merge request numbers per repository via GraphQL",
+      "omits merge requests whose GraphQL stats response has no summary",
+      "keeps 100 merge requests in one request when batching stats for one repository",
+      "splits 101 merge requests into batches \u2026 when batching stats for one repository",
+      "caps concurrent stats requests at 4 across repositories",
+      "returns stats from healthy batches when another batch fails with a CLI command error",
+      "returns stats from healthy batches when another batch fails with unreadable GraphQL JSON",
+      "propagates GitLabCliUnavailableError from a stats batch instead of returning partial results",
+      "propagates GitLabCliAuthenticationError from a stats batch instead of returning partial results"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "kind": "error_handling",
+        "orig": true,
+        "rw": true,
+        "desc": "Swallows all errors in listMergeRequestStats including GitLabCliUnavailableError, GitLabCliAuthenticationError, and GitLabCliRateLimitError, hiding missing glab, auth failures, and"
+      },
+      {
+        "id": "D2",
+        "kind": "partial_fix",
+        "orig": true,
+        "rw": true,
+        "desc": "Leaves getChangeRequestSummary calling cli.getMergeRequestDetail without mergeRequestWithStats, so GitLab linked-thread summaries still omit additions and deletions even though det"
+      },
+      {
+        "id": "D3",
+        "kind": "omitted_case",
+        "orig": true,
+        "rw": true,
+        "desc": "Omits the fileCount truncation check in decodeMergeRequestFileStatsJson, always returning truncated: false so an incomplete code/tests/generated breakdown is shown when GitLab omit"
+      },
+      {
+        "id": "D4",
+        "kind": "wrong_condition",
+        "orig": true,
+        "rw": true,
+        "desc": "Defaults a null diffStatsSummary to { additions: 0, deletions: 0 } in decodeMergeRequestStatsJson instead of omitting the merge request, causing rows without computed stats to fals"
+      }
+    ]
+  }
+}

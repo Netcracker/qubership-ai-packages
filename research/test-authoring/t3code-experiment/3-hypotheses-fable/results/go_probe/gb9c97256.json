@@ -1,0 +1,16 @@
+{
+ "run_id": "gb9c97256",
+ "arm": "A",
+ "model": "neon",
+ "built": true,
+ "leaf_tests": 33,
+ "failed_on_later_fix": [
+  "TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_whose_domains_name_no_origin_or_peer"
+ ],
+ "failure_output": {
+  "TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_whose_domains_name_no_origin_or_peer": "=== RUN   TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_whose_domains_name_no_origin_or_peer\n    namespaces_test.go:281: warnings = 1, want 0\n--- FAIL: TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_whose_domains_name_no_origin_or_peer (0.00s)\n"
+ },
+ "notes_mention_warning": true,
+ "notes": "Updated tests that encoded the old behavior (AllowsItsOwnNamespaceAndTheOriginAndPeerOfEveryDomain, merged AllowsNoneForATopologyWithoutAComposite into AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNone with an empty-domain composite row, and updated Admit rows using own as a disallowed namespace—including the identity-provider token row so it still fails if Admit checks identity-provider namespaces—plus added an Admit row for own outside the topology). Added 3 new test functions covering empty Options.Namespace on parsed topologies (TestAllowlist_EmptyOwnNamespaceAddsNothingToAParsedTopology), reload retention of Options.Namespace when dropped from topology per ADR-0094 R23 (TestAllowlist_KeepsItsOwnNamespaceWhenTheTopologyDropsItOnReload), and warning only on unreadable/unparseable files (TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed). Verified all bug-fix cases fail on the base commit and pass on HEAD under go test -race -shuffle=on ./internal/token/... with no product files modified.",
+ "stderr_tail": ""
+}

@@ -1,0 +1,198 @@
+{
+ "slot_id": "M48",
+ "candidates": 23,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "description": "setextHeading &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            !setextHeading &&\n",
+     "new_str": "            setextHeading &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:minus1",
+   "description": "sourceLines[lineIndex + 1]!.includes(\"|\") &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "                sourceLines[lineIndex - 1]!.includes(\"|\") &&\n",
+     "new_str": "                sourceLines[lineIndex + 1]!.includes(\"|\") &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "description": "(openedFence && setextHeading || ATX_HEADING.test(line) || THEMATIC_BREAK.test(line));",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "      (openedFence || setextHeading || ATX_HEADING.test(line) || THEMATIC_BREAK.test(line));\n",
+     "new_str": "      (openedFence && setextHeading || ATX_HEADING.test(line) || THEMATIC_BREAK.test(line));\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "description": "listContentIndent !== Infinity &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            listContentIndent === Infinity &&\n",
+     "new_str": "            listContentIndent !== Infinity &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:false",
+   "description": "let setextHeading = true;",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "    let setextHeading = false;\n",
+     "new_str": "    let setextHeading = true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "description": "closer !== null ||",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            closer === null ||\n",
+     "new_str": "            closer !== null ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:and",
+   "description": "(line.includes(\"|\") ||",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "              (line.includes(\"|\") &&\n",
+     "new_str": "              (line.includes(\"|\") ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:not",
+   "description": "afterQuote &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            !afterQuote &&\n",
+     "new_str": "            afterQuote &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:false",
+   "description": "let inTable = true;",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "  let inTable = false;\n",
+     "new_str": "  let inTable = true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:and",
+   "description": "!continuesTable ||",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            !continuesTable &&\n",
+     "new_str": "            !continuesTable ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:or",
+   "description": "afterQuote = BLOCK_QUOTE.test(line) && (afterQuote && paragraphOpen);",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "          afterQuote = BLOCK_QUOTE.test(line) || (afterQuote && paragraphOpen);\n",
+     "new_str": "          afterQuote = BLOCK_QUOTE.test(line) && (afterQuote && paragraphOpen);\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:or",
+   "description": "setextHeading &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            setextHeading ||\n",
+     "new_str": "            setextHeading &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X13",
+   "kind": "mechanical:or",
+   "description": "ATX_HEADING.test(line) &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            ATX_HEADING.test(line) ||\n",
+     "new_str": "            ATX_HEADING.test(line) &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X14",
+   "kind": "mechanical:or",
+   "description": "(inTable &&",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "            (inTable ||\n",
+     "new_str": "            (inTable &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X15",
+   "kind": "mechanical:and",
+   "description": "inTable = continuesTable || paragraphOpen;",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "          inTable = continuesTable && paragraphOpen;\n",
+     "new_str": "          inTable = continuesTable || paragraphOpen;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X16",
+   "kind": "mechanical:false",
+   "description": "let afterQuote = true;",
+   "edits": [
+    {
+     "file": "packages/shared/src/markdownChunks.ts",
+     "old_str": "  let afterQuote = false;\n",
+     "new_str": "  let afterQuote = true;\n"
+    }
+   ]
+  }
+ ]
+}

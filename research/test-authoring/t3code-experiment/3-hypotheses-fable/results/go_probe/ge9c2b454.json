@@ -1,0 +1,12 @@
+{
+ "run_id": "ge9c2b454",
+ "arm": "C",
+ "model": "opus",
+ "built": true,
+ "leaf_tests": 27,
+ "failed_on_later_fix": [],
+ "failure_output": {},
+ "notes_mention_warning": true,
+ "notes": "tests_written counts cases: one new test function (an empty Namespace adds none to a parsed topology) and three new table rows (topology without a composite, composite whose domains name no origin or peer, Admit accepts the own namespace the topology does not name). The topology-without-a-composite row replaces TestAllowlist_AllowsNoneForATopologyWithoutAComposite, which encoded the old behavior. The own row of the origin/peer test now expects true, with a new row for other expecting false. Admit rows that used own as a namespace outside the topology now use other. The commit message counts three such rows; the identity-provider row was changed too, because with own, now allowed, it would pass even if Admit checked every provider's tokens. Against the base product code the own-namespace expectations and the three new rows fail with the reported symptom. The empty-Namespace test passes on base and fails when the empty check in load is removed. No product defect found; no product file modified. The first go command downloaded the module golang.org/x/oauth2 v0.38.0 through the Go toolchain; no network command was run explicitly.",
+ "stderr_tail": ""
+}

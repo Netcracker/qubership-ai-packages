@@ -1,0 +1,30 @@
+{
+ "slot_id": "M44",
+ "candidates": 4,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:ne",
+   "description": "return ref.startsWith(\"refs/pull/\") && label && repo === null && pr.flow !== 1 ? label : ref;",
+   "edits": [
+    {
+     "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+     "old_str": "  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;\n",
+     "new_str": "  return ref.startsWith(\"refs/pull/\") && label && repo === null && pr.flow !== 1 ? label : ref;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "description": "normalized.headRefName === branch ||",
+   "edits": [
+    {
+     "file": "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts",
+     "old_str": "              normalized.headRefName !== branch ||\n",
+     "new_str": "              normalized.headRefName === branch ||\n"
+    }
+   ]
+  }
+ ]
+}

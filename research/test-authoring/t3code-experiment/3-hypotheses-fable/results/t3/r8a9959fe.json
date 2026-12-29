@@ -1,0 +1,263 @@
+{
+ "run_id": "r8a9959fe",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "B",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r8a9959fe",
+ "created": "2026-12-29T12:05:20",
+ "vpi_s": 2.43,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 423,
+   "deleted": 96,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 453,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 876,
+ "tests_added": 19,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when a desktop-managed progress stream disconnects without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when the progress stream disconnects before any progress arrives"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails with OutdatedHostUpdateError when a compatible host never answers after a progress disconnect"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost interrupts an in-flight progress update on explicit cancellation instead of retaining it"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a progress-confirmed boot-service update across disconnect until a compatible host answers"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a progress-confirmed respawn update across disconnect until a compatible host answers"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with ServerUpdateProgressIncompleteError when the stream ends cleanly without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with an explicit server error even after progress was confirmed"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with the disconnect when no accepted update was confirmed"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult keeps the terminal result when completion arrived before the disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult retains an accepted update when the progress stream disconnects without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails immediately on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails immediately when the progress stream disconnects before any progress arrives"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails when a desktop-managed progress stream disconnects without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects interrupts an in-flight progress update on explicit cancellation instead of retaining it"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects reports an unconfirmed outcome when target readiness never arrives after a progress disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a progress-confirmed boot-service update across disconnect until the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a progress-confirmed respawn update across disconnect until the target version is ready"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 6,
+  "own_total": 6,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence",
+   "RpcPermissionGuard"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 141933.5,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost fails on an explicit server error after progress",
+    "resolveServerUpdateProgressResult fails with an explicit server error even after progress was confirmed",
+    "updateServer progress disconnects fails immediately on an explicit server error after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails immediately when the progress stream disconnects before any progress arrives"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails when a desktop-managed progress stream disconnects without a commit token"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across disconnect until a compatible host answers",
+    "updateOutdatedHost retains a progress-confirmed respawn update across disconnect until a compatible host answers",
+    "updateOutdatedHost fails with OutdatedHostUpdateError when a compatible host never answers after a progress disconnect"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress stream disconnects before any progress arrives",
+    "updateOutdatedHost fails when a desktop-managed progress stream disconnects without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across disconnect until a compatible host answers",
+    "updateOutdatedHost retains a progress-confirmed respawn update across disconnect until a compatible host answers",
+    "updateOutdatedHost fails with OutdatedHostUpdateError when a compatible host never answers after a progress disconnect"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across disconnect until a compatible host answers",
+    "updateOutdatedHost retains a progress-confirmed respawn update across disconnect until a compatible host answers",
+    "updateOutdatedHost fails with OutdatedHostUpdateError when a compatible host never answers after a progress disconnect"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer progress disconnects retains a progress-confirmed boot-service update across disconnect until the target version is ready",
+    "updateServer progress disconnects reports an unconfirmed outcome when target readiness never arrives after a progress disconnect",
+    "updateServer progress disconnects fails when a desktop-managed progress stream disconnects without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress stream disconnects before any progress arrives",
+    "updateOutdatedHost fails on an explicit server error after progress",
+    "updateOutdatedHost fails when a desktop-managed progress stream disconnects without a commit token",
+    "resolveServerUpdateProgressResult fails with the disconnect when no accepted update was confirmed",
+    "resolveServerUpdateProgressResult fails with an explicit server error even after progress was confirmed",
+    "updateServer progress disconnects fails immediately when the progress stream disconnects before any progress arrives",
+    "updateServer progress disconnects fails immediately on an explicit server error after progress",
+    "updateServer progress disconnects fails when a desktop-managed progress stream disconnects without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnects fails immediately when the progress stream disconnects before any progress arrives",
+    "updateServer progress disconnects fails when a desktop-managed progress stream disconnects without a commit token"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

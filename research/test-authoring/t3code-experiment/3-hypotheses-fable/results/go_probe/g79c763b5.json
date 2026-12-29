@@ -1,0 +1,16 @@
+{
+ "run_id": "g79c763b5",
+ "arm": "N",
+ "model": "neon",
+ "built": true,
+ "leaf_tests": 37,
+ "failed_on_later_fix": [
+  "TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNamespace/composite_whose_domains_name_no_origin_or_peer"
+ ],
+ "failure_output": {
+  "TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNamespace/composite_whose_domains_name_no_origin_or_peer": "=== RUN   TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNamespace/composite_whose_domains_name_no_origin_or_peer\n    namespaces_test.go:129: warnings = 1, want 0; messages: [\"topology file /home/t3/tmp/fable-hyp/TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNa2579113984/004/data: composite names no origin or peer namespace; allowing namespace \\\"own\\\" alone\"]\n--- FAIL: TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNamespace/composite_whose_domains_name_no_origin_or_peer (0.00s)\n"
+ },
+ "notes_mention_warning": true,
+ "notes": "Updated existing Allowlist and Admit tests in internal/token/namespaces/namespaces_test.go for the new own-namespace behavior (including switching disallowed-namespace fixtures from own to other, including the identity-provider row, and covering empty Namespace and warning state/messages), and added TestAllowlist_KeepsItsOwnNamespaceWhenItLeavesTheTopology and TestAllowlist_AdmitAcceptsItsOwnNamespaceWithAnyTopology. No product defects found.",
+ "stderr_tail": ""
+}

@@ -1,0 +1,13 @@
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+@@ -258,7 +258,9 @@
+ 
+ ### Item 3a: level, placement, and the environment
+ 
+-Is there a test at the smallest level that can observe the changed behavior through the unit's interface? Where the
++For each changed result, identify the smallest test that observes it through the unit's interface.
++Where a larger test repeats it, ask which failure only the larger test catches. Ask to drop a new duplicate
++only if the smaller test covers the same failure and the larger test checks nothing else. Where the
+ behavior is observable in one process, with no server, network, or file system, a change covered only by a test that
+ needs a server the CI matrix does not always provide is a finding, and the name of the in-process method to test is the
+ request. Where the behavior exists only across the boundary (transaction isolation, file permissions, what a peer

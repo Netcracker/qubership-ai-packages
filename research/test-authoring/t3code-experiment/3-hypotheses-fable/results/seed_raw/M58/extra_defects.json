@@ -1,0 +1,121 @@
+{
+  "slot_id": "M58",
+  "defects": [
+    {
+      "defect_id": "E1",
+      "kind": "omitted_case",
+      "description": "GitLabPullRequestProvider omits withheldFileDiff: true from CAPABILITIES, so callers and server checks treat GitLab as unable to read withheld file diffs even though getMergeRequestDiff supports path reads.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.ts",
+          "old_str": "  edit: { changeRequest: true, comment: true, maintainerEdits: true },\n  withheldFileDiff: true,\n};",
+          "new_str": "  edit: { changeRequest: true, comment: true, maintainerEdits: true },\n};"
+        }
+      ]
+    },
+    {
+      "defect_id": "E2",
+      "kind": "interaction",
+      "description": "mergeRequestPatch records value.old_path instead of value.new_path in withheldPaths, so renamed files that are also too large or collapsed fail to match GraphQL diffStats (keyed by new path) and lose their omittedFileStats line counts.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts",
+          "old_str": "    if (hunks.length === 0 && (value.too_large === true || value.collapsed === true)) {\n      truncated = true;\n      withheldPaths.push(value.new_path);\n    }",
+          "new_str": "    if (hunks.length === 0 && (value.too_large === true || value.collapsed === true)) {\n      truncated = true;\n      withheldPaths.push(value.old_path);\n    }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E3",
+      "kind": "wrong_condition",
+      "description": "mergeRequestPatch pushes every entry with an empty diff into withheldPaths even when neither too_large nor collapsed is true, causing pure renames, mode-only changes, empty new files, and binary files to trigger GraphQL diffStats reads and appear in omittedFileStats.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts",
+          "old_str": "    if (hunks.length === 0 && (value.too_large === true || value.collapsed === true)) {\n      truncated = true;\n      withheldPaths.push(value.new_path);\n    }",
+          "new_str": "    if (hunks.length === 0) {\n      truncated = truncated || value.too_large === true || value.collapsed === true;\n      withheldPaths.push(value.new_path);\n    }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E4",
+      "kind": "error_handling",
+      "description": "withheldFileDiff calls diffFileSection without checking result.stdoutTruncated first, so when /raw_diffs exceeds the 32 MB output cap after the requested file's header, it returns a silently cut-off partial patch with truncated: false instead of failing with a too-large read error.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      Effect.flatMap((result) => {\n        const section = result.stdoutTruncated ? null : diffFileSection(result.stdout, input.path);\n        return section === null",
+          "new_str": "      Effect.flatMap((result) => {\n        const section = diffFileSection(result.stdout, input.path);\n        return section === null"
+        }
+      ]
+    },
+    {
+      "defect_id": "E5",
+      "kind": "boundary",
+      "description": "withheldFileDiff returns the extracted raw diff section without applying truncateLongDiffLines, so generated or minified withheld files with lines longer than 1,000 characters are sent untruncated to the client.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "import {\n  diffFileSection,\n  truncateLongDiffLines,\n} from \"@t3tools/source-control-core/server/diffFileRevisions\";",
+          "new_str": "import { diffFileSection } from \"@t3tools/source-control-core/server/diffFileRevisions\";"
+        },
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "const WITHHELD_FILE_DIFF_MAX_OUTPUT_BYTES = 32 * 1024 * 1024;\n// Withheld files are often generated or minified, where one line can be megabytes.\nconst WITHHELD_FILE_MAX_LINE_LENGTH = 1_000;",
+          "new_str": "const WITHHELD_FILE_DIFF_MAX_OUTPUT_BYTES = 32 * 1024 * 1024;"
+        },
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "          : Effect.succeed({\n              patch: truncateLongDiffLines(section, WITHHELD_FILE_MAX_LINE_LENGTH),\n              truncated: false,\n              nextCursor: null,\n            });",
+          "new_str": "          : Effect.succeed({\n              patch: section,\n              truncated: false,\n              nextCursor: null,\n            });"
+        }
+      ]
+    },
+    {
+      "defect_id": "E6",
+      "kind": "state_left_behind",
+      "description": "getMergeRequestDiff omits the early return for single-commit diffs, so viewing a commit diff on page 1 erroneously advertises withheldFilesReadable: true and attaches merge-request-wide omittedFileStats from GraphQL onto the single-commit slice.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      const { withheldPaths, legacy, ...slice } = yield* diffPage({ ...target, page });\n      // A commit's diff has no per-file counts or raw diff to read a withheld file from.\n      if (input.commit !== undefined) return slice;\n      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};",
+          "new_str": "      const { withheldPaths, legacy, ...slice } = yield* diffPage({ ...target, page });\n      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};"
+        }
+      ]
+    },
+    {
+      "defect_id": "E7",
+      "kind": "state_left_behind",
+      "description": "getMergeRequestDiff sets withheldFilesReadable: true on page 1 without checking whether diffPage fell back to the legacy /changes endpoint, falsely advertising withheld file diff loading on GitLab instances older than 15.7 that lack /raw_diffs.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "  }): Effect.Effect<\n    GitLabMergeRequestDiffSlice & {\n      readonly withheldPaths: ReadonlyArray<string>;\n      readonly legacy: boolean;\n    },\n    GitLabPullRequestCliError\n  > =>",
+          "new_str": "  }): Effect.Effect<\n    GitLabMergeRequestDiffSlice & {\n      readonly withheldPaths: ReadonlyArray<string>;\n    },\n    GitLabPullRequestCliError\n  > =>"
+        },
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "          nextCursor: morePages ? String(input.page + 1) : null,\n          withheldPaths: decoded.success.withheldPaths,\n          legacy,\n        });",
+          "new_str": "          nextCursor: morePages ? String(input.page + 1) : null,\n          withheldPaths: decoded.success.withheldPaths,\n        });"
+        },
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      const { withheldPaths, legacy, ...slice } = yield* diffPage({ ...target, page });\n      // A commit's diff has no per-file counts or raw diff to read a withheld file from.\n      if (input.commit !== undefined) return slice;\n      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};",
+          "new_str": "      const { withheldPaths, ...slice } = yield* diffPage({ ...target, page });\n      // A commit's diff has no per-file counts or raw diff to read a withheld file from.\n      if (input.commit !== undefined) return slice;\n      const readable = page === 1 ? { withheldFilesReadable: true } : {};"
+        }
+      ]
+    },
+    {
+      "defect_id": "E8",
+      "kind": "error_handling",
+      "description": "getMergeRequestDiff falls back to additions: 0 and deletions: 0 for withheld paths absent from GraphQL diffStats instead of omitting them, reporting fabricated +0 -0 line counts whenever mergeRequestFileStats fails or GitLab truncates diffStats.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      const omittedFileStats = withheldPaths.flatMap((path) => {\n        const stat = statsByPath.get(path);\n        return stat === undefined\n          ? []\n          : [{ path, additions: stat.additions, deletions: stat.deletions }];\n      });",
+          "new_str": "      const omittedFileStats = withheldPaths.map((path) => {\n        const stat = statsByPath.get(path);\n        return { path, additions: stat?.additions ?? 0, deletions: stat?.deletions ?? 0 };\n      });"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "slot_id": "M44",
+  "pr": 33675,
+  "defects": [
+    {
+      "defect_id": "D1",
+      "kind": "partial_fix",
+      "description": "Keeps filtering by raw item.head.ref instead of normalized.headRefName in ForgejoSourceControlProvider.listChangeRequests, so merged pull requests whose head branch was deleted (head.ref = refs/pull/<N>/head) are still dropped by branch lookups.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts",
+          "old_str": "          for (const item of items) {\n            const normalized = toForgejoChangeRequest(item);\n            if (\n              normalized.headRefName !== branch ||\n              (source?.repository && item.head.repo?.full_name !== source.repository) ||\n              (source?.owner && item.head.repo?.owner.login !== source.owner)\n            )\n              continue;\n            if (input.state === \"all\" || normalized.state === input.state) results.push(normalized);\n          }",
+          "new_str": "          for (const item of items) {\n            if (\n              item.head.ref !== branch ||\n              (source?.repository && item.head.repo?.full_name !== source.repository) ||\n              (source?.owner && item.head.repo?.owner.login !== source.owner)\n            )\n              continue;\n            const normalized = toForgejoChangeRequest(item);\n            if (input.state === \"all\" || normalized.state === input.state) results.push(normalized);\n          }"
+        }
+      ]
+    },
+    {
+      "defect_id": "D2",
+      "kind": "partial_fix",
+      "description": "Leaves forgejoChangeRequest returning pr.head.ref instead of forgejoHeadBranch(pr), so pull request views and summaries still report refs/pull/<N>/head after head branch deletion and fail to match thread.branch.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "import { dedupeChecks } from \"@t3tools/source-control-core/server/pullRequestChecks\";\nimport { forgejoHeadBranch } from \"./forgejoPullRequests.ts\";",
+          "new_str": "import { dedupeChecks } from \"@t3tools/source-control-core/server/pullRequestChecks\";"
+        },
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "    author: forgejoActor(pr.user),\n    headBranch: forgejoHeadBranch(pr),\n    baseBranch: pr.base.ref,",
+          "new_str": "    author: forgejoActor(pr.user),\n    headBranch: pr.head.ref,\n    baseBranch: pr.base.ref,"
+        }
+      ]
+    },
+    {
+      "defect_id": "D3",
+      "kind": "omitted_case",
+      "description": "Omits the head.repo !== null guard in forgejoHeadBranch, so a pull request from a deleted fork with head.ref starting with refs/pull/ wrongly exposes head.label as a branch name even though the label could refer to any repository.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;",
+          "new_str": "  const { ref, label } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && pr.flow !== 1 ? label : ref;"
+        }
+      ]
+    },
+    {
+      "defect_id": "D4",
+      "kind": "omitted_case",
+      "description": "Omits the pr.flow !== 1 guard in forgejoHeadBranch, so an AGit pull request whose head.ref starts with refs/pull/ wrongly returns its user/topic label as the head branch name instead of keeping head.ref.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;",
+          "new_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null ? label : ref;"
+        }
+      ]
+    }
+  ]
+}

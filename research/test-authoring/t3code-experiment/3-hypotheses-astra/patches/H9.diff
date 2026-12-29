@@ -1,0 +1,14 @@
+--- a/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
++++ b/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
+@@ -165,8 +165,9 @@
+ 
+ Check that tests have descriptive names, cover behavior and regression paths, and would catch an incorrect
+ implementation. Check that documentation covers compatibility promises, operational steps, and user-visible effects.
+-Distinguish evidence supplied by CI, builds, manual checks, screenshots, benchmarks, and before/after comparisons from
+-verification actually performed during this review. Treat CI status as supporting evidence, not the review result. For
++Separate supplied evidence from checks you ran. Where the change cites a mutation score, match the promised
++outcomes to assertions. Flag a missing outcome even if every mutant died. Leave an equivalent survivor alone
++where the change shows why callers cannot tell the difference. Treat CI status as supporting evidence, not the review result. For
+ every command the change adds or edits in a page, a comment, a help text, or a recipe, and every command whose outcome
+ depends on a configuration the change creates, find the script, build target, or CI job that runs that exact form, flags
+ included; a form that differs by a flag, a tool, or a version does not count. Where none does, compare what the tool's

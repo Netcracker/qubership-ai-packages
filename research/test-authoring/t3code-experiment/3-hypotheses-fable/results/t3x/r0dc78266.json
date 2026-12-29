@@ -1,0 +1,114 @@
+{
+ "run_id": "r0dc78266",
+ "slot": "M14",
+ "arm": "REFrw",
+ "model": "study",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction traces and logs signed asset GET requests with the token redacted",
+    "signed URL redaction traces and logs signed asset GET with query requests with the token redacted",
+    "signed URL redaction traces and logs signed asset HEAD requests with the token redacted",
+    "signed URL redaction redacts an invalid signed asset token in spans and logs"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction traces and logs webhook PUT requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PATCH requests with only the token redacted",
+    "signed URL redaction traces and logs webhook GET requests with only the token redacted",
+    "signed URL redaction redacts the webhook token on HEAD probes rejected with 405"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction traces and logs webhook POST requests with only the token redacted",
+    "signed URL redaction traces and logs webhook POST with query requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PUT requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PATCH requests with only the token redacted",
+    "signed URL redaction traces and logs webhook GET requests with only the token redacted",
+    "signed URL redaction redacts the webhook token on HEAD probes rejected with 405"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests omits HTTP server spans for OTLP proxy requests (/api/observability/v1/traces?v=1)"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests omits HTTP server spans for OTLP proxy requests (/api/observability/v1/traces)",
+    "untraced requests omits HTTP server spans for OTLP proxy requests (/api/observability/v1/traces?v=1)"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction traces and logs webhook POST requests with only the token redacted",
+    "signed URL redaction traces and logs webhook POST with query requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PUT requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PATCH requests with only the token redacted",
+    "signed URL redaction traces and logs webhook GET requests with only the token redacted",
+    "signed URL redaction redacts the webhook token on HEAD probes rejected with 405"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction traces and logs signed asset GET requests with the token redacted",
+    "signed URL redaction traces and logs signed asset GET with query requests with the token redacted",
+    "signed URL redaction traces and logs signed asset HEAD requests with the token redacted",
+    "signed URL redaction redacts an invalid signed asset token in spans and logs"
+   ]
+  }
+ ]
+}

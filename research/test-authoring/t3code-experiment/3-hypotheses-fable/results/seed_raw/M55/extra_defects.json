@@ -1,0 +1,106 @@
+{
+  "slot_id": "M55",
+  "defects": [
+    {
+      "defect_id": "E1",
+      "kind": "interaction",
+      "description": "resolveServerUpdateProgressResult checks the progress-confirmed accepted fallback before checking a received terminal complete event on handoff loss. When a boot-service or respawn stream emits progress and complete (carrying updateId and any resolved targetVersion) before the socket drops, accepted shadows terminal.value, discarding updateId and breaking outcome matching and rollback validation.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  if (\n    Option.isSome(terminal) &&\n    (Exit.isSuccess(streamExit) || isLegacyUpdateHandoffLoss(streamExit.cause))\n  ) {\n    return Effect.succeed(terminal.value);\n  }\n  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }",
+          "new_str": "  if (\n    accepted !== undefined &&\n    Exit.isFailure(streamExit) &&\n    isLegacyUpdateHandoffLoss(streamExit.cause)\n  ) {\n    return Effect.succeed(accepted);\n  }\n  if (\n    Option.isSome(terminal) &&\n    (Exit.isSuccess(streamExit) || isLegacyUpdateHandoffLoss(streamExit.cause))\n  ) {\n    return Effect.succeed(terminal.value);\n  }\n  if (Exit.isFailure(streamExit)) {\n    return Effect.failCause(streamExit.cause);\n  }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E2",
+      "kind": "error_handling",
+      "description": "resolveServerUpdateProgressResult returns the accepted fallback even when the progress stream exits cleanly (EOF) without a complete event, instead of failing with ServerUpdateProgressIncompleteError. An incomplete stream after progress is falsely retained and waits for the resume timeout instead of failing immediately.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }\n  return Effect.fail(new ServerUpdateProgressIncompleteError({ targetVersion }));",
+          "new_str": "  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }\n  if (accepted !== undefined) {\n    return Effect.succeed(accepted);\n  }\n  return Effect.fail(new ServerUpdateProgressIncompleteError({ targetVersion }));"
+        }
+      ]
+    },
+    {
+      "defect_id": "E3",
+      "kind": "state_left_behind",
+      "description": "resolveServerUpdateProgressResult excludes interrupt-only causes from the accepted handoff-loss fallback. When a session teardown after progress interrupts the update stream, the interrupt cause propagates to updateServer's onExit handler, which aborts the update and resets serverUpdateStateAtom to idle instead of retaining the update and waiting for target readiness.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }",
+          "new_str": "  if (Exit.isFailure(streamExit)) {\n    if (\n      accepted !== undefined &&\n      !Cause.hasInterruptsOnly(streamExit.cause) &&\n      isLegacyUpdateHandoffLoss(streamExit.cause)\n    ) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E4",
+      "kind": "boundary",
+      "description": "createServerEnvironmentAtoms only sets receivedProgress when a progress event reaches the installing stage, ignoring downloading progress events. A transport disconnect after download progress (before installing starts) is not retained and fails immediately instead of waiting for the requested version.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "                      Stream.runForEach((event) =>\n                        Effect.sync(() => {\n                          receivedProgress ||= event.type === \"progress\";",
+          "new_str": "                      Stream.runForEach((event) =>\n                        Effect.sync(() => {\n                          receivedProgress ||=\n                            event.type === \"progress\" && event.stage === \"installing\";"
+        }
+      ]
+    },
+    {
+      "defect_id": "E5",
+      "kind": "state_left_behind",
+      "description": "createServerEnvironmentAtoms declares receivedProgress in the outer closure shared across updateServer runs without resetting it. Once any update receives a progress event, receivedProgress stays true for subsequent updates in the same runtime, causing a later update that disconnects before any progress to be falsely retained for the 32-minute timeout instead of failing immediately.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  const updateStateAtom = (environmentId: EnvironmentId | null) =>\n    environmentId === null ? EMPTY_SERVER_UPDATE_STATE_ATOM : updateStateValueAtom(environmentId);\n  const updateServer = createRuntimeCommand<",
+          "new_str": "  const updateStateAtom = (environmentId: EnvironmentId | null) =>\n    environmentId === null ? EMPTY_SERVER_UPDATE_STATE_ATOM : updateStateValueAtom(environmentId);\n  let receivedProgress = false;\n  const updateServer = createRuntimeCommand<"
+        },
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "            const updateResult: ServerSelfUpdateResult = supportsProgress\n              ? yield* Effect.gen(function* () {\n                  let receivedProgress = false;\n                  const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>(",
+          "new_str": "            const updateResult: ServerSelfUpdateResult = supportsProgress\n              ? yield* Effect.gen(function* () {\n                  const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>("
+        }
+      ]
+    },
+    {
+      "defect_id": "E6",
+      "kind": "omitted_case",
+      "description": "createServerEnvironmentAtoms only builds the accepted fallback when serverSelfUpdate is boot-service, omitting respawn. On respawn-managed hosts, a transport disconnect after progress events fails updateServer immediately instead of retaining the update and waiting for the target version.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  // Desktop preparation needs its terminal commit token.\n                  const accepted =\n                    receivedProgress &&\n                    (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n                      ? { targetVersion, method: selfUpdateMethod }\n                      : undefined;",
+          "new_str": "                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  // Desktop preparation needs its terminal commit token.\n                  const accepted =\n                    receivedProgress && selfUpdateMethod === \"boot-service\"\n                      ? { targetVersion, method: selfUpdateMethod }\n                      : undefined;"
+        }
+      ]
+    },
+    {
+      "defect_id": "E7",
+      "kind": "error_handling",
+      "description": "ServerUpdateResumeTimeoutError still formats its message as a definitive failure ('The server did not resume on t3@...') rather than an unconfirmed outcome prompting the user to reconnect and check the update outcome when the 32-minute timeout expires after a retained disconnect.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  override get message(): string {\n    return `Could not confirm that the server resumed on t3@${this.targetVersion}. Reconnect to check the update outcome.`;\n  }",
+          "new_str": "  override get message(): string {\n    return `The server did not resume on t3@${this.targetVersion}.`;\n  }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E8",
+      "kind": "interaction",
+      "description": "updateOutdatedHost calls onStage(event.stage) inside Effect.sync instead of chaining it with Effect.andThen, discarding the returned Effect. Progress events during a progress-streamed outdated-host update still mark receivedProgress, but callers never receive downloading or installing stage notifications.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+          "old_str": "                  Stream.runForEach((event) =>\n                    event.type === \"complete\"\n                      ? Ref.set(terminal, Option.some(event.result))\n                      : Effect.sync(() => {\n                          receivedProgress = true;\n                        }).pipe(Effect.andThen(onStage(event.stage))),\n                  ),",
+          "new_str": "                  Stream.runForEach((event) =>\n                    event.type === \"complete\"\n                      ? Ref.set(terminal, Option.some(event.result))\n                      : Effect.sync(() => {\n                          receivedProgress = true;\n                          onStage(event.stage);\n                        }),\n                  ),"
+        }
+      ]
+    }
+  ]
+}

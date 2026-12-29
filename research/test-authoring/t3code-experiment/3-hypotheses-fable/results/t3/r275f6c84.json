@@ -1,0 +1,247 @@
+{
+ "run_id": "r275f6c84",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "N",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r275f6c84",
+ "created": "2026-12-29T12:05:36",
+ "vpi_s": 3.03,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts",
+  "packages/client-runtime/src/state/serverUpdate.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 253,
+   "deleted": 1,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 16,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/serverUpdate.test.ts": {
+   "added": 257,
+   "deleted": 0,
+   "new_file": true
+  }
+ },
+ "added_lines": 526,
+ "tests_added": 15,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress fails when a desktop update disconnects before its commit token"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress fails when the socket closes before any progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress fails with the server's reason when the install fails after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress gives up after four minutes when no compatible host returns"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress stops when cancelled after progress instead of waiting for the host"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress waits for a compatible host when a boot-service update disconnects after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress waits for a compatible host when a respawn update disconnects after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "server state projection keeps the server's own result over the accepted one after a disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress fails when a desktop update disconnects before its commit token"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress fails when the connection drops before any progress"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress fails when the stream ends after progress without a result"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress fails with the server's reason when the install fails after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress reports an unconfirmed outcome when the target version never arrives"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress waits for the target version when a boot-service update disconnects after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/serverUpdate.test.ts",
+   "updateServer with streamed progress waits for the target version when a respawn update disconnects after progress"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 1982.4,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress fails with the server's reason when the install fails after progress",
+    "updateServer with streamed progress fails with the server's reason when the install fails after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when the connection drops before any progress"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when a desktop update disconnects before its commit token"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress waits for a compatible host when a boot-service update disconnects after progress",
+    "updateOutdatedHost with streamed progress waits for a compatible host when a respawn update disconnects after progress",
+    "updateOutdatedHost with streamed progress gives up after four minutes when no compatible host returns"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress fails when the socket closes before any progress",
+    "updateOutdatedHost with streamed progress fails when a desktop update disconnects before its commit token"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress waits for a compatible host when a boot-service update disconnects after progress",
+    "updateOutdatedHost with streamed progress waits for a compatible host when a respawn update disconnects after progress",
+    "updateOutdatedHost with streamed progress gives up after four minutes when no compatible host returns"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress waits for a compatible host when a boot-service update disconnects after progress",
+    "updateOutdatedHost with streamed progress waits for a compatible host when a respawn update disconnects after progress",
+    "updateOutdatedHost with streamed progress gives up after four minutes when no compatible host returns"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer with streamed progress waits for the target version when a boot-service update disconnects after progress",
+    "updateServer with streamed progress reports an unconfirmed outcome when the target version never arrives",
+    "updateServer with streamed progress fails when a desktop update disconnects before its commit token"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress fails when the socket closes before any progress",
+    "updateOutdatedHost with streamed progress fails when a desktop update disconnects before its commit token",
+    "updateOutdatedHost with streamed progress fails with the server's reason when the install fails after progress",
+    "updateServer with streamed progress fails with the server's reason when the install fails after progress"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer with streamed progress fails when the connection drops before any progress",
+    "updateServer with streamed progress fails when a desktop update disconnects before its commit token"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

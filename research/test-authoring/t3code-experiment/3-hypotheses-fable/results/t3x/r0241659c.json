@@ -1,0 +1,152 @@
+{
+ "run_id": "r0241659c",
+ "slot": "M44",
+ "arm": "B",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 33,
+   "failed_names": [
+    "keeps missing required pattern ci/required-deploy pending (supported: true)",
+    "keeps missing required pattern test-* pending (supported: true)",
+    "keeps missing required pattern ci/[ab] pending (supported: false)",
+    "reads the status created last when two share a second, listed newest first",
+    "reads the status created last when two share a second, listed oldest first",
+    "reports a Forgejo merge whose branch deletion was refused by whether it merged (merged: true)",
+    "propagates branch metadata rate limit",
+    "propagates branch metadata authentication failure",
+    "propagates branch metadata network failure",
+    "reads Forgejo jobs that did not run as finished checks",
+    "opens Forgejo Actions check links on the pull request's server",
+    "reads Forgejo mergeability for Ready (draft=false, mergeable=true) across list, summary and detail",
+    "reads Forgejo mergeability for Draft (draft=true, mergeable=false) across list, summary and detail",
+    "reads Forgejo mergeability for WIP: Legacy draft (draft=undefined, mergeable=false) across list, summary and detail",
+    "reads Forgejo mergeability for WIP: Explicitly ready (draft=false, mergeable=false) across list, summary and detail",
+    "loads Forgejo pull request references from files and commits views",
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "lists each Forgejo assignee once as a reviewer candidate",
+    "forgejoChangeRequest uses head.label when flow is omitted",
+    "forgejoChangeRequest uses head.label when flow is 0",
+    "forgejoChangeRequest keeps head.ref for a branch name",
+    "forgejoChangeRequest keeps head.ref when label is omitted",
+    "forgejoChangeRequest keeps head.ref when label is empty",
+    "forgejoChangeRequest keeps head.ref when head.repo is null",
+    "forgejoChangeRequest keeps head.ref for AGit flow 1",
+    "names a mounted server's heads by owner and repository, apart from forks",
+    "toForgejoChangeRequest uses head.label when flow is omitted",
+    "toForgejoChangeRequest uses head.label when flow is 0",
+    "toForgejoChangeRequest keeps head.ref for a branch name",
+    "toForgejoChangeRequest keeps head.ref when label is omitted",
+    "toForgejoChangeRequest keeps head.ref when label is empty",
+    "toForgejoChangeRequest keeps head.ref when head.repo is null",
+    "toForgejoChangeRequest keeps head.ref for AGit flow 1"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 23,
+   "failed_names": [
+    "keeps missing required pattern ci/required-deploy pending (supported: true)",
+    "keeps missing required pattern test-* pending (supported: true)",
+    "keeps missing required pattern ci/[ab] pending (supported: false)",
+    "reads the status created last when two share a second, listed newest first",
+    "reads the status created last when two share a second, listed oldest first",
+    "reports a Forgejo merge whose branch deletion was refused by whether it merged (merged: true)",
+    "propagates branch metadata rate limit",
+    "propagates branch metadata authentication failure",
+    "propagates branch metadata network failure",
+    "reads Forgejo jobs that did not run as finished checks",
+    "opens Forgejo Actions check links on the pull request's server",
+    "reads Forgejo mergeability for Ready (draft=false, mergeable=true) across list, summary and detail",
+    "reads Forgejo mergeability for Draft (draft=true, mergeable=false) across list, summary and detail",
+    "reads Forgejo mergeability for WIP: Legacy draft (draft=undefined, mergeable=false) across list, summary and detail",
+    "reads Forgejo mergeability for WIP: Explicitly ready (draft=false, mergeable=false) across list, summary and detail",
+    "loads Forgejo pull request references from files and commits views",
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "lists each Forgejo assignee once as a reviewer candidate",
+    "forgejoChangeRequest uses head.label when flow is omitted",
+    "forgejoChangeRequest keeps head.ref when label is omitted",
+    "names a mounted server's heads by owner and repository, apart from forks",
+    "toForgejoChangeRequest uses head.label when flow is omitted",
+    "toForgejoChangeRequest keeps head.ref when label is omitted"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "forgejoChangeRequest uses head.label when flow is omitted",
+    "toForgejoChangeRequest uses head.label when flow is omitted"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "forgejoChangeRequest keeps head.ref when label is empty",
+    "toForgejoChangeRequest keeps head.ref when label is empty"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "forgejoChangeRequest keeps head.ref for a branch name",
+    "toForgejoChangeRequest keeps head.ref for a branch name"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "interaction",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "forgejoChangeRequest keeps head.ref for AGit flow 1"
+   ]
+  }
+ ]
+}

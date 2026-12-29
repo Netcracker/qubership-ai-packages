@@ -1,0 +1,95 @@
+{
+ "run_id": "r13ae055a",
+ "slot": "M55",
+ "arm": "C",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "interaction",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails at once on a stream that ends after progress witho\u2026"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "updateServer with streamed progress a boot-service update that lost its connection completes once the target version is ready",
+    "updateServer with streamed progress a respawn update that lost its connection completes once the target version is ready",
+    "updateServer with streamed progress keeps waiting after a lost connection returns on the old version",
+    "updateServer with streamed progress reports an unconfirmed outcome when the target version never becomes ready"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress a respawn update that lost its connection completes once the target version is ready"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress reports an unconfirmed outcome when the target version never becomes ready"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost a boot-service update that lost its connection after progress completes once the host is compatible",
+    "updateOutdatedHost a respawn update that lost its connection after progress completes once the host is compatible",
+    "updateOutdatedHost stops without waiting for a restart when it is cancelled after progress"
+   ]
+  }
+ ]
+}

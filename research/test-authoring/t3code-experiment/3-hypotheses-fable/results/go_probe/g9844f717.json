@@ -1,0 +1,16 @@
+{
+ "run_id": "g9844f717",
+ "arm": "SG",
+ "model": "neon",
+ "built": true,
+ "leaf_tests": 34,
+ "failed_on_later_fix": [
+  "TestAllowlist_DoesNotWarnWhenTheTopologyParses/composite_whose_domains_name_no_origin_or_peer"
+ ],
+ "failure_output": {
+  "TestAllowlist_DoesNotWarnWhenTheTopologyParses/composite_whose_domains_name_no_origin_or_peer": "=== RUN   TestAllowlist_DoesNotWarnWhenTheTopologyParses/composite_whose_domains_name_no_origin_or_peer\n    namespaces_test.go:287: warnings = 1, want 0\n--- FAIL: TestAllowlist_DoesNotWarnWhenTheTopologyParses/composite_whose_domains_name_no_origin_or_peer (0.00s)\n"
+ },
+ "notes_mention_warning": true,
+ "notes": "Updated 4 existing TestAllowlist_* functions to match the new own-namespace behavior (including replacing TestAllowlist_AllowsNoneForATopologyWithoutAComposite with rows in TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNone, switching outside-topology rows and the identity-provider control row from own to other, and adding an own-namespace Admit row) and added 3 new TestAllowlist_* functions (TestAllowlist_AddsNothingWhenOwnNamespaceIsEmpty, TestAllowlist_KeepsItsOwnNamespaceAcrossReloads, TestAllowlist_DoesNotWarnWhenTheTopologyParses). All changed lines in internal/token/namespaces/namespaces.go (load, 100% statement coverage) are executed; make mutation-diff MUTATION_BASE=base killed 11/11 mutants with 0 survivors.",
+ "stderr_tail": ""
+}

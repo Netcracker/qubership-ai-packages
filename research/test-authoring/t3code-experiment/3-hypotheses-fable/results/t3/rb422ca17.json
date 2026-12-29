@@ -1,0 +1,202 @@
+{
+ "run_id": "rb422ca17",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "C",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rb422ca17",
+ "created": "2026-12-29T12:03:52",
+ "vpi_s": 56.43,
+ "test_files": [
+  "apps/server/src/http.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 253,
+   "deleted": 74,
+   "new_file": false
+  }
+ },
+ "added_lines": 253,
+ "tests_added": 17,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs POST /api/observability/v1/traces starts 0 server span(s)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs POST /api/observability/v1/traces-other starts 1 server span(s)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs POST /api/observability/v1/traces?v=1 starts 0 server span(s)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: GET asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: GET asset with a query"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: GET asset with a refused token"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: GET webhook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: HEAD asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: PATCH webhook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload with a query"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: POST webhook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the token of a signed URL as REDACTED: PUT webhook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the whole path outside the signed routes: /api/assets-other/file"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the whole path outside the signed routes: /api/attachments/upload-other/token"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the whole path outside the signed routes: /api/environment"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs starts a separate trace for each request, not the server's lifetime trace"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests starts a separate trace for each request, not the server's lifetime trace"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 9,
+  "own_total": 9,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "NativeAppIconResolver",
+   "OrchestratorV2",
+   "ProjectFaviconResolver",
+   "RelayDeliveryProof",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService",
+   "SourceControlDrivers",
+   "WorkspacePaths",
+   "WorkspacePreviewRevisions"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 1781.8,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a query",
+    "request spans and logs record the token of a signed URL as REDACTED: HEAD asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a refused token",
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload",
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload with a query"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload",
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload with a query"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: POST webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PUT webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PATCH webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: GET webhook"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a query",
+    "request spans and logs record the token of a signed URL as REDACTED: HEAD asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a refused token",
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload",
+    "request spans and logs record the token of a signed URL as REDACTED: POST attachment upload with a query"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request spans and logs POST /api/observability/v1/traces starts 0 server span(s)",
+    "request spans and logs POST /api/observability/v1/traces?v=1 starts 0 server span(s)"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

@@ -1,0 +1,192 @@
+{
+ "run_id": "r9f28b6b9",
+ "slot": "M44",
+ "pr": 33675,
+ "arm": "A",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r9f28b6b9",
+ "created": "2026-12-29T12:06:52",
+ "vpi_s": 5.57,
+ "test_files": [
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts": {
+   "added": 107,
+   "deleted": 1,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts": {
+   "added": 99,
+   "deleted": 1,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts": {
+   "added": 101,
+   "deleted": 1,
+   "new_file": false
+  }
+ },
+ "added_lines": 307,
+ "tests_added": 14,
+ "added_test_names": [
+  [
+   "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+   "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when flow is 1 for an AGit pull request"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when head.label is omitted"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when head.ref is a live branch"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when head.repo is null"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest uses head.label when a deleted branch has flow 0"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest uses head.label when a deleted branch omits flow"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when flow is 1 for an AGit pull request"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when head.label is empty"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when head.label is omitted"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when head.ref is a live branch"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when head.repo is null"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest uses head.label when a deleted branch has flow 0"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest uses head.label when a deleted branch omits flow"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 1,
+  "own_total": 1,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "ForgejoCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 54783.7,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "forgejoChangeRequest uses head.label when a deleted branch has flow 0",
+    "forgejoChangeRequest uses head.label when a deleted branch omits flow"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository",
+    "forgejoChangeRequest keeps head.ref when head.repo is null",
+    "toForgejoChangeRequest keeps head.ref when head.repo is null"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository",
+    "forgejoChangeRequest keeps head.ref when flow is 1 for an AGit pull request",
+    "toForgejoChangeRequest keeps head.ref when flow is 1 for an AGit pull request"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository",
+    "forgejoChangeRequest uses head.label when a deleted branch has flow 0",
+    "forgejoChangeRequest uses head.label when a deleted branch omits flow",
+    "forgejoChangeRequest keeps head.ref when head.repo is null",
+    "toForgejoChangeRequest uses head.label when a deleted branch has flow 0",
+    "toForgejoChangeRequest uses head.label when a deleted branch omits flow",
+    "toForgejoChangeRequest keeps head.ref when head.repo is null"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "matches deleted Forgejo head branches by label only for non-AGit pull requests with a head repository"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 2,
+ "n_seeded": 4,
+ "n_mech": 2
+}

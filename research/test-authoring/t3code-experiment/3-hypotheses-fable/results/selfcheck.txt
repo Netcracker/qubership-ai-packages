@@ -1,0 +1,21 @@
+r8a9959fe M55 B neon E7: graded caught=True, raw files 1, assertions 47, failed 1 -> agrees
+ra9c6abd4 M55 C neon D4: graded caught=True, raw files 1, assertions 46, failed 2 -> agrees
+r65a4faf6 M58 C neon E3: graded caught=True, raw files 1, assertions 245, failed 1 -> agrees
+re86122d5 M14 A opus D2: graded caught=True, raw files 1, assertions 44, failed 2 -> agrees
+r65a4faf6 M58 C neon E6: graded caught=True, raw files 1, assertions 245, failed 1 -> agrees
+r3128ebea M58 C opus X4: graded caught=True, raw files 1, assertions 165, failed 7 -> agrees
+r0e77e676 M55 A opus E8: graded caught=True, raw files 1, assertions 42, failed 2 -> agrees
+rf2ab5990 M44 N neon X1: graded caught=True, raw files 1, assertions 65, failed 7 -> agrees
+ref732679 M55 C neon X4: graded caught=True, raw files 1, assertions 47, failed 3 -> agrees
+r65a4faf6 M58 C neon D4: graded caught=True, raw files 1, assertions 245, failed 1 -> agrees
+r163d70ff M58 C opus X2: graded caught=True, raw files 1, assertions 244, failed 5 -> agrees
+r1687622e M58 A neon X6: graded caught=True, raw files 1, assertions 249, failed 18 -> agrees
+
+rb422ca17 M14 C opus: graded tests_added (full names) 17, lines in the diff that open a test 3 (a table opens once and adds several), own doubles 9 ['NativeAppIconResolver', 'OrchestratorV2', 'ProjectFaviconResolver', 'RelayDeliveryProof', 'RepositoryIdentityResolver', 'ScheduledTaskService', 'SourceControlDrivers', 'WorkspacePaths', 'WorkspacePreviewRevisions']
+re71400f2 M14 N neon: graded tests_added (full names) 3, lines in the diff that open a test 2 (a table opens once and adds several), own doubles 9 ['BuiltInDrivers', 'DocumentText', 'NativeAppIconResolver', 'Orchestrator', 'ProjectFaviconResolver', 'RelayDeliveryProof', 'RepositoryIdentityResolver', 'ScheduledTaskService', 'WorkspacePreviewRevisions']
+r65a4faf6 M58 C neon: graded tests_added (full names) 19, lines in the diff that open a test 17 (a table opens once and adds several), own doubles 1 ['GitLabPullRequestCli']
+ra740560b M58 N opus: graded tests_added (full names) 19, lines in the diff that open a test 13 (a table opens once and adds several), own doubles 1 ['GitLabPullRequestCli']
+r6a56b919 M55 B opus: graded tests_added (full names) 15, lines in the diff that open a test 8 (a table opens once and adds several), own doubles 5 ['ConnectionResolver', 'EnvironmentRegistry', 'RelayEnvironmentDiscovery', 'EnvironmentRegistry', 'Persistence']
+rb8446b6b M14 C neon: graded tests_added (full names) 19, lines in the diff that open a test 7 (a table opens once and adds several), own doubles 6 ['BuiltInDrivers', 'DocumentText', 'Orchestrator', 'RelayDeliveryProof', 'RepositoryIdentityResolver', 'ScheduledTaskService']
+
+defect verdicts that disagree with the raw output: 0 of 12

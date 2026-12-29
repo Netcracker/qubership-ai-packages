@@ -1,0 +1,19 @@
+machine-run: waiting for astra-full; held by neon-v12-test (pid 2387278, started 2026-12-29T12:21:00.721579+00:00, cwd /home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_03/repo/apps/server)
+machine-run: running astra-full (pid 2389118)
+9365 fold 8 41 1 111111 6
+4221 fold 6 40 1 111101 5
+5616 fold 9 44 1 111101 5
+3547 fold 281 67 3 111111 6
+1978 fold 268 94 2 111111 6
+3411 fold 3505 186 4 111111 6
+2746 fee 18 45 1 1111111 7
+2213 fee 7 28 1 1111111 7
+1728 fee 9 30 1 1111111 7
+4585 fee 24 215 1 1111111 7
+2180 fee 16 39 1 1111111 7
+1323 fee 408 85 2 1111111 7
+5440 fee 24 49 1 1111111 7
+9588 fee 7 28 1 1111111 7
+5334 fee 26 47 1 1111111 7
+9234 fee 9 95 1 1111111 7
+machine-run: finished astra-full (exit 0)

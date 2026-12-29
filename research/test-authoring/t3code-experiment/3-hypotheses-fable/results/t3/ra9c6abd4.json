@@ -1,0 +1,255 @@
+{
+ "run_id": "ra9c6abd4",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "C",
+ "model": "neon",
+ "rep": "2",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/ra9c6abd4",
+ "created": "2026-12-29T13:12:16",
+ "vpi_s": 52.12,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 298,
+   "deleted": 106,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 467,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 765,
+ "tests_added": 18,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when a desktop-managed outdated host disconnects after progress without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when the progress socket drops before any progress event"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost interrupts the update without resuming when cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a progress-confirmed boot-service update across a socket drop until a compatible host resumes"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a progress-confirmed respawn update across a socket drop until a compatible host resumes"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with ServerUpdateProgressIncompleteError when the stream ends cleanly without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is provided"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with the transport error when no accepted handoff is provided"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult prefers the terminal complete result over the accepted handoff on disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult returns the accepted handoff when transport closes without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails immediately on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails immediately when transport closes before any progress event"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails when a desktop-managed update disconnects after progress without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects interrupts the progress stream without resuming when the registry is disposed"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects reports an unconfirmed resume timeout after 32 minutes when target readiness never arrives"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a boot-service update across a progress disconnect until the target version reports ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a respawn update across a progress disconnect until the target version reports ready"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 7574.4,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost fails on an explicit server error after progress",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is provided",
+    "updateServer progress disconnects fails immediately on an explicit server error after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails immediately when transport closes before any progress event"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails when a desktop-managed update disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across a socket drop until a compatible host resumes",
+    "updateOutdatedHost retains a progress-confirmed respawn update across a socket drop until a compatible host resumes"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress socket drops before any progress event",
+    "updateOutdatedHost fails when a desktop-managed outdated host disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across a socket drop until a compatible host resumes",
+    "updateOutdatedHost retains a progress-confirmed respawn update across a socket drop until a compatible host resumes"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across a socket drop until a compatible host resumes",
+    "updateOutdatedHost retains a progress-confirmed respawn update across a socket drop until a compatible host resumes"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer progress disconnects retains a boot-service update across a progress disconnect until the target version reports ready",
+    "updateServer progress disconnects reports an unconfirmed resume timeout after 32 minutes when target readiness never arrives",
+    "updateServer progress disconnects fails when a desktop-managed update disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress socket drops before any progress event",
+    "updateOutdatedHost fails on an explicit server error after progress",
+    "updateOutdatedHost fails when a desktop-managed outdated host disconnects after progress without a commit token",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is provided",
+    "resolveServerUpdateProgressResult fails with the transport error when no accepted handoff is provided",
+    "updateServer progress disconnects fails immediately when transport closes before any progress event",
+    "updateServer progress disconnects fails immediately on an explicit server error after progress",
+    "updateServer progress disconnects fails when a desktop-managed update disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnects fails immediately when transport closes before any progress event",
+    "updateServer progress disconnects fails when a desktop-managed update disconnects after progress without a commit token"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

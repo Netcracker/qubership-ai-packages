@@ -1,0 +1,262 @@
+{
+ "run_id": "ref732679",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "C",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/ref732679",
+ "created": "2026-12-29T12:04:53",
+ "vpi_s": 2.74,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 373,
+   "deleted": 18,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 446,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 819,
+ "tests_added": 19,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling fails immediately on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling fails immediately when the progress stream disconnects before any progress event"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling interrupts the outdated host update instead of resuming when cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the host returns compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling retains a progress-confirmed respawn update across disconnect until the host returns compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost progress disconnect handling times out after four minutes if a progress-confirmed host never becomes compatible"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult accepts a progress-confirmed handoff when the stream disconnects without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails as incomplete when the stream closes cleanly without a terminal event"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is supplied"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with the disconnect error when no accepted handoff was confirmed"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult prefers the terminal result over the accepted fallback after a disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling fails immediately on an explicit server error after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling fails immediately when the progress stream disconnects before any progress event"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling interrupts the command instead of resuming when cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling reports an unconfirmed timeout if target readiness never arrives after a progress disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnect handling retains a progress-confirmed respawn update across disconnect until the target version is ready"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 62850.2,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling fails immediately on an explicit server error after progress",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is supplied",
+    "updateServer progress disconnect handling fails immediately on an explicit server error after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnect handling fails immediately when the progress stream disconnects before any progress event"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed respawn update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling times out after four minutes if a progress-confirmed host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling fails immediately when the progress stream disconnects before any progress event",
+    "updateOutdatedHost progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed respawn update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling times out after four minutes if a progress-confirmed host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed respawn update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling times out after four minutes if a progress-confirmed host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the target version is ready",
+    "updateServer progress disconnect handling reports an unconfirmed timeout if target readiness never arrives after a progress disconnect",
+    "updateServer progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling fails immediately when the progress stream disconnects before any progress event",
+    "updateOutdatedHost progress disconnect handling fails immediately on an explicit server error after progress",
+    "updateOutdatedHost progress disconnect handling fails immediately when a desktop-managed update disconnects after progress",
+    "resolveServerUpdateProgressResult fails with the disconnect error when no accepted handoff was confirmed",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted handoff is supplied",
+    "updateServer progress disconnect handling fails immediately when the progress stream disconnects before any progress event",
+    "updateServer progress disconnect handling fails immediately when a desktop-managed update disconnects after progress",
+    "updateServer progress disconnect handling fails immediately on an explicit server error after progress"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnect handling fails immediately when the progress stream disconnects before any progress event",
+    "updateServer progress disconnect handling fails immediately when a desktop-managed update disconnects after progress"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

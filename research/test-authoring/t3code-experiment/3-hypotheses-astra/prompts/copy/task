@@ -1,0 +1,26 @@
+Review this GitHub PR with adversarial-code-review. This is a complete offline snapshot, already collected and isolated. Skip platform, workspace and publication steps. Supply your review locally. One commit, no discussion, CI passed including all package tests. No repository instructions. Base 1a0b110, head 2a0b220. PR title and commit: Use the chosen separator in the copy command.
+Task: The copy command joins the two cells with the supplied separator. The default stays a comma. All inputs are strings. No other changes.
+Full diff, including the complete post-change implementation and all tests of this feature:
+
+--- a/cells.py
++++ b/cells.py
+@@ -1,5 +1,5 @@
+ def copy(a, b, sep=","):
+-    return join(a, b, ",")
++    return join(a, b, sep)
+
+ def join(a, b, sep):
+     return a + sep + b
+--- a/test_cells.py
++++ b/test_cells.py
+@@ -1,4 +1,10 @@
+ from cells import copy, join
+
+ def test_default():
+     assert copy("a","b") == "a,b"
++
++def test_join():
++    assert join("a","b","|") == "a|b"
++
++def test_custom():
++    assert copy("x","y",":") == "x:y"

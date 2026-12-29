@@ -1,0 +1,106 @@
+{
+ "run_id": "rd629b1b8",
+ "slot": "M14",
+ "arm": "A",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "signed URL redaction redacts the token on GET asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on GET with query asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on HEAD asset requests in spans and logs while serving the asset"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "webhook route redacts the token in server spans and request logs for PUT deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for PATCH deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for GET deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for HEAD probes"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "webhook route redacts the token in server spans and request logs for POST deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for POST with query deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for PUT deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for PATCH deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for GET deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for HEAD probes"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests keeps only the OTLP traces proxy path out of HTTP server spans"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests keeps only the OTLP traces proxy path out of HTTP server spans"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests keeps only the OTLP traces proxy path out of HTTP server spans"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "signed URL redaction redacts the token on GET asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on GET with query asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on HEAD asset requests in spans and logs while serving the asset"
+   ]
+  }
+ ]
+}

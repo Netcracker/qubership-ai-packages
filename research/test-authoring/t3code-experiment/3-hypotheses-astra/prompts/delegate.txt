@@ -1,0 +1,1 @@
+Work only in /home/t3/research/2026-12-29-skill-hypotheses-astra/pack/{id}. Read TASK.md there and complete it. No other files outside this directory, network, delegation, builds, publication or /tmp. Set TMPDIR=/home/t3/tmp/astra-20261229 for shell. Reply only done when saved.

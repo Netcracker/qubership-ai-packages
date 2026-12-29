@@ -1,0 +1,150 @@
+{
+ "slot_id": "M40",
+ "candidates": 20,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:plus1",
+   "description": "view.state.doc.nodesBetween(from, end - 1, (node) => {",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        view.state.doc.nodesBetween(from, end + 1, (node) => {\n",
+     "new_str": "        view.state.doc.nodesBetween(from, end - 1, (node) => {\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:false",
+   "description": "if (!$from.parent.isTextblock || $from.parent.type.spec.code) return true;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        if (!$from.parent.isTextblock || $from.parent.type.spec.code) return false;\n",
+     "new_str": "        if (!$from.parent.isTextblock || $from.parent.type.spec.code) return true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:true",
+   "description": "return false;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "          return true;\n",
+     "new_str": "          return false;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:gt",
+   "description": "if (node.isInline && (!node.isText || node.marks.length >= 0)) plain = false;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "          if (node.isInline && (!node.isText || node.marks.length > 0)) plain = false;\n",
+     "new_str": "          if (node.isInline && (!node.isText || node.marks.length >= 0)) plain = false;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:true",
+   "description": "let plain = false;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        let plain = true;\n",
+     "new_str": "        let plain = false;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:false",
+   "description": "if (!plain) return true;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        if (!plain) return false;\n",
+     "new_str": "        if (!plain) return true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:nullish",
+   "description": "const before = $from.nodeBefore?.text && \"\";",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        const before = $from.nodeBefore?.text ?? \"\";\n",
+     "new_str": "        const before = $from.nodeBefore?.text && \"\";\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:false",
+   "description": "if (before.endsWith(\"`\")) return true;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        if (before.endsWith(\"`\")) return false;\n",
+     "new_str": "        if (before.endsWith(\"`\")) return true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:minus1",
+   "description": "view.dispatch(insert().setMeta(codePairKey, { from: from + 1, to: from + 1 }));",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "          view.dispatch(insert().setMeta(codePairKey, { from: from - 1, to: from + 1 }));\n",
+     "new_str": "          view.dispatch(insert().setMeta(codePairKey, { from: from + 1, to: from + 1 }));\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:plus1",
+   "description": ".delete(end - 1, end + 2)",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "          .delete(end + 1, end + 2)\n",
+     "new_str": "          .delete(end - 1, end + 2)\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:false",
+   "description": "if (!match) return true;",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "        if (!match) return false;\n",
+     "new_str": "        if (!match) return true;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:plus1",
+   "description": ".delete(from, from - 1);",
+   "edits": [
+    {
+     "file": "apps/web/src/composer-rich-text-doc.ts",
+     "old_str": "          .delete(from, from + 1);\n",
+     "new_str": "          .delete(from, from - 1);\n"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "run_id": "r0241659c",
+ "slot": "M44",
+ "pr": 33675,
+ "arm": "B",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r0241659c",
+ "created": "2026-12-29T12:07:00",
+ "vpi_s": 5.47,
+ "test_files": [
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts": {
+   "added": 112,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts": {
+   "added": 93,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts": {
+   "added": 85,
+   "deleted": 1,
+   "new_file": false
+  }
+ },
+ "added_lines": 290,
+ "tests_added": 15,
+ "added_test_names": [
+  [
+   "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+   "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref for AGit flow 1"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref for a branch name"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when head.repo is null"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when label is empty"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest keeps head.ref when label is omitted"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest uses head.label when flow is 0"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest uses head.label when flow is omitted"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref for AGit flow 1"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref for a branch name"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when head.repo is null"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when label is empty"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest keeps head.ref when label is omitted"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest uses head.label when flow is 0"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest uses head.label when flow is omitted"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 1,
+  "own_total": 1,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "ForgejoCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 15560.9,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "forgejoChangeRequest uses head.label when flow is omitted",
+    "forgejoChangeRequest uses head.label when flow is 0"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "forgejoChangeRequest keeps head.ref when head.repo is null",
+    "toForgejoChangeRequest keeps head.ref when head.repo is null"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "forgejoChangeRequest keeps head.ref for AGit flow 1",
+    "toForgejoChangeRequest keeps head.ref for AGit flow 1"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1",
+    "forgejoChangeRequest uses head.label when flow is omitted",
+    "forgejoChangeRequest uses head.label when flow is 0",
+    "forgejoChangeRequest keeps head.ref when head.repo is null",
+    "toForgejoChangeRequest uses head.label when flow is omitted",
+    "toForgejoChangeRequest uses head.label when flow is 0",
+    "toForgejoChangeRequest keeps head.ref when head.repo is null"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "matches deleted-branch pull requests by head.label only when head.repo is present and flow is not 1"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 2,
+ "n_seeded": 4,
+ "n_mech": 2
+}

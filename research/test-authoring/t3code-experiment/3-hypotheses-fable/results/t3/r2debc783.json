@@ -1,0 +1,198 @@
+{
+ "run_id": "r2debc783",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "C",
+ "model": "neon",
+ "rep": "2",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r2debc783",
+ "created": "2026-12-29T13:11:22",
+ "vpi_s": 52.82,
+ "test_files": [
+  "apps/server/src/http.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 356,
+   "deleted": 71,
+   "new_file": false
+  }
+ },
+ "added_lines": 356,
+ "tests_added": 18,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the webhook token on HEAD probes without invoking the hook"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs non-signed path /api/assets-other/file without redaction"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs non-signed path /api/attachments/upload-other/token without redaction"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs non-signed path /api/environment without redaction"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs signed asset GET requests with the path token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs signed asset GET with query requests with the path token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs signed asset HEAD requests with the path token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs signed attachment upload POST requests with the path token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs signed attachment upload POST with query requests with the path token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs webhook GET requests with only the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs webhook PATCH requests with only the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs webhook POST requests with only the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs webhook POST with query requests with only the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction traces and logs webhook PUT requests with only the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests omits server spans for OTLP traces proxy path /api/observability/v1/traces"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests omits server spans for OTLP traces proxy path /api/observability/v1/traces?v=1"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests records server spans for non-proxy path /api/environment"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests records server spans for non-proxy path /api/observability/v1/traces/extra"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "Orchestrator",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService",
+   "ServerEnvironment"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 30108.6,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL redaction traces and logs signed asset GET requests with the path token redacted",
+    "signed URL redaction traces and logs signed asset GET with query requests with the path token redacted",
+    "signed URL redaction traces and logs signed asset HEAD requests with the path token redacted",
+    "signed URL redaction traces and logs signed attachment upload POST requests with the path token redacted",
+    "signed URL redaction traces and logs signed attachment upload POST with query requests with the path token redacted"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "signed URL redaction traces and logs signed attachment upload POST requests with the path token redacted",
+    "signed URL redaction traces and logs signed attachment upload POST with query requests with the path token redacted"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction traces and logs webhook POST requests with only the token redacted",
+    "signed URL redaction traces and logs webhook POST with query requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PUT requests with only the token redacted",
+    "signed URL redaction traces and logs webhook PATCH requests with only the token redacted",
+    "signed URL redaction traces and logs webhook GET requests with only the token redacted",
+    "signed URL redaction redacts the webhook token on HEAD probes without invoking the hook"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL redaction traces and logs signed asset GET requests with the path token redacted",
+    "signed URL redaction traces and logs signed asset GET with query requests with the path token redacted",
+    "signed URL redaction traces and logs signed asset HEAD requests with the path token redacted",
+    "signed URL redaction traces and logs signed attachment upload POST requests with the path token redacted",
+    "signed URL redaction traces and logs signed attachment upload POST with query requests with the path token redacted"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests omits server spans for OTLP traces proxy path /api/observability/v1/traces",
+    "untraced requests omits server spans for OTLP traces proxy path /api/observability/v1/traces?v=1"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

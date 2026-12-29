@@ -1,0 +1,78 @@
+{
+ "slot_id": "M55",
+ "candidates": 12,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "description": "receivedProgress ||",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+     "old_str": "                  receivedProgress &&\n",
+     "new_str": "                  receivedProgress ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "description": "receivedProgress = false;",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+     "old_str": "                          receivedProgress = true;\n",
+     "new_str": "                          receivedProgress = false;\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "description": "(selfUpdateMethod === \"boot-service\" && selfUpdateMethod === \"respawn\")",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+     "old_str": "                  (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n",
+     "new_str": "                  (selfUpdateMethod === \"boot-service\" && selfUpdateMethod === \"respawn\")\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "description": "(selfUpdateMethod !== \"boot-service\" || selfUpdateMethod === \"respawn\")",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/state/server.ts",
+     "old_str": "                    (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n",
+     "new_str": "                    (selfUpdateMethod !== \"boot-service\" || selfUpdateMethod === \"respawn\")\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "description": "if (accepted !== undefined || isLegacyUpdateHandoffLoss(streamExit.cause)) {",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/state/server.ts",
+     "old_str": "    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n",
+     "new_str": "    if (accepted !== undefined || isLegacyUpdateHandoffLoss(streamExit.cause)) {\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "description": "receivedProgress ||",
+   "edits": [
+    {
+     "file": "packages/client-runtime/src/state/server.ts",
+     "old_str": "                    receivedProgress &&\n",
+     "new_str": "                    receivedProgress ||\n"
+    }
+   ]
+  }
+ ]
+}

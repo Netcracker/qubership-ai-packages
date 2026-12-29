@@ -1,0 +1,12 @@
+{
+ "run_id": "g51aa85e1",
+ "arm": "G",
+ "model": "opus",
+ "built": true,
+ "leaf_tests": 36,
+ "failed_on_later_fix": [],
+ "failure_output": {},
+ "notes_mention_warning": true,
+ "notes": "tests_written counts test functions: two new (own namespace kept across re-reads; no warning for a file that parses but names no namespace) and two that replace and widen the three old tests of a file without namespaces (own namespace alone; empty Namespace adds none). Also updated: the origin/peer test now expects own to be allowed and uses other as the control; the Admit rows that used own as an outside namespace use other, including the identity-provider row, which would otherwise pass even if the provider were not checked; one new Admit row accepts own. Mutation: 11 mutants on the changed lines, 11 killed. Every changed line is executed; the only uncovered statement in namespaces.go is the default for an empty TopologyFile (line 78), which this change does not touch. No product defect found, no product file modified.",
+ "stderr_tail": ""
+}

@@ -1,0 +1,30 @@
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+index a8ba1fba..9633a9d5 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -142,6 +142,14 @@ only over the surface that suite already covers. Name that surface, or test the
+ written for a change that cannot alter behavior asserts the decision rather than the behavior, which is §5's change
+ detector.
+ 
++**Where the repository defines a retention bar, prove the fix and commit only the tests that clear the bar.** Some
++repositories set a policy in their instructions that separates proving a fix from keeping a permanent test, based on
++the cost of a regression. Under such a policy, still observe the bug red on the base commit and green after the fix
++(§1), commit permanent tests for every case that clears the bar (always keeping high-consequence areas such as
++security, data integrity, persistence, and protocol invariants), and during review recommend dropping an existing test
++that falls below the bar or duplicates another test's fault coverage without adding protection. Without such a policy
++in the repository's instructions, keep every case §4 owes.
++
+ **Otherwise, choose the smallest level at which the changed behavior is observable through the unit's interface.**
+ Levels are defined by what a test may touch, not by how much code it covers: a small test runs in one process with no
+ network, database, file system, sleep, or system property; a medium test may use the local machine; a large test spans
+@@ -685,8 +693,8 @@ conditions and the exceptions, and they decide the answer.
+ 
+ - Which production change would make this test fail, and is it a bug rather than a decision (§1)?
+ - For a regression test: was it seen red on the base commit (§1)?
+-- Does the change owe a test, and is the evidence for a dependency bump, a regeneration, or a build or configuration
+-  change enough (§3)?
++- Does the change owe a permanent test under §3 (including any retention bar the repository defines), and is the
++  evidence for a dependency bump, a regeneration, or a build or configuration change enough (§3)?
+ - Is each result the change has to establish asserted at the smallest level that observes it, and is any larger test
+   owed accounted for (§3)?
+ - Does a small test mock the boundary the change altered (§3)?

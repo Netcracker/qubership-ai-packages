@@ -1,0 +1,203 @@
+{
+ "run_id": "r9930a9f5",
+ "slot": "M44",
+ "pr": 33675,
+ "arm": "C",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r9930a9f5",
+ "created": "2026-12-29T12:06:44",
+ "vpi_s": 3.23,
+ "test_files": [
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts": {
+   "added": 130,
+   "deleted": 1,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts": {
+   "added": 97,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts": {
+   "added": 89,
+   "deleted": 1,
+   "new_file": false
+  }
+ },
+ "added_lines": 316,
+ "tests_added": 16,
+ "added_test_names": [
+  [
+   "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+   "ForgejoSourceControlProvider.listChangeRequests filters deleted-branch pull requests by the requested source owner"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts",
+   "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest AGit flow 1 keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest empty label keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest flow 0 deleted branch uses label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest live branch keeps ref over label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest null head.repo keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest omitted flow deleted branch uses label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequestJson.test.ts",
+   "forgejoChangeRequest omitted label keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest AGit flow 1 keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest empty label keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest flow 0 deleted branch uses label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest live branch keeps ref over label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest null head.repo keeps ref"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest omitted flow deleted branch uses label"
+  ],
+  [
+   "packages/source-control-forgejo/src/server/forgejoPullRequests.test.ts",
+   "toForgejoChangeRequest omitted label keeps ref"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 1,
+  "own_total": 1,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "ForgejoCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 50163.6,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository",
+    "ForgejoSourceControlProvider.listChangeRequests filters deleted-branch pull requests by the requested source owner"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "forgejoChangeRequest omitted flow deleted branch uses label",
+    "forgejoChangeRequest flow 0 deleted branch uses label"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository",
+    "forgejoChangeRequest null head.repo keeps ref",
+    "toForgejoChangeRequest null head.repo keeps ref"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository",
+    "forgejoChangeRequest AGit flow 1 keeps ref",
+    "toForgejoChangeRequest AGit flow 1 keeps ref"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository",
+    "ForgejoSourceControlProvider.listChangeRequests filters deleted-branch pull requests by the requested source owner",
+    "forgejoChangeRequest omitted flow deleted branch uses label",
+    "forgejoChangeRequest flow 0 deleted branch uses label",
+    "forgejoChangeRequest null head.repo keeps ref",
+    "toForgejoChangeRequest omitted flow deleted branch uses label",
+    "toForgejoChangeRequest flow 0 deleted branch uses label",
+    "toForgejoChangeRequest null head.repo keeps ref"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "ForgejoSourceControlProvider.listChangeRequests lists a deleted-branch pull request by head.label only for non-AGit pull requests with a head repository",
+    "ForgejoSourceControlProvider.listChangeRequests filters deleted-branch pull requests by the requested source owner"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 2,
+ "n_seeded": 4,
+ "n_mech": 2
+}

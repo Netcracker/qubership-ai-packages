@@ -1,0 +1,344 @@
+{
+ "run_id": "r1687622e",
+ "slot": "M58",
+ "pr": 37898,
+ "arm": "A",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r1687622e",
+ "created": "2026-12-29T12:05:59",
+ "vpi_s": 5.46,
+ "test_files": [
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts": {
+   "added": 54,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts": {
+   "added": 347,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts": {
+   "added": 36,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts": {
+   "added": 49,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 486,
+ "tests_added": 23,
+ "added_test_names": [
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+   "legacy GitLab diff requests through GitLabCli omits withheldFilesReadable on legacy changes without withheld files"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+   "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files fails a byte-truncated raw_diffs response even when the requested file appears before the cut"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files fails when raw_diffs does not include the requested file"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files ignores cursor when reading a single withheld file"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files marks withheld files readable on page 1 without reading stats when no file is withheld"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files omits omittedFileStats when GraphQL stats match none of the page's withheld files"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliAuthenticationError from the omitted file stats read"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliRateLimitError from the omitted file stats read"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliUnavailableError from the omitted file stats read"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files propagates raw_diffs host failures without falling back"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files reads a single withheld file from raw_diffs with the higher output cap"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files reads omitted file stats on a later page without marking withheldFilesReadable"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files refuses reading a single withheld file for a commit SHA without calling glab"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files rejects a non-SHA commit as GitLabDiffCommitError even when path is provided"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files skips omitted file stats and withheldFilesReadable for a commit diff"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer withheld diff files truncates withheld file hunk lines past 1,000 characters while keeping 1,000-character lines whole"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+   "withheld file diffs advertises withheldFileDiff capability for single-file diff reads"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts",
+   "decodeMergeRequestDiffsJson does not mark a slice truncated or withheld when hunks are present alongside too_large or collapsed"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts",
+   "decodeMergeRequestDiffsJson lists only files whose diff GitLab omitted as too large or collapsed"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 1,
+  "own_total": 1,
+  "boundary_layer": 0,
+  "own_layer_tags": [
+   "GitLabPullRequestCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 14507.2,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files marks withheld files readable on page 1 without reading stats when no file is withheld"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "decodeMergeRequestDiffsJson lists only files whose diff GitLab omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files refuses reading a single withheld file for a commit SHA without calling glab"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli omits withheldFilesReadable on legacy changes without withheld files",
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files marks withheld files readable on page 1 without reading stats when no file is withheld",
+    "GitLabPullRequestCli.layer withheld diff files omits omittedFileStats when GraphQL stats match none of the page's withheld files",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats on a later page without marking withheldFilesReadable",
+    "GitLabPullRequestCli.layer withheld diff files omits omittedFileStats when GraphQL stats match none of the page's withheld files",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files reads a single withheld file from raw_diffs with the higher output cap",
+    "GitLabPullRequestCli.layer withheld diff files ignores cursor when reading a single withheld file",
+    "GitLabPullRequestCli.layer withheld diff files truncates withheld file hunk lines past 1,000 characters while keeping 1,000-character lines whole",
+    "GitLabPullRequestCli.layer withheld diff files fails a byte-truncated raw_diffs response even when the requested file appears before the cut",
+    "GitLabPullRequestCli.layer withheld diff files fails when raw_diffs does not include the requested file"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 11,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats on a later page without marking withheldFilesReadable",
+    "GitLabPullRequestCli.layer withheld diff files skips omitted file stats and withheldFilesReadable for a commit diff",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliUnavailableError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliAuthenticationError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliRateLimitError from the omitted file stats read",
+    "decodeMergeRequestDiffsJson reports truncation for a file GitLab refused to inline",
+    "decodeMergeRequestDiffsJson lists only files whose diff GitLab omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 34,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli rejects a byte-truncated legacy response",
+    "legacy GitLab diff requests through GitLabCli does not fall back for a missing commit or later MR page",
+    "legacy GitLab diff requests through GitLabCli propagates failure of the legacy endpoint",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "legacy GitLab diff requests through GitLabCli omits withheldFilesReadable on legacy changes without withheld files",
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer refuses a cursor it never handed out rather than reading it into a query",
+    "GitLabPullRequestCli.layer reads a named commit from its own diff, and pages inside it",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files marks withheld files readable on page 1 without reading stats when no file is withheld",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats on a later page without marking withheldFilesReadable",
+    "GitLabPullRequestCli.layer withheld diff files omits omittedFileStats when GraphQL stats match none of the page's withheld files",
+    "GitLabPullRequestCli.layer withheld diff files skips omitted file stats and withheldFilesReadable for a commit diff",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliUnavailableError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliAuthenticationError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliRateLimitError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files reads a single withheld file from raw_diffs with the higher output cap",
+    "GitLabPullRequestCli.layer withheld diff files ignores cursor when reading a single withheld file",
+    "GitLabPullRequestCli.layer withheld diff files truncates withheld file hunk lines past 1,000 characters while keeping 1,000-character lines whole",
+    "GitLabPullRequestCli.layer withheld diff files fails a byte-truncated raw_diffs response even when the requested file appears before the cut",
+    "GitLabPullRequestCli.layer withheld diff files fails when raw_diffs does not include the requested file",
+    "GitLabPullRequestCli.layer withheld diff files refuses reading a single withheld file for a commit SHA without calling glab",
+    "GitLabPullRequestCli.layer withheld diff files propagates raw_diffs host failures without falling back"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 18,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "legacy GitLab diff requests through GitLabCli omits withheldFilesReadable on legacy changes without withheld files",
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files marks withheld files readable on page 1 without reading stats when no file is withheld",
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats on a later page without marking withheldFilesReadable",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliUnavailableError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliAuthenticationError from the omitted file stats read",
+    "GitLabPullRequestCli.layer withheld diff files propagates GitLabCliRateLimitError from the omitted file stats read"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

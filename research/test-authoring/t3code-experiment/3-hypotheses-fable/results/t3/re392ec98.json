@@ -1,0 +1,160 @@
+{
+ "run_id": "re392ec98",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "N",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/re392ec98",
+ "created": "2026-12-29T12:04:48",
+ "vpi_s": 7.55,
+ "test_files": [
+  "apps/server/src/http.test.ts",
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 145,
+   "deleted": 59,
+   "new_file": false
+  },
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts": {
+   "added": 95,
+   "deleted": 28,
+   "new_file": false
+  }
+ },
+ "added_lines": 240,
+ "tests_added": 8,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "request spans starts a separate trace for each request, not the server's lifetime trace"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans traces every request except those to the OTLP traces proxy"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records the token of a GET delivery as REDACTED in the request span and log"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records the token of a HEAD delivery as REDACTED in the request span and log"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records the token of a PATCH delivery as REDACTED in the request span and log"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records the token of a POST delivery as REDACTED in the request span and log"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records the token of a PUT delivery as REDACTED in the request span and log"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests starts a separate trace for each request, not the server's lifetime trace"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 8,
+  "own_total": 8,
+  "boundary_layer": 2,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "NativeAppIconResolver",
+   "Orchestrator",
+   "ProjectFaviconResolver",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService",
+   "ServerEnvironment",
+   "ServerSecretStore"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 18462.3,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "webhook route records the token of a POST delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PUT delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PATCH delivery as REDACTED in the request span and log",
+    "webhook route records the token of a GET delivery as REDACTED in the request span and log",
+    "webhook route records the token of a HEAD delivery as REDACTED in the request span and log"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "request spans traces every request except those to the OTLP traces proxy"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

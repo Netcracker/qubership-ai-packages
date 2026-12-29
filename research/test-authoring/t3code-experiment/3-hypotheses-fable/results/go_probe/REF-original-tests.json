@@ -1,0 +1,4 @@
+{"run_id": "REF-original-tests", "arm": "REF-original-tests", "model": "reference", "built": true,
+ "failed_on_later_fix": ["TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_that_names_no_namespace"],
+ "failure_output": {"TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_that_names_no_namespace": "namespaces_test.go:236: warnings = 1, want 0"},
+ "notes": "The test file of commit 5b3bdf93 itself, run by hand against namespaces.go of 73736c85."}

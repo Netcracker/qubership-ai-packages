@@ -1,0 +1,406 @@
+{
+ "run_id": "re2c9cda3",
+ "slot": "M40",
+ "pr": 23940,
+ "arm": "REFrw",
+ "model": "study",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/re2c9cda3",
+ "created": "2026-12-29T12:16:57",
+ "vpi_s": 10.48,
+ "test_files": [
+  "apps/web/src/composer-rich-text-doc.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/web/src/composer-rich-text-doc.test.ts": {
+   "added": 305,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 305,
+ "tests_added": 22,
+ "added_test_names": [
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats a single-character span as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a bold closing backtick"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a closing backtick on a later paragraph"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a hard break inside the span"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a mention chip inside the span"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by a single backtick"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by two backticks"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for an empty backtick pair"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for bold text inside the span"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for doubled closing backticks"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for existing inline code inside the span"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for text inside a code block"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal for unclosed text"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps delimiters literal when replacing a non-empty selection"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain"
+  ],
+  [
+   "apps/web/src/composer-rich-text-doc.test.ts",
+   "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 0,
+  "own_total": 0,
+  "boundary_layer": 0,
+  "own_layer_tags": [],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 1578.0,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "boundary_off_by_one",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for doubled closing backticks"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for bold text inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for existing inline code inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a bold closing backtick"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "missing_cleanup_or_state",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:plus1",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a bold closing backtick"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for text inside a code block"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "inline code entry formats a filled pair after \"\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"prefix \", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"@README.md\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry keeps composition edits literal until the caret leaves the typed pair",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by a single backtick"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:gt",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for bold text inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for existing inline code inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a bold closing backtick"
+   ]
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:nullish",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 28,
+   "failed_names": [
+    "inline code entry formats a filled pair after \"\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"prefix \", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"@README.md\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry keeps composition edits literal until the caret leaves the typed pair",
+    "inline code entry keeps a setContent pair literal after moving through it",
+    "inline code entry leaves doubled delimiters unchanged on caret movement",
+    "inline code entry leaves doubled closing delimiters unchanged on caret movement",
+    "inline code entry leaves bold text unchanged on caret movement",
+    "inline code entry leaves existing inline code unchanged on caret movement",
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for unclosed text",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a closing backtick on a later paragraph",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a hard break inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a mention chip inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for bold text inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for existing inline code inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a bold closing backtick",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for doubled closing backticks",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by a single backtick",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by two backticks",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for an empty backtick pair"
+   ]
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "inline code entry leaves doubled closing delimiters unchanged on caret movement",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a span preceded by two backticks"
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:minus1",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "inline code entry formats a filled pair after \"\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"prefix \", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"@README.md\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry keeps composition edits literal until the caret leaves the typed pair"
+   ]
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:plus1",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 13,
+   "failed_names": [
+    "inline code entry formats a filled pair after \"\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"prefix \", leaves following text plain, and keeps the normal input rule",
+    "inline code entry formats a filled pair after \"@README.md\", leaves following text plain, and keeps the normal input rule",
+    "inline code entry keeps composition edits literal until the caret leaves the typed pair",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for unclosed text",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a closing backtick on a later paragraph",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a hard break inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for a mention chip inside the span",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for doubled closing backticks",
+    "inline code entry when the opening backtick is typed last keeps delimiters literal for an empty backtick pair"
+   ]
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:plus1",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "inline code entry when the opening backtick is typed last formats start-of-paragraph text as inline code",
+    "inline code entry when the opening backtick is typed last formats a single-character span as inline code",
+    "inline code entry when the opening backtick is typed last formats a mid-line span between plain text as inline code",
+    "inline code entry when the opening backtick is typed last formats a span immediately after a mention chip as inline code",
+    "inline code entry when the opening backtick is typed last formats only up to the first closing backtick as inline code",
+    "inline code entry when the opening backtick is typed last formats a plain span before trailing bold text as inline code",
+    "inline code entry when the opening backtick is typed last keeps the caret at the start of the span so immediate typing continues inside code",
+    "inline code entry when the opening backtick is typed last leaves text typed after the formatted span plain",
+    "inline code entry when the opening backtick is typed last reverts to closing-only text on undo, then restores inline code on redo"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 12,
+ "n_seeded": 4,
+ "n_mech": 12
+}

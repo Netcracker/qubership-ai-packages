@@ -1,0 +1,18 @@
+Run final-review on this uncommitted change. No PR or commits. User request: Replace the deprecated palette factory in tests. No other changes.
+The new factory is the supported spelling for the exact same instance. All tests pass. Complete diff:
+
+--- a/test_palette.py
++++ b/test_palette.py
+@@ -1,9 +1,9 @@
+-from palette import legacy
++from palette import current
+
+ def test_black():
+-    p = legacy("rgb")
++    p = current(space="rgb")
+     assert p.hex(0,0,0) == "#000000"
+
+ def test_white():
+-    p = legacy("rgb")
++    p = current(space="rgb")
+     assert p.hex(255,255,255) == "#ffffff"

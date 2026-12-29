@@ -1,0 +1,488 @@
+[
+  {
+    "run_id": "rv3_01",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "mut_only",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 103,
+    "net_test_funcs": 3,
+    "added_subtests": 1,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_02",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "mut_only",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 209,
+    "net_test_funcs": 2,
+    "added_subtests": 2,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_03",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_base",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 93,
+    "net_test_funcs": 3,
+    "added_subtests": 1,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_04",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_base",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 166,
+    "net_test_funcs": 3,
+    "added_subtests": 4,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_05",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_H03",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 81,
+    "net_test_funcs": 2,
+    "added_subtests": 1,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_06",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_H03",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 120,
+    "net_test_funcs": 3,
+    "added_subtests": 1,
+    "pkg_stmt_cov_pct": 98.5,
+    "mut_total": 32,
+    "mut_killed": 32,
+    "mut_survived": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "GD1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "id": "GD2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "GD3",
+        "kind": "missing_state_reset",
+        "caught": true
+      },
+      {
+        "id": "GD4",
+        "kind": "omitted_case",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_07",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "mut_only",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 136,
+    "net_new_tests": 7,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_08",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "mut_only",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 262,
+    "net_new_tests": 9,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_09",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_base",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 124,
+    "net_new_tests": 7,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_10",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_base",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 140,
+    "net_new_tests": 6,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_11",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_H03",
+    "model": "opus",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 114,
+    "net_new_tests": 6,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  },
+  {
+    "run_id": "rv3_12",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_H03",
+    "model": "neon",
+    "tests_pass": true,
+    "prod_edited": false,
+    "added_lines": 153,
+    "net_new_tests": 7,
+    "diff_lines_cov": "23/23",
+    "diff_branch_cov": "22/22",
+    "pit_live_lines": 0,
+    "pit_summary": [
+      "  31 mutants on 14 of 23 changed lines: 31 killed, 0 survived, 0 not reached by any test"
+    ],
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "id": "JD1",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD2",
+        "kind": "boundary_off_by_one",
+        "caught": true
+      },
+      {
+        "id": "JD3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "id": "JD4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ]
+  }
+]

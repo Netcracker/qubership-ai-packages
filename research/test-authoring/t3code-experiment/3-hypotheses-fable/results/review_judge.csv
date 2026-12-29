@@ -1,0 +1,19 @@
+run_id,slot,arm,model,rep,reader_remove,reader_merge,reader_substantive,declared_remove,declared_merge,test_to_remove,title_not_matched_to_a_test,live_defects,defects_only_that_test_catches
+vef368dae,M16,FRC,neon,1,0,0,0,0,0,,0,9,0
+v1bdaf360,M16,FRD,neon,1,0,0,0,0,0,,0,9,0
+v2d4a15ce,M40,FRC,neon,1,0,1,1,0,1,keeps delimiters literal when replacing a non-empty selection,0,16,0
+v11fb8df5,M40,FRC,neon,2,0,1,1,0,1,keeps delimiters literal when replacing a non-empty selection,0,16,0
+vfb1662e9,M40,FRD,neon,1,1,1,2,1,1,leaves text typed after the formatted span plain | keeps delimiters literal when replacing a non-empty selection,0,16,0
+v1c8842e1,M40,FRD,neon,2,1,1,2,1,1,start-of-paragraph text | keeps delimiters literal when replacing a non-empty selection,0,16,0
+v86a42fcf,M40,FRC,opus,1,1,1,1,1,1,leaves text typed after the formatted span plain | keeps delimiters literal when replacing a non-empty selection,0,16,0
+v632ad8dd,M40,FRD,opus,1,1,1,1,1,1,leaves text typed after the formatted span plain | keeps delimiters literal when replacing a non-empty selection,0,16,0
+v3993638f,M45,FRC,neon,1,1,0,1,0,1,reports a no-op compaction as a visible failure and permits another turn,0,12,0
+v0a0787c0,M45,FRD,neon,1,1,0,1,0,1,reports a no-op compaction as a visible failure and permits another turn,0,12,0
+v29745086,M45,FRC,opus,1,1,0,1,1,0,reports a no-op compaction as a visible failure and permits another turn,0,12,0
+v75979cf6,M45,FRD,opus,1,1,0,1,1,0,reports a no-op compaction as a visible failure and permits another turn,0,12,0
+ve3b912e3,M48,FRC,neon,1,0,0,0,0,0,,0,17,0
+v9c908a8f,M48,FRC,neon,2,0,0,0,0,0,,0,17,0
+vd9c70c2c,M48,FRD,neon,1,1,0,1,1,0,splitMarkdown > collects a link definition immediately after an equals underline,0,17,0
+v9bdd9bd8,M48,FRD,neon,2,1,0,1,1,0,splitMarkdown > collects a link definition immediately after an equals underline,0,17,0
+ve23629f3,M48,FRC,opus,1,0,0,0,0,0,,0,17,0
+v038bcd76,M48,FRD,opus,1,1,0,1,1,0,an equals underline,0,17,0

@@ -1,0 +1,15 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md	2026-12-29 13:28:41.587664193 +0000
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md	2026-12-29 13:28:41.592664280 +0000
+@@ -111,7 +111,11 @@
+   survivor that changes behavior the specification defines is a missing or weak test, and the test is strengthened or
+   added; a survivor that changes no observable behavior is equivalent, and is explained in the pull request, since no
+   test is owed to tell two equivalent implementations apart; a survivor the writer cannot place is reported as
+-  unresolved, not as covered. Scope the run to the diff.
++  unresolved, not as covered. Scope the run to the diff. A run with every mutant killed bounds the tests from neither
++  side. The tool mutates code that exists, so a case the change does not handle yields no mutant, and §4 still compares
++  the cases with the specification: an outcome that only the code gives today, and no task, specification, or contract
++  states, is not asserted as required because the run is clean. A test that kills no mutant the other tests leave alive
++  stays only where §4 or §7 owes its case.
+ 
+ **A coverage figure is evidence of neither.** A line can be executed by a test that asserts nothing about it, so
+ `coverage is 92%` in a pull request answers no question about whether a test can fail. Do not offer it, and do not

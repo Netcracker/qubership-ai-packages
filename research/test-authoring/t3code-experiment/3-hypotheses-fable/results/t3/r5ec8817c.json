@@ -1,0 +1,202 @@
+{
+ "run_id": "r5ec8817c",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "C",
+ "model": "opus",
+ "rep": "2",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r5ec8817c",
+ "created": "2026-12-29T13:08:34",
+ "vpi_s": 74.78,
+ "test_files": [
+  "apps/server/src/http.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 256,
+   "deleted": 75,
+   "new_file": false
+  }
+ },
+ "added_lines": 256,
+ "tests_added": 17,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record GET /api/assets/pay.sig/image.png with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record GET /api/assets/pay.sig/image.png?v=1 with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record GET /api/hooks/task-1/webhook-token with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record HEAD /api/assets/pay.sig/image.png with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record HEAD /api/hooks/task-1/webhook-token with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record PATCH /api/hooks/task-1/webhook-token with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record POST /api/attachments/upload/pay.sig with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record POST /api/attachments/upload/pay.sig?v=1 with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record POST /api/hooks/task-1/webhook-token with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record PUT /api/hooks/task-1/webhook-token with the token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/assets-other/file in full"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/attachments/upload-other/token in full"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/environment in full"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs redact the tokens of signed URLs that upload and download an attachment"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs starts a separate trace for each request, not the server's lifetime trace"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs trace a request to /api/environment but not a trace export to /api/observability/v1/traces"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs trace a request to /api/environment but not a trace export to /api/observability/v1/traces?v=1"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests starts a separate trace for each request, not the server's lifetime trace"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 7,
+  "own_total": 7,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "NativeAppIconResolver",
+   "Orchestrator",
+   "ProjectFaviconResolver",
+   "RelayDeliveryProof",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 145038.7,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "request spans and logs record GET /api/assets/pay.sig/image.png with the token redacted",
+    "request spans and logs record GET /api/assets/pay.sig/image.png?v=1 with the token redacted",
+    "request spans and logs record HEAD /api/assets/pay.sig/image.png with the token redacted",
+    "request spans and logs record POST /api/attachments/upload/pay.sig with the token redacted",
+    "request spans and logs record POST /api/attachments/upload/pay.sig?v=1 with the token redacted",
+    "request spans and logs redact the tokens of signed URLs that upload and download an attachment"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "request spans and logs record POST /api/attachments/upload/pay.sig with the token redacted",
+    "request spans and logs record POST /api/attachments/upload/pay.sig?v=1 with the token redacted",
+    "request spans and logs redact the tokens of signed URLs that upload and download an attachment"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "request spans and logs record POST /api/hooks/task-1/webhook-token with the token redacted",
+    "request spans and logs record PUT /api/hooks/task-1/webhook-token with the token redacted",
+    "request spans and logs record PATCH /api/hooks/task-1/webhook-token with the token redacted",
+    "request spans and logs record GET /api/hooks/task-1/webhook-token with the token redacted",
+    "request spans and logs record HEAD /api/hooks/task-1/webhook-token with the token redacted"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "request spans and logs record GET /api/assets/pay.sig/image.png with the token redacted",
+    "request spans and logs record GET /api/assets/pay.sig/image.png?v=1 with the token redacted",
+    "request spans and logs record HEAD /api/assets/pay.sig/image.png with the token redacted",
+    "request spans and logs record POST /api/attachments/upload/pay.sig with the token redacted",
+    "request spans and logs record POST /api/attachments/upload/pay.sig?v=1 with the token redacted",
+    "request spans and logs redact the tokens of signed URLs that upload and download an attachment"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request spans and logs trace a request to /api/environment but not a trace export to /api/observability/v1/traces",
+    "request spans and logs trace a request to /api/environment but not a trace export to /api/observability/v1/traces?v=1"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

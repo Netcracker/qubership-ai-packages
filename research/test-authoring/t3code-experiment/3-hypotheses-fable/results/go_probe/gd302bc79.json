@@ -1,0 +1,12 @@
+{
+ "run_id": "gd302bc79",
+ "arm": "SG",
+ "model": "opus",
+ "built": true,
+ "leaf_tests": 31,
+ "failed_on_later_fix": [],
+ "failure_output": {},
+ "notes_mention_warning": true,
+ "notes": "tests_written counts new test functions (own namespace stays allowed after it leaves the topology; no warning for a parsed file without a composite). In addition, existing tables gained 7 cases: 'other' refused by Allows; a file without a composite, a composite without domains, and domains that name no origin or peer allow the own namespace alone; with an empty Options.Namespace, a file without a composite and a composite with a peerless satellite do not allow the empty namespace; and Admit accepts a Kubernetes token from the own namespace. TestAllowlist_AllowsNoneForATopologyWithoutAComposite encoded the old behavior; its input is now a row of the own-namespace-alone table. The Admit rows that used 'own' as a namespace outside the topology now use 'other'. That includes the identity-provider row, which the commit message does not count: with 'own' now allowed, it would pass even if Admit checked identity-provider tokens. With the product code of base, the cases for the fixed behavior fail with the reported symptom; the no-warning test and the empty-namespace cases pass there, as they pin behavior the change keeps. mutation-diff: 11 mutants, 11 killed, 0 survived. Every changed statement is covered; the only uncovered block in namespaces.go is the unchanged DefaultTopologyFile default in New. No product file is modified.",
+ "stderr_tail": ""
+}

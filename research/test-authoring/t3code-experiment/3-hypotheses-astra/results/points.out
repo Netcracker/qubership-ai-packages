@@ -1,0 +1,16 @@
+machine-run: running astra-points (pid 2405820)
+2746 22 22
+2213 11 11
+1728 13 13
+4585 28 28
+2180 20 20
+1323 412 408
+5440 28 28
+9588 11 11
+5334 30 30
+9234 13 13
+2746 2213 A only 12 B only 1 both 10
+4585 2180 A only 13 B only 5 both 15
+5440 9588 A only 18 B only 1 both 10
+5334 9234 A only 18 B only 1 both 12
+machine-run: finished astra-points (exit 0)

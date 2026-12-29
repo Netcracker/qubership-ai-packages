@@ -1,0 +1,15 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -379,9 +379,9 @@
+ - **Do not mock types you do not own.** A mock of a library class encodes today's assumption about the library, and
+   the test keeps passing after the library changes its answer. Wrap the type and fake the wrapper, or use the real
+   implementation.
+-- **Assert the fields the behavior defines.** Compare a whole value only where the whole value is the behavior, such as
+-  a pure function's result, and keep at most one whole-equality test per common case. Whole-object equality on an
+-  entity fails the day an unrelated field is added.
++- **Assert the fields the behavior defines.** Apply this rule inside collections too. Check order and counts where promised, and
++  compare each element on the fields the contract fixes. Use whole equality only for a complete specified value,
++  at most once per common case.
+ - **No logic on the path to an assertion that a reviewer cannot check against the specification.** No condition decides
+   whether an assertion runs, and no loop or concatenation computes the expected value: a test with such logic can be
+   wrong in the same way as the code, as an expected URL built by concatenation hides the double slash the literal would

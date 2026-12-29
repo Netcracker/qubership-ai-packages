@@ -1,0 +1,98 @@
+{
+ "run_id": "r163d70ff",
+ "slot": "M58",
+ "arm": "C",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "declares that it can read one withheld file, and reads it"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "decodeMergeRequestDiffsJson lists a file as withheld only when GitLab left its diff out as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson lists a file as withheld only when GitLab left its diff out as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer fails to load a withheld file when the raw diff was cut off by the output limit"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer cuts a withheld file's lines only past 1,000 characters"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer neither counts nor offers to load a file withheld from a commit's diff"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it",
+    "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read"
+   ]
+  }
+ ]
+}
