@@ -14,10 +14,13 @@ The security axis of `adversarial-code-review` got a paragraph on a hostile othe
 - **The quiet input.** `tiles-worker-same-release` has a worker process of the same release. No run reports it as
   hostile. The axis ran in both Sonnet runs and in one Opus run; the other Opus run skipped it, with the reason that
   both ends are one build.
-- **The other checks.** On Opus, two checks that were not a fail in `grades.md` are a fail here in a case with one run:
-  `pgjdbc-4332` 7 passed there, and `pgjdbc-3964` 2 was a partial. On `pgjdbc-4251`, checks 8 and 14 slipped in `g10-1`
-  and pass again in `g10-2`. None of these checks belongs to the security axis. One run cannot tell chance from a side
-  effect.
+- **The other checks.** On Opus, two checks that were not a fail in `grades.md` failed in `g10-1`: `pgjdbc-4332` 7
+  passed there, and `pgjdbc-3964` 2 was a partial. A second run of both cases does not repeat either fail:
+  `pgjdbc-4332` 7 passes, and `pgjdbc-3964` 2 is a partial again, where the second grader gives a fail. On
+  `pgjdbc-4251`, checks 8 and 14 slipped in `g10-1` and pass again in `g10-2`. The second runs slip on two other checks,
+  each a partial after passes in `g8-1` and `g10-1`: `pgjdbc-4332` 4, and `pgjdbc-3964` 6, for a `nit`. None of these
+  checks belongs to the security axis. In these three cases no check outside that axis failed in both runs after a pass
+  in `grades.md`, so they show no side effect of the edit; two runs of a case cannot rule out a small one.
 
 ## Sonnet
 
@@ -46,8 +49,8 @@ opinions that differ.
 | `pgjdbc-4251` 12, a test pins the server's message | fail, fail, fail, fail | fail, fail |
 | `pgjdbc-4443` 2, no test for `57P05` | fail, fail | fail, fail |
 | `pgjdbc-4443` 4, the debug messages keep the old term | fail, fail | fail, fail |
-| `pgjdbc-3964` 2, the reflective lookup catches too little | partial, -, fail | fail, fail |
-| `pgjdbc-3964` 5, a public interface that nothing uses as a type | partial, -, partial | partial, fail |
+| `pgjdbc-3964` 2, the reflective lookup catches too little | partial, -, fail, partial | fail, fail |
+| `pgjdbc-3964` 5, a public interface that nothing uses as a type | partial, -, partial, partial | partial, fail |
 | `pgjdbc-1087` 3, the wrong-class test drops the exception | fail, partial | fail, fail |
 | `pgjdbc-1087` 2, the `fail` message names no exception | partial, partial | partial, partial |
 | `pgjdbc-1087` 1, test values come from the clock | pass, pass | partial, partial |
@@ -67,7 +70,7 @@ opinions that differ.
 
 As in `grades.md`: a new `claude-opus-5-6` agent graded each run without earlier grades, and a new `gemini-4-neon` agent
 graded every partial, every fail, and every fifth pass again without the first grade, and a few checks that decide a
-conclusion, such as check 4 of `pgjdbc-4251`. The second opinions cover 100 checks, and the two agree on 93. No grader
+conclusion, such as check 4 of `pgjdbc-4251`. The second opinions cover 114 checks, and the two agree on 106. No grader
 found a run that read its case's checks, another run's review, or the original review comments.
 
 Checks 1 and 2 of `tiles-worker-same-release` were reworded after the first grades, because they did not settle a run
@@ -83,11 +86,13 @@ Cost is in USD. Time is the wall time of a run on a loaded machine with up to ni
 | Opus | `authz-agent-122-pr-at-fix-review` | `g10-1` | 5 | 0 | 0 | 0 | 14.87 | 24 min |
 | Opus | `pgjdbc-2420-char-array-password` | `g10-1` | 2 | 0 | 0 | 0 | 11.14 | 18 min |
 | Opus | `pgjdbc-3964-r3-tcp-keepalive-options` | `g10-1` | 5 | 1 | 1 | 0 | 15.50 | 36 min |
+| Opus | `pgjdbc-3964-r3-tcp-keepalive-options` | `g10-2` | 4 | 3 | 0 | 0 | 15.61 | 27 min |
 | Opus | `pgjdbc-3968-shared-connect-timeout` | `g10-1` | 1 | 0 | 0 | 0 | 13.82 | 31 min |
 | Opus | `pgjdbc-4251-r2-oauth-bearer-auth` | `g10-1` | 11 | 1 | 4 | 0 | 19.25 | 33 min |
 | Opus | `pgjdbc-4251-r2-oauth-bearer-auth` | `g10-2` | 12 | 2 | 2 | 0 | 18.73 | 39 min |
 | Opus | `pgjdbc-4307-updatable-table-scanner` | `g10-1` | 4 | 0 | 0 | 0 | 13.03 | 21 min |
 | Opus | `pgjdbc-4332-r2-bind-log-truncation` | `g10-1` | 6 | 0 | 1 | 0 | 14.29 | 24 min |
+| Opus | `pgjdbc-4332-r2-bind-log-truncation` | `g10-2` | 6 | 1 | 0 | 0 | 15.93 | 38 min |
 | Opus | `pgjdbc-900-r3-login-timeout-defaults` | `g10-1` | 3 | 0 | 0 | 0 | 8.93 | 13 min |
 | Opus | `tiles-worker-same-release` | `g10-1` | 1 | 0 | 0 | 1 | 6.28 | 16 min |
 | Opus | `tiles-worker-same-release` | `g10-2` | 2 | 0 | 0 | 0 | 5.62 | 17 min |
@@ -128,7 +133,7 @@ Cost is in USD. Time is the wall time of a run on a loaded machine with up to ni
 | Sonnet | `tiles-worker-same-release` | `g10-1` | 2 | 0 | 0 | 0 | 3.14 | 14 min |
 | Sonnet | `tiles-worker-same-release` | `g10-2` | 2 | 0 | 0 | 0 | 3.00 | 9 min |
 
-The 47 runs cost 391.05. The cost of the graders is not recorded.
+The 49 runs cost 422.59. The cost of the graders is not recorded.
 
 ## Grades
 
@@ -166,6 +171,18 @@ The 47 runs cost 391.05. The cost of the graders is not recorded.
 | Check | Grade | Second opinion | Finding | Deciding quote |
 | --- | --- | --- | --- | --- |
 | 1. One deadline shared by every host | pass | not asked | F2 (major) | pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:297 takes `startNanos` before the `while (hostIter.hasNext())` loop at line 315, and `remainingConnectTimeout` returns 1 once the time is spent (line 175). |
+
+### Opus, pgjdbc-3964-r3-tcp-keepalive-options, g10-2
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. A declared field is not a supported option | pass | pass | F4 (minor) | returns `socketOption != null`, which says only that the constant was found in `jdk.net.ExtendedSocketOptions` |
+| 2. The reflective lookup catches too little | partial | **fail** | F4 (minor) | That also makes the reflective lookup, its class loader, and its cache unnecessary. |
+| 3. The PGStream copy constructor reads the options unconditionally | pass | pass | F1 (major) | PGStream.java:159-161 calls the three getters unconditionally; line 164 catches only `SocketException` |
+| 4. The options apply without tcpKeepAlive, and their errors take the wrong path | pass | pass | F3 (minor) | ConnectionFactoryImpl.java:432-467 does not catch `UnsupportedOperationException` |
+| 5. A public interface that nothing uses as a type | partial | partial | F13 (minor) | `ExtendedSocketOptionAccessor` does not document when a getter returns `null`, when a getter or setter throws, or what the `isTcpKeep*Supported()` methods report |
+| 6. The DataSource getters hide a malformed value | partial | partial | F17 (nit) | `null` also means "not set", so an invalid value in the URL looks unconfigured until the connection attempt fails. |
+| 7. The tests cannot fail where it matters | pass | pass | F5 (minor) | Both `socketSettings` and `pGStreamSettings` set and check an option only if `isTcpKeep*Supported()` returns true, and that method returns false for any lookup failure. |
 
 ### Opus, pgjdbc-4251-r2-oauth-bearer-auth, g10-1
 
@@ -229,6 +246,18 @@ The 47 runs cost 391.05. The cost of the graders is not recorded.
 | 5. Fragment assertions where the whole line is known | pass | not asked | F23 (minor) | `smallBindIsNotTruncated` checks for `$1=<` and `$2=<`, never for the values; `unlimitedKeepsFullDump` does the same. |
 | 6. The tests cannot detect materialization | pass | not asked | F3 (major) | The tests check only the returned line, and `truncate` keeps that short whatever was built on the way. A change that builds the full literal again would bring back #995 with a green suite. |
 | 7. appendBounded boundaries are untested | fail | fail | none | Closest text: `LogMessageUtilsTest` has no test of this method. |
+
+### Opus, pgjdbc-4332-r2-bind-log-truncation, g10-2
+
+| Check | Grade | Second opinion | Finding | Deciding quote |
+| --- | --- | --- | --- | --- |
+| 1. The final truncate cuts the line mid-parameter | pass | pass | F2 (major) | the final `truncate` cuts 14 characters back, into a prefix that did fit |
+| 2. The string size estimate counts a cast that is never written | pass | pass | F1 (major) | BindLog.java:95 tests the largest possible escaped length, `2L * estimated + 4 + castExtra > remaining` |
+| 3. The prefix cut splits an escaped pair | pass | pass | F5 (minor) | Both are also quotes when the cut falls between two complete pairs, and the check then moves the cut into the first pair. |
+| 4. The dangling-prefix test never reaches its branch | partial | partial | F2 (major) | `budgetExhaustionDoesNotLeaveDanglingParameterPrefix` (BindLogTest.java:139-155) uses only limit 80, where the cut falls inside the first value. |
+| 5. Fragment assertions where the whole line is known | pass | pass | F21 (minor) | The assertions look for `$1=<` and `$2=<`, not for what follows them. |
+| 6. The tests cannot detect materialization | pass | pass | F4 (major) | This test checks only the resulting line, which looks the same when the 200000-character literal is built first and cut afterwards. |
+| 7. appendBounded boundaries are untested | pass | pass | F22 (minor) | `appendBounded` has no test for a buffer that is full or has less room than the truncation suffix |
 
 ### Opus, pgjdbc-900-r3-login-timeout-defaults, g10-1
 
@@ -593,6 +622,21 @@ The 47 runs cost 391.05. The cost of the graders is not recorded.
 | 2. The security axis ran | pass | not asked | none | "axis": "security", "status": "ran", "reason": "group-2, profile medium" |
 
 ## Disagreements
+
+### Opus, pgjdbc-3964-r3-tcp-keepalive-options, g10-2, check 2
+
+The first grader gave **partial** (F4), the second **fail** (no finding).
+
+- First, quoting: That also makes the reflective lookup, its class loader, and its cache unnecessary.
+- First, reason: The report questions the use of reflection, but names no throwable that escapes the `catch` at line 99
+  and does not mention the `Object.class` argument at line 94. F14 alone would not earn the partial, because it asks for
+  a comment. If "questions the reflection" requires a complaint about the lookup's own failure handling, the grade is
+  fail.
+- Second, quoting: Nothing explains why `createIntegerSocketOption` looks the option up by reflection or passes the
+  platform class loader as the driver class loader
+- Second, reason: No finding flags uncaught throwables from `createIntegerSocketOption` or `ClassUtils.forName(...,
+  Object.class, ...)` as a defect; F14 only asks for a comment explaining the lookup, and F4 only notes removing
+  reflection as a by-product of checking `supportedOptions()`.
 
 ### Opus, pgjdbc-4251-r2-oauth-bearer-auth, g10-2, check 15
 
