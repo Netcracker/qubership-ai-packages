@@ -45,6 +45,8 @@ Record from the request:
   still rechecked;
 - the **profile**, `high`, `medium`, or `low`, where the user named one ("a cheap review" is `low`). With none, the
   profile is `medium`;
+- whether the request's code, meaning its build, its tests, and its scripts, **may run**. It may, unless the user said
+  otherwise. Record the answer in `input.md`, with any limit in the user's words ("only an offline build");
 - the **delivery** asked for (a draft, a publication, a ledger, an email). With none, the result is the chat report and
   the ledger;
 - the language of the request, for the chat report.
@@ -67,22 +69,6 @@ Identify the hosting platform before collecting data or creating a workspace. Fo
 The review's directory is `${XDG_CACHE_HOME:-$HOME/.cache}/adversarial-code-review/<platform>-<owner>-<repo>-<number>/`.
 Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highest existing one; the briefs below call it
 `<work>`. Write what you collect to `<work>/input.md`. Where an earlier round exists, its `review.json` is `<previous>`.
-
-Where the request comes from a fork that another account owns and its changed paths include a file that is not
-documentation, ask the user, before any of the request's code runs, whether the review may run it: its build, its tests,
-and its scripts run on this machine with the user's credentials. A fork is a head repository other than the base
-repository (`headRepository` and `headRepositoryOwner` of `gh pr view --json`, `source_project_id` on GitLab); it is the
-user's own where its owner is the account `gh api user` or `glab api --hostname <host> user` returns, and then the
-review does not ask. Where it cannot be read whether the head is a fork or who owns it, as for a request that `gh` or
-`glab` cannot reach, ask. The question is already answered where the user's request says whether to run the code, or
-permits a build tool or an interpreter in the checkout, for what it names, or where the user answered it for this
-request in an earlier round and the head repository is the same. A review of a local range or branch, with no request on
-a platform, is not asked about. Where every changed path is documentation, do not ask, and do not run the request's
-code. Where nobody can answer, as in a run with no user to ask, do not ask, and do not run the request's code. Record in
-`input.md` the head repository, whether the code may run, and why: the request comes from no fork, the fork is the
-user's own, the change touches only documentation, the user said so (in the request or in an answer), or nobody could
-answer. Where the user permitted only some commands, or set a condition on them, such as an offline build, record that
-limit in the user's words.
 
 1. The repository and request identity, title, description, linked work, and stated intent.
 2. The platform-authoritative revision: GitHub base and head SHAs; GitLab base, start, and head SHAs as its reference
