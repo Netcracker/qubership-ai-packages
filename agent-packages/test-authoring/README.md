@@ -34,7 +34,8 @@ rule can be satisfied by a test worth nothing.
   weakened until it passes, a snapshot accepted unread, a regression test never seen red, a check over a set selected by
   a pattern, which also passes when the selection misses a member.
 - The two oracles a reviewer may ask for, red on the base commit and a mutation verdict read as the tool defines it,
-  and why a coverage figure is neither.
+  why a coverage figure is neither, when a surviving mutant asks for simpler code rather than for a test, and what a run
+  with no survivors leaves open.
 - Keeping a test green across a refactoring: the unit's interface, state over interactions, real before fake before
   stub, no mock of a type the repository does not own, the fields the behavior defines, no logic in the test that a
   reviewer cannot check against the specification.
