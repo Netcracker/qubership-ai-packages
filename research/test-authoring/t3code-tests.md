@@ -2,20 +2,20 @@
 
 Run on 2026-12-28 and 2026-12-29 on [pingdotgg/t3code](https://github.com/pingdotgg/t3code), a TypeScript repository
 where agents write most of the changes. On 2026-12-05 its pull request
-[#49319](https://github.com/pingdotgg/t3code/pull/49319) removed 20851 of 38817 tests. Five studies ask what those
+[#49319](https://github.com/pingdotgg/t3code/pull/49319) removed 20851 of 38817 tests. Six studies ask what those
 tests were worth, whether test-authoring 1.7.1 (`86ee2b90`) would have asked for them, and which edits would improve
 it, `final-review`, and `adversarial-code-review`.
 
 **No study shows that the skill makes tests catch more, and none shows that a limit on the number of cases helps.**
-The strong models here caught the same number of planted defects with and without it. What stays open is whether the
-skill's text changes how long a test survives. A larger comparison of that started on 2026-12-29 and is not part of
-this folder.
+The strong models here caught the same number of planted defects with and without it. Nor was a difference seen in how
+often the tests break when only internals change: 15.0% of the test sets within 14 days, with the skill and without.
 
 | Study | Question | Folder |
 | --- | --- | --- |
 | 1 | What did the removed tests catch later, and what does CI catch? | [`1-removed-tests`](t3code-experiment/1-removed-tests/report.md) |
 | 2 | How do tests rewritten with the skill differ from the originals of 60 pull requests? | [`2-rewrite`](t3code-experiment/2-rewrite/report.md) |
 | 3 | Which edits to the three skills follow from studies 1 and 2, and do they hold on Opus and Gemini Neon? Asked of three models separately | [`3-hypotheses-astra`](t3code-experiment/3-hypotheses-astra/report.md), [`3-hypotheses-fable`](t3code-experiment/3-hypotheses-fable/report.md), [`3-hypotheses-neon`](t3code-experiment/3-hypotheses-neon/report.md) |
+| 4 | Do tests written with the skill, with an added rule on mocks, or without the skill survive the next 14 days? | [`4-survival`](t3code-experiment/4-survival/report.md) |
 
 The models wrote the reports in Russian. The files here are English translations by Gemini Neon, checked by a script
 for the same numbers, links, and tables. Where a report and this page disagree, this page is right: it carries the
@@ -45,8 +45,18 @@ corrections.
 - **A limit on the number of cases had no clear effect.** Lines changed by -14% (Opus) and +6% (Neon) in Fable's
   trial and by -13% in Neon's, while two runs of one text differ by up to 21%. Astra's trial cut more, mostly in one
   table of cases, and one run lost the check of an empty string.
-- **A rule that a stub of an internal service is a mock is undecided.** It cut such stubs from 8 to 3 on one pull
-  request and raised them from 2 to 6 on another, whose service has deep dependencies.
+- **A rule that a stub of an internal service is a mock is not worth adding on this evidence.** In study 3 it cut such
+  stubs from 8 to 3 on one pull request and raised them from 2 to 6 on another, whose service has deep dependencies.
+  Study 4 wrote tests for 30 other pull requests with Opus and Neon. Within 14 days a test broke only because internals
+  changed in 21.7% of the sets with the rule and in 15.0% without it (+6.7 points, 95% interval 0 to +15). The rise
+  rests on three pull requests whose sets hold no new stub of an own service, so it cannot be credited to the rule.
+- **The rule had almost nothing to act on.** A new stub of an own service appeared in 5.0% of the sets with the present
+  skill, 1.7% with the rule, and 5.0% without the skill.
+- **With the skill, models write or change nearly twice as many tests in about as many lines.** In study 4 a set had
+  13.1 new or modified tests with it and 7.2 without, in 260 and 231 added lines, and the sets broke equally often.
+- **Tests broke more often through what they observe than through a new stub.** In study 4, internals broke tests on 8
+  of 30 pull requests, and on 4 of them in all six sets, with the skill and without. Most of the broken tests followed an
+  internal path: the moment a message is sent, the number of `git ls-files` runs, or a field of an internal snapshot.
 - **The mutation criterion bounds a test set from below, not from above.** On one Go and one Java change all 12 runs
   reached 100% diff coverage and killed every mutant. The tests took 710 lines with the criterion alone and 523 with
   the skill as well. A clean run still misses a case the code does not handle, since the tool has nothing to mutate
@@ -73,22 +83,26 @@ corrections.
 - Planted defects hit a ceiling: almost any set a strong model writes catches them all. Differences between two texts
   of the skill cannot show on them.
 - Study 3 ran each cell once, with few repeats, on two to four tasks per edit.
+- Study 4 could notice only a drop from 15% to 2 or 3%. Read it as "no difference seen", not as "no difference". Its
+  repeated runs cover no pull request where internals broke a test, so the noise of its main measure is not known.
 - Models judged the causes of failures, the reviews, and part of the grades.
-- Studies 1 and 2 cover one TypeScript repository.
+- Studies 1, 2, and 4 cover one TypeScript repository.
 
 ## What is left out
 
 The files keep the paths of the machine that ran them, so the scripts are a record of the method and do not run from
 this folder. Links in the reports to the files below are dead.
 
-- **Test files the models wrote** in study 2 and in Fable's and Neon's trials. The tables computed from them are here,
-  but the counts of lines and mocks cannot be recounted. Astra's trial keeps its test files under `pack/`.
+- **Test files the models wrote** in studies 2 and 4 and in Fable's and Neon's trials. The tables computed from them are
+  here, but the counts of lines and mocks cannot be recounted. Astra's trial keeps its test files under `pack/`.
 - Raw Vitest output, run logs, task files and statuses of single runs, and the launch list of Fable's trial.
 - Copies of the skills, of product files, and of the issues that the trials read. The diffs of four T3 Code pull
   requests and one function of qubership-authz-agent stay, since a trial used them as its input.
+- The plan, the task data, the per-run grading files, and the archives of study 4. `python3 scripts/analyze.py` in its
+  folder recomputes all shares and intervals from `runs.csv` and `verdicts.csv`.
 - `machine-run`, a third-party script that lets one heavy job run at a time.
 - Tables that the first study kept twice.
 
 Two kinds of edit were made for this folder: identifiers and local paths in Astra's `brief.md` are placeholders, and
-seven shell scripts gained a ShellCheck directive or a shebang line. A script that only copied files between machines
+eight shell scripts gained a ShellCheck directive or a shebang line. A script that only copied files between machines
 and a symbolic link to a left-out folder are gone.

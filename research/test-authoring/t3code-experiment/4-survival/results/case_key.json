@@ -1,0 +1,1100 @@
+{
+ "k9f36c": {
+  "run": "r005ac46a",
+  "h": "14",
+  "tests": [
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running"
+   ],
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled"
+   ],
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current"
+   ],
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older"
+   ]
+  ]
+ },
+ "k500ed": {
+  "run": "r015b417d",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 a turn whose context overflowed stays interrupted when stopped before c\u2026"
+   ]
+  ]
+ },
+ "k72c15": {
+  "run": "r069363a8",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "completes an interrupted run when the workspace moved while still interrupting open subagents"
+   ],
+   [
+    "apps/server/src/orchestration-v2/SelectionRestart.integration.test.ts",
+    "completes the active run normally when a worktree handoff moves the thread to another workspace"
+   ]
+  ]
+ },
+ "k77905": {
+  "run": "r10111a19",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted"
+   ]
+  ]
+ },
+ "k4d2ad": {
+  "run": "r15e21d58",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_request refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_requests refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers list_thread_pull_requests refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers suggests no thread for a missing id that has no mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_request refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_requests refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unwatch_pull_request refuses a bare uuid and points at its mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers watch_pull_request refuses a bare uuid and points at its mcp: thread"
+   ]
+  ]
+ },
+ "k7303c": {
+  "run": "r180191b8",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "keeps a merged task folder whose tracke\u2026"
+   ],
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "removes a task folder whose thread's pu\u2026"
+   ]
+  ]
+ },
+ "k66683": {
+  "run": "r3468f4c2",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up queued on a finished task there is a new task, recorded once, with its own result"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up started on a finished task there is a new task, recorded once, with its own result"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "kcd3ed": {
+  "run": "r36a67237",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_request suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_requests suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers list_thread_pull_requests suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers omits the mcp: hint when no matching mcp: thread exists"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers omits the mcp: hint when the matching mcp: thread is deleted"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_request suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_requests suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unwatch_pull_request suggests the live mcp: thread when given a bare thread uuid"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers watch_pull_request suggests the live mcp: thread when given a bare thread uuid"
+   ]
+  ]
+ },
+ "k14628": {
+  "run": "r4622138a",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/project/RepositoryIdentityResolver.test.ts",
+    "RepositoryIdentityResolverLive preserves casing and literal .git on an Azure DevOps fork origin"
+   ]
+  ]
+ },
+ "ka3449": {
+  "run": "r468ca00f",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 fails a turn with ContextOverflowError when it idles without compacting"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 preserves interrupted outcome when interrupted after a ContextOverflowError"
+   ]
+  ]
+ },
+ "kd7063": {
+  "run": "r63623845",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "interrupts native subagents of a run that completes by moving workspace"
+   ],
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "settles the run as waiting when its turn ends interrupted and workspace moved is true"
+   ]
+  ]
+ },
+ "k2cb13": {
+  "run": "r117fcece",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-4 launcher to durably commit the trial update ID"
+   ]
+  ]
+ },
+ "k38049": {
+  "run": "r2c29427f",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/ThreadFork.execution.test.ts",
+    "a fork whose source session is gone keeps one fresh session across sends"
+   ]
+  ]
+ },
+ "k636fb": {
+  "run": "r2e5fd655",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead reuses its index scan on an unchanged checkout"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead reuses its index scan on an unchanged linked worktree"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree"
+   ]
+  ]
+ },
+ "kc9908": {
+  "run": "r35ad4f7a",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "keeps a task folder whose tracked check\u2026"
+   ]
+  ]
+ },
+ "k2d408": {
+  "run": "r48fe3623",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up send to a finished remote task records a new task, deduplicates retries, and wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "k247f1": {
+  "run": "r490ae638",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 ContextOverflowError fails the turn on idle when compaction does not occur"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 ContextOverflowError keeps an active turn running and completes after session.compacted"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 ContextOverflowError preserves interrupted status when a turn is interrupted after overflow"
+   ]
+  ]
+ },
+ "k34253": {
+  "run": "r52d55024",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a queued follow-up to a finished remote task records a new task once and wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a started follow-up to a finished remote task records a new task once and wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "k0c290": {
+  "run": "r52f63a5c",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up queued on a finished task's thread there is a new task that wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up started on a finished task's thread there is a new task that wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "k827de": {
+  "run": "r55ccb2be",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a PATH entry that is not a directory is logged and the next link still moves"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a crash while cleaning up one link does not stop the next link or the start"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a regular file named t3 keeps its contents"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a ~/.local/bin/t3 link into a sibling of the versions directory ends at .t3/runtime/versions-old/1.0.0/t3"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a ~/.local/bin/t3 link into another T3 home ends at other/.t3/runtime/versions/1.0.0/t3"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a ~/.local/bin/t3 link to a version newer than the update ends at .t3/runtime/versions/2.0.0/t3"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts a ~/.local/bin/t3 link with a relative target in this home ends at .t3/runtime/versions/2.0.0/t3"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts an install directory that is not a directory is logged and the next link still moves"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command links when a server update starts the configured and the first t3 on PATH move once the launcher commits"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-4 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/serverRuntimeStartup.test.ts",
+    "keeps bootstrap launch failures separate from project failures: disabled-codex"
+   ],
+   [
+    "apps/server/src/serverRuntimeStartup.test.ts",
+    "keeps bootstrap launch failures separate from project failures: disabled-default"
+   ],
+   [
+    "apps/server/src/serverRuntimeStartup.test.ts",
+    "keeps bootstrap launch failures separate from project failures: launch-failure"
+   ]
+  ]
+ },
+ "k448e6": {
+  "run": "r5692caa5",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "k386f9": {
+  "run": "r569e3175",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted"
+   ]
+  ]
+ },
+ "kf7d79": {
+  "run": "r60f88125",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead re-scans checkout when an index flag changes with the same mtime and size"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead re-scans linked-worktree when an index flag changes with the same mtime and size"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead skips ls-files on a second probe of an unchanged checkout"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead skips ls-files on a second probe of an unchanged linked-worktree"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead skips ls-files on a second probe of an unchanged relative-linked-worktree"
+   ]
+  ]
+ },
+ "kb79d1": {
+  "run": "r65e85105",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "completes an interrupted run when the workspace moved while still interrupting open subagents"
+   ]
+  ]
+ },
+ "k96a79": {
+  "run": "r6a1f23a2",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update commits and moves the PATH command when temporary file cleanup dies"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update commits and moves the PATH command when the configured one cannot be read"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update leaves a t3 command that is a regular file"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves a configured relative link to a file deeper in a runtime"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves a configured relative link to a newer runtime"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves a configured relative link to a runtime no longer on disk"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves its own link and leaves a link into a directory whose name starts like the \u2026"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves its own link and leaves a link into another T3 home"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves only the first t3 command on PATH"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves the configured and PATH commands once the launcher commits the update"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves the ~/.local/bin command when T3CODE_INSTALL_BIN_DIR is empty"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a managed update moves the ~/.local/bin command when T3CODE_INSTALL_BIN_DIR is unset"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-4 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/serverRuntimeStartup.autoPull.test.ts",
+    "parks automatic pull until activation without delaying command readiness"
+   ]
+  ]
+ },
+ "k25d5b": {
+  "run": "r6c3ab6ce",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_request refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_requests refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers list_thread_pull_requests refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers suggests no thread for a bare uuid that has no mcp: thread"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_request refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_requests refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unwatch_pull_request refuses a bare uuid and names the mcp: thread it belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers watch_pull_request refuses a bare uuid and names the mcp: thread it belongs to"
+   ]
+  ]
+ },
+ "k9aea3": {
+  "run": "r6e2f091d",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid link_pull_request fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid link_pull_requests fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid list_thread_pull_requests fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid suggests no thread when the uuid belongs to none"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid unlink_pull_request fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid unlink_pull_requests fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid unwatch_pull_request fails and names the mcp: thread the uuid belongs to"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request tools given a bare thread uuid watch_pull_request fails and names the mcp: thread the uuid belongs to"
+   ]
+  ]
+ },
+ "kb3e52": {
+  "run": "r72de85e3",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "completes a run handed off to another workspace and interrupts its subagents"
+   ]
+  ]
+ },
+ "k75bb3": {
+  "run": "r83b2fa70",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a delayed Stop acknowledgement leaves a newer Stop owed"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up that queued a run on a finished task there is a new task that wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "a follow-up that started a run on a finished task there is a new task that wakes the parent"
+   ],
+   [
+    "apps/server/src/peer/RemoteDelegation.test.ts",
+    "stopping the parent stops follow-up work on a task there that has its result"
+   ]
+  ]
+ },
+ "kce3f2": {
+  "run": "r860726dd",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "interrupts native subagents still running when a workspace move completes the run"
+   ],
+   [
+    "apps/server/src/orchestration-v2/SelectionRestart.integration.test.ts",
+    "ends an active run completed after a workspace move"
+   ]
+  ]
+ },
+ "kc2594": {
+  "run": "r86a3df0c",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client completes commit and updates remaining candidates when one candidate hits a cleanup defect"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client moves a relative owned symlink in the default HOME bin directory when T3CODE_INSTALL_BIN_DIR is unset"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client moves owned install-bin and first existing PATH symlinks after a pending trial commits"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client preserves regular files and symlinks pointing outside this T3 home on pending trial commit"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client waits for a protocol-4 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/serverRuntimeStartup.autoPull.test.ts",
+    "parks automatic pull until activation without delaying command readiness"
+   ]
+  ]
+ },
+ "k24640": {
+  "run": "r99666403",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "keeps a merged task folder whose tracke\u2026"
+   ],
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "removes a task folder whose thread's pu\u2026"
+   ]
+  ]
+ },
+ "k66026": {
+  "run": "ra2587730",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts",
+    "ClaudeAdapterV2 background wake turns model usage of a resumed session ignores a replaced process's late result when the session resumes again"
+   ]
+  ]
+ },
+ "kfc7e6": {
+  "run": "ra377da5b",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/environment/DirectEndpoints.test.ts",
+    "resolveBoundEndpoints skips container, VM, and Kubernetes networks, which only this machine reaches"
+   ]
+  ]
+ },
+ "k6ca81": {
+  "run": "raf4339ff",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client defaults the install-bin candidate to $HOME/.local/bin"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client finishes trial startup and updates remaining candidates when one candidate fails or dies in cleanup"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client preserves regular files, links to other homes, and unsupported platforms"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client repoints owned install-bin and first PATH symlinks only after the trial commits"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "service launcher client waits for a protocol-4 launcher to durably commit the trial update ID"
+   ]
+  ]
+ },
+ "k0261b": {
+  "run": "rb50239f9",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in link_pull_request"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in link_pull_requests"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in list_thread_pull_requests"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in unlink_pull_request"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in unlink_pull_requests"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in unwatch_pull_request"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare uuid at its mcp: thread in watch_pull_request"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers returns thread_not_found without a hint when no mcp: thread exists"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers returns thread_not_found without a hint when the matching mcp: thread is deleted"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers returns thread_not_found without a hint when the requested thread itself is del\u2026"
+   ]
+  ]
+ },
+ "k290bd": {
+  "run": "rb66c1216",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts",
+    "ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals"
+   ]
+  ]
+ },
+ "k56477": {
+  "run": "rc04a74aa",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "clean-head checks scan an unchanged linked worktree's index once (absolute gitfile)"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "clean-head checks scan an unchanged linked worktree's index once (relative gitfile)"
+   ]
+  ]
+ },
+ "k45dcd": {
+  "run": "rc6fae04f",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "clean-head probes scan an unchanged index once (checkout)"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "clean-head probes scan an unchanged index once (linked worktree with a relative gitfile)"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "clean-head probes scan an unchanged index once (linked worktree)"
+   ]
+  ]
+ },
+ "kc1d2d": {
+  "run": "rca0e556d",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/orchestration-v2/RunExecutionService.test.ts",
+    "completes an interrupted run when the workspace moved while still interrupting open native subagents"
+   ]
+  ]
+ },
+ "k3e360": {
+  "run": "rca3cd90b",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare thread uuid at its mcp: thread without acting on that thread"
+   ]
+  ]
+ },
+ "kad80e": {
+  "run": "rcb7a55c6",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_request points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers link_pull_requests points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers list_thread_pull_requests points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers reports thread_not_found without a hint when no mcp: thread exists"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers reports thread_not_found without a hint when the mcp: thread is deleted"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_request points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unlink_pull_requests points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers unwatch_pull_request points a bare uuid at its live mcp: thread without dispatching"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers watch_pull_request points a bare uuid at its live mcp: thread without dispatching"
+   ]
+  ]
+ },
+ "ked6b8": {
+  "run": "rd7ee34c0",
+  "h": "14",
+  "tests": [
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 completes a turn after ContextOverflowError is cleared by session.compacted"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 fails a turn on session.idle when ContextOverflowError is not compacted"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 fails a turn with broken transport_error when the event stream ends after ContextOverflowError"
+   ],
+   [
+    "packages/provider-opencode/src/server/adapter.test.ts",
+    "OpenCodeAdapterV2 interrupts a turn cleanly after ContextOverflowError instead of failing it"
+   ]
+  ]
+ },
+ "k2c9d7": {
+  "run": "rdbd2c810",
+  "h": "14",
+  "tests": [
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard after a CLI update that leaves an older server running hides the restart notice while another update runs"
+   ],
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard after a CLI update that leaves an older server running hides the restart notice while the provider is disabled"
+   ],
+   [
+    "apps/web/src/components/settings/ProviderInstanceCard.test.ts",
+    "ProviderInstanceCard after a CLI update that leaves an older server running shows the restart notice while the provider is enabled"
+   ]
+  ]
+ },
+ "k6eca0": {
+  "run": "rdf1683ab",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/project/RepositoryIdentityResolver.test.ts",
+    "RepositoryIdentityResolverLive preserves casing and literal .git suffix on an Azure DevOps fork origin"
+   ]
+  ]
+ },
+ "k02cbe": {
+  "run": "re0882dad",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "a repeated clean-head probe does not rescan an unchanged index (linked worktree with a relative gitfile)"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "a repeated clean-head probe does not rescan an unchanged index (linked worktree)"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "a repeated clean-head probe does not rescan an unchanged index (ordinary checkout)"
+   ]
+  ]
+ },
+ "kc1807": {
+  "run": "re3758bee",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead caches the index scan for linked worktrees (absolute gitfile) and invalidates on flag changes"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead caches the index scan for linked worktrees (relative gitfile) and invalidates on flag changes"
+   ],
+   [
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "resolveCleanHead invalidates the index cache when a flag changes without altering mtime or size"
+   ]
+  ]
+ },
+ "k8586f": {
+  "run": "re845259c",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers points a bare thread uuid at its mcp: thread across thread-scoped tools"
+   ],
+   [
+    "apps/server/src/mcp/toolkits/pullRequests/handlers.test.ts",
+    "pull request toolkit handlers reports thread_not_found without a hint when no mcp: thread matches"
+   ]
+  ]
+ },
+ "k9af5a": {
+  "run": "re8c591e8",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "detached review worktree cleanup keeps a detached review worktree when HEAD moves to another detached commit before removal"
+   ]
+  ]
+ },
+ "k07c93": {
+  "run": "rfe61f11a",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a self-update leaves a regular file and a link into another T3 home alone"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a self-update moves a default ~/.local/bin link whose version was removed"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a self-update moves the install-bin link and the first t3 on PATH to the committed version"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a self-update still reports the commit and moves the next link when replacing the link fails"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "t3 command after a self-update still reports the commit and moves the next link when temporary-directory cleanup dies"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-3 launcher to durably commit the trial update ID"
+   ],
+   [
+    "apps/server/src/cloud/serviceLauncherClient.test.ts",
+    "waits for a protocol-4 launcher to durably commit the trial update ID"
+   ]
+  ]
+ },
+ "k238dc": {
+  "run": "rf40a3ada",
+  "h": "14",
+  "tests": [
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "keeps a merged task folder whose tracke\u2026"
+   ],
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "keeps a task folder whose tracked check\u2026"
+   ],
+   [
+    "apps/server/src/storageCleanup.test.ts",
+    "removes a task folder whose thread's pu\u2026"
+   ]
+  ]
+ }
+}

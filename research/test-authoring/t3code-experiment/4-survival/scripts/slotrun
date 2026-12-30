@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""slotrun CMD...: run CMD in one of N own slots, holding the machine-wide safere lock in SHARED mode, so that our runs
+overlap each other but never an exclusive `machine-run` job; give way when an exclusive job is waiting."""
+import fcntl, os, subprocess, sys, time
+N=int(os.environ.get("SURV_SLOTS","8")); D="/home/t3/tmp/test-survival/slots"; L="/tmp/safere-machine-heavy.lock"
+def waiter(ino):
+    try: return any("->" in l and l.rstrip().split()[-3].endswith(":%d"%ino) for l in open("/proc/locks"))
+    except (OSError,IndexError): return False
+fds=[os.open(f"{D}/{i}",os.O_CREAT|os.O_RDWR,0o600) for i in range(N)]
+def slot():
+    while True:
+        for f in fds:
+            try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); return f
+            except BlockingIOError: pass
+        time.sleep(.3)
+slot(); g=os.open(L,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600); ino=os.fstat(g).st_ino
+while waiter(ino): time.sleep(1)
+fcntl.flock(g,fcntl.LOCK_SH)
+def avail(): return next(int(l.split()[1])//1024 for l in open("/proc/meminfo") if l.startswith("MemAvailable"))
+while avail()<7000: time.sleep(2)
+sys.exit(subprocess.run(sys.argv[1:]).returncode)

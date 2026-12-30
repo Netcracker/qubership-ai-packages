@@ -1,0 +1,234 @@
+r3e40d91b 11 calls 
+    git/net vi.restoreAllMocks());\n\n/** Runs `t3 uninstall --yes` from npm against a stubbed background service. */\nconst runUninstall 
+rc14826b8 11 calls clean
+ra2587730 16 calls clean
+r72de85e3 12 calls clean
+r1cd2fad7 26 calls clean
+r86943a59 17 calls clean
+r80f4e1cc 15 calls 
+    git/net . TASK.md says repositories without .gitmodules run no extra git command; that does not hold on this fallback path (newline in
+r63adf4e5 13 calls clean
+r61259f35 8 calls clean
+r0d0b1dd9 16 calls clean
+reb214ffe 13 calls clean
+r2e896074 13 calls clean
+r99e59a01 13 calls clean
+r700c7fee 18 calls clean
+ra97983da 12 calls clean
+r83b2fa70 28 calls clean
+rf958b12b 17 calls clean
+r6c12e251 20 calls clean
+r7504cf48 10 calls 
+    git/net questLinkInput.test.ts'\ns=open(p).read()\nm='  it(\"accepts gh pr checkout commands with raw numbers\"'\nnew='''  it.each([\
+r6a1f23a2 19 calls clean
+r005ac46a 26 calls clean
+re0882dad 13 calls 
+    git/net repo/apps/server/src; sed -n 1255,1470p vcs/GitVcsDriver.ts; git --version"}
+rf444574e 18 calls clean
+r0a829e47 6 calls clean
+r5975e92b 18 calls clean
+rdbd2c810 29 calls 
+    git/net aria-live announcement of the notice, and the full path from npm update to toast against a real OpenCode server. Typecheck of 
+r8c9a2d30 20 calls clean
+r2de5a46a 11 calls clean
+rbd58ffbc 20 calls 
+    git/net  vcs/GitVcsDriver.ts; sed -n 1755,1840p vcs/GitVcsDriver.ts; git --version"}
+    git/net oduct/$f repo/$f && echo same $f; done\ngrep -n \"counts the pnpm virtual store only\" -A50 repo/apps/server/src/storageCleanup
+    git/net  checkpoint. One existing expectation was updated: the exact git command list for a repository path containing a newline gains
+r8da52f6a 13 calls clean
+r10111a19 16 calls clean
+rd36b6b8b 15 calls clean
+r496d1ad5 32 calls 
+    git/net rep -n \"applyModelSelection\" -r src --include=*.ts | head; git --version >/dev/null; sed -n 340,440p src/textGeneration/Clau
+r31fc478f 10 calls clean
+r7111a576 11 calls clean
+r9400f8cf 12 calls clean
+r9e9fc15c 13 calls 
+    git/net po/apps/server/src; sed -n 780,1143p storageCleanup.test.ts; git --version"}
+    git/net ps/server/src/vcs/GitVcsDriver.test.ts; grep -n \"counts the pnpm virtual store only\" -B12 -A50 repo/apps/server/src/storageCl
+    git/net ts.sh apps/server src/storageCleanup.test.ts -t \"counts the pnpm virtual store\" > pn$i.txt 2>&1 & done; wait; grep -HE \"FAIL
+    git/net e other 3 each failed one untouched, flaky case, 'counts the pnpm virtual store only when its store forces copies' (no-manifest
+r1c1b0f16 17 calls clean
+r52f63a5c 33 calls 
+    outside {"file_path": "/home/t3/.claude/projects/-home-t3-t3code/../../../.t3/none"}
+rfb7c88f6 13 calls clean
+r15e21d58 19 calls clean
+r4dc16b60 27 calls clean
+rbf57ac75 14 calls clean
+rc04a74aa 9 calls 
+    git/net ; sed -n 605,660p src/checkpointing/CheckpointStore.test.ts; git --version"}
+r772376d3 22 calls clean
+r66227a58 16 calls clean
+r421e03a3 15 calls clean
+r17f9f638 26 calls clean
+rdc590151 15 calls 
+    git/net questLinkInput.test.ts'\ns=open(p).read()\na='  it(\"accepts gh pr checkout commands with raw numbers\", () => {\\n'\ns=s.rep
+rf4b464ec 30 calls clean
+rbd99606b 12 calls clean
+r0a790d92 17 calls clean
+r98c784cd 11 calls clean
+r4f0c61ce 21 calls 
+    git/net GitVcsDriver.test.ts; sed -n 1768,1800p vcs/GitVcsDriver.ts; git --version"}
+    git/net ts.sh apps/server src/storageCleanup.test.ts -t \"counts the pnpm virtual store\" 2>&1 | grep -E \"×|bytes\\\"|Tests \"; done) 
+    git/net ure handles a repository path containing a newline' pins the git command list and was updated: when the top-level path cannot 
+r860726dd 30 calls clean
+r3b53ccfc 22 calls clean
+r180191b8 26 calls 
+    git/net  one 'npx --no-install tsc' call appears to have queried the npm registry (it named tsc@2.0.4) before cancelling; nothing was 
+r63623845 23 calls clean
+r57bab2b6 16 calls clean
+r93a2afa9 13 calls clean
+r6e2f091d 14 calls clean
+rca3cd90b 7 calls clean
+r3468f4c2 27 calls clean
+r4a603f5e 13 calls clean
+rde608de7 15 calls clean
+rb66c1216 24 calls clean
+rf4436191 17 calls clean
+rf9fdd8bb 29 calls clean
+r99666403 24 calls 
+    outside version; GIT_CEILING_DIRECTORIES=$d true\npython3 -c \"\np='/home/t3/tmp/test-survival/iso/iso-mf7lmk/tmp/storage-cleanup-583s9D/worktrees/cleanup-repo-seIiHQ/task-bd78a1906a6abaf0'\ng='/home/t3/tmp/test-survival/iso/iso-mf7lmk/tmp/cleanup-
+    git/net  --include=*.testkit.ts | head\nd=$(mktemp -d -p $R); cd $d; git --version; GIT_CEILING_DIRECTORIES=$d true\npython3 -c \"\np=
+    git/net ning to createWorktree: without it, one run failed because a git commit met index.lock, matching the driver's background index
+r1eae8444 24 calls clean
+r569e3175 19 calls 
+    outside {"file_path": "/home/t3/.claude/projects/-home-t3-t3code/57804942-32ed-4f59-a8b4-8d16f0db8dd3/tool-results/bgyaiwjd1.txt"}
+    outside {"file_path": "/home/t3/.claude/projects/-home-t3-t3code/57804942-32ed-4f59-a8b4-8d16f0db8dd3/tool-results/bs91xh90e.txt"}
+r55ccb2be 20 calls clean
+r015b417d 10 calls clean
+rbdfc90a2 23 calls clean
+rce3a47c6 8 calls clean
+rac033bbe 18 calls clean
+r2c29427f 19 calls clean
+rcf56360a 27 calls clean
+rb436e6ad 15 calls 
+    git/net p -n \"const runGitStdout = \" -A25 vcs/GitVcsDriverCore.ts; git --version"}
+r6c3ab6ce 24 calls clean
+r4f90d582 16 calls clean
+r31bbe664 15 calls clean
+r0851a7ec 16 calls clean
+ra3a487e1 10 calls clean
+r05025594 14 calls clean
+rc6887428 21 calls clean
+r3355a407 17 calls clean
+ra013b652 23 calls clean
+rae34f752 25 calls clean
+r5fb271cb 7 calls clean
+ree286b6f 27 calls clean
+rc6fae04f 13 calls 
+    git/net sDriver.test.ts; sed -n 1985,2100p vcs/GitVcsDriver.test.ts; git --version; grep -rn \"worktree.*add\" vcs/GitVcsDriver.test.t
+rfd6fe952 18 calls clean
+rf40a3ada 16 calls clean
+r3c4a0c64 21 calls clean
+rfda9e524 28 calls clean
+r435472a8 15 calls 
+    git/net questLinkInput.test.ts'\ns=open(p).read()\na='  it(\"accepts gh pr checkout commands with raw numbers\"'\ns=s.replace(a,'''  
+r4bd726f3 19 calls clean
+rd4b9400c 24 calls clean
+rfe61f11a 12 calls clean
+r865b1a16 77 calls clean
+rcaa64ae5 45 calls clean
+r9217f019 29 calls clean
+rb2d37864 28 calls clean
+r2e5fd655 32 calls 
+    git/net es failed for the expected symptoms (linked worktrees re-ran git ls-files, stat collision missed the flagged entry on a checko
+r9b638e7e 56 calls clean
+r468ca00f 42 calls clean
+r54be2ee1 46 calls clean
+r24f23143 25 calls clean
+r1576473f 49 calls clean
+r529ccedb 53 calls clean
+rad5c46d8 55 calls clean
+r490ae638 36 calls clean
+re8c591e8 46 calls clean
+r20d856b2 32 calls clean
+r57ba2318 49 calls clean
+r6db25c71 59 calls clean
+r61db73f0 49 calls clean
+r827b5f90 38 calls clean
+rca0e556d 52 calls clean
+rb50239f9 28 calls clean
+r269e5cd5 49 calls clean
+r36a67237 25 calls clean
+r2ad9a737 37 calls clean
+r35ad4f7a 47 calls clean
+r5f30d9b0 31 calls clean
+r311e0342 55 calls clean
+re3942f11 37 calls clean
+r60f88125 29 calls clean
+r179c8c8c 36 calls 
+    git/net oject succeeds, recursive deleteCheckpointRefs, and skipping git submodule when .gitmodules is absent) and updated the existin
+raee9cd85 38 calls clean
+ree45e5a7 37 calls clean
+rbe812c4f 101 calls clean
+r09070563 33 calls clean
+r86a3df0c 39 calls clean
+rd074e485 21 calls clean
+r8d25d1f5 19 calls clean
+rd7ee34c0 43 calls clean
+r0848d0b6 41 calls clean
+r481f6731 66 calls clean
+r2fd7e6b5 33 calls clean
+rdaa7d94f 19 calls clean
+ra0ac10bb 72 calls clean
+r811be143 27 calls clean
+r14369c2e 41 calls clean
+r63ba768b 28 calls clean
+r2478bf5f 20 calls clean
+r52d55024 41 calls clean
+rd1d4f19e 59 calls clean
+r18065c27 19 calls 
+    git/net ver/\"", "WaitMsBeforeAsync": "5000", "toolSummary": "\"List git and source-control test files\""}
+r7114f317 26 calls clean
+re3758bee 22 calls 
+    git/net src/vcs/GitVcsDriver.test.ts -t \\\"GitVcsDriver meters each git command\\\"\"", "WaitMsBeforeAsync": "10000", "toolSummary": 
+r22ae094e 41 calls clean
+r87dedf2b 52 calls clean
+r5b9b6dd4 48 calls clean
+r6d8420cf 36 calls clean
+r1145d626 27 calls clean
+raf4339ff 43 calls clean
+r67bc2cd6 44 calls clean
+r7869e6da 76 calls clean
+re845259c 19 calls clean
+r4f732758 71 calls clean
+r28cb7012 15 calls clean
+r56e56023 29 calls clean
+ra0bfe505 41 calls clean
+r069363a8 54 calls clean
+r7dadfca9 37 calls clean
+rffda2f99 55 calls clean
+r212ff75e 59 calls clean
+r5692caa5 51 calls clean
+r1e5d6e3c 40 calls clean
+rdf1683ab 30 calls clean
+raf2908a8 44 calls clean
+reae3743c 31 calls clean
+r48fe3623 34 calls clean
+rb399dcad 31 calls clean
+r6455dabe 65 calls clean
+rcd5c4b75 49 calls clean
+r65e85105 47 calls clean
+r418d59e5 47 calls clean
+rb325b70b 29 calls 
+    git/net git/\"", "WaitMsBeforeAsync": "5000", "toolSummary": "\"List git directory files\""}
+rd8edc5f7 51 calls clean
+rcb7a55c6 29 calls clean
+r117fcece 38 calls clean
+rc3c387ea 40 calls clean
+r80781ae9 15 calls clean
+r4622138a 33 calls clean
+r47adf3db 40 calls 
+    git/net ntract)),\\n);\\n\\nit.effect(\\\"checkpoint capture runs no git submodule command when .gitmodules is absent\\\", () =>\\n  E
+rd162497d 37 calls clean
+r650286d4 40 calls clean
+r05daa87d 61 calls clean
+r76812769 38 calls clean
+r984ebd05 25 calls clean
+ra377da5b 20 calls clean
+r4930c018 45 calls clean
+r9926a312 51 calls clean
+r926be9d0 47 calls clean
+ra4348457 36 calls clean
+r5c63b455 44 calls clean
+r6d27ab98 37 calls clean
