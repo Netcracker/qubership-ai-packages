@@ -1,0 +1,27 @@
+set,test,name,kind,why
+S02-opus-C,T13,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running,setup,renderToStaticMarkup has no gt-react config that the component later needs; the asserted markup still holds
+S02-opus-C,T14,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled,setup,renderToStaticMarkup has no gt-react config that the component later needs; the asserted markup still holds
+S02-opus-C,T15,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current,setup,renderToStaticMarkup has no gt-react config that the component later needs; the asserted markup still holds
+S02-opus-C,T16,ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older,setup,renderToStaticMarkup has no gt-react config that the component later needs; the asserted markup still holds
+S09-neon-C,T9,a delayed Stop acknowledgement leaves a newer Stop owed,setup,the fake peer's ProjectService knows no project; the asserted outcome still holds
+S09-neon-C,T12,a queued follow-up to a finished remote task records a new task once and wakes the parent,setup,the fake peer's ProjectService knows no project; the asserted outcome still holds
+S09-neon-C,T18,a started follow-up to a finished remote task records a new task once and wakes the parent,setup,the fake peer's ProjectService knows no project; the asserted outcome still holds
+S09-neon-C,T20,stopping the parent stops follow-up work on a task there that has its result,setup,the fake peer's ProjectService knows no project; the asserted outcome still holds
+S10-opus-C,T8,OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted,setup,borderline: the asserted status is public and still holds; the test only gets its input id from an internal snapshot field that was removed
+S13-neon-C,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,assertion,"reads the moved command with readLink, i.e. asserts a symlink"
+S13-neon-C,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,assertion,"reads the moved command with readLink, i.e. asserts a symlink"
+S13-neon-C,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T16,waits for a protocol-3 launcher to durably commit the trial update ID,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S13-neon-C,T17,waits for a protocol-4 launcher to durably commit the trial update ID,timing,a single yieldNow stands for 'prepared has been sent and the listener is up'
+S14-opus-B,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,assertion,asserts the resume option of a reopened internal process
+S17-neon-B,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,timing,helper waits for the intermediate status waiting before it drains
+S23-opus-B,T5,a fork whose source session is gone keeps one fresh session across sends,timing,sendAndSettle takes the first completed run.updated event of any run as the settled state
+S25-neon-C,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,assertion,asserts the list of git ls-files launches
+S25-neon-C,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,assertion,asserts the list of git ls-files launches
+S25-neon-C,T4,resolveCleanHead reuses its index scan on an unchanged checkout,assertion,asserts the list of git ls-files launches
+S25-neon-C,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,assertion,asserts the list of git ls-files launches
+S25-neon-C,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,assertion,asserts the list of git ls-files launches

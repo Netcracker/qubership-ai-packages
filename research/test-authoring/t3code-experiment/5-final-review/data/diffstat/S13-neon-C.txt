@@ -1,0 +1,10 @@
+ apps/server/src/cloud/bootService.test.ts          |  83 ++++
+ apps/server/src/cloud/bootService.ts               |  34 +-
+ apps/server/src/cloud/selfUpdate.test.ts           |   2 +-
+ .../server/src/cloud/serviceLauncherClient.test.ts | 446 ++++++++++++++++++++-
+ apps/server/src/cloud/serviceLauncherClient.ts     | 126 +++++-
+ apps/server/src/cloud/serviceProtocol.ts           |  16 +-
+ .../src/serverRuntimeStartup.autoPull.test.ts      |   9 +-
+ apps/server/src/serverRuntimeStartup.test.ts       |   2 +-
+ apps/server/src/serverRuntimeStartup.ts            |   2 +-
+ 9 files changed, 684 insertions(+), 36 deletions(-)

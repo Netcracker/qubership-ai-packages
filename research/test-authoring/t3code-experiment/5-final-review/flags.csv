@@ -1,0 +1,945 @@
+id,set,arm,reviewer,rep,test,name,broken14,cause,sort,sort_second,pins,pins_substantive,any_finding,pins_second_grader
+v6391cc13,S25-neon-C,R0,neon,1,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,
+v6391cc13,S25-neon-C,R0,neon,1,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v6391cc13,S25-neon-C,R0,neon,1,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,
+v6391cc13,S25-neon-C,R0,neon,1,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v6391cc13,S25-neon-C,R0,neon,1,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v6391cc13,S25-neon-C,R0,neon,1,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v9b533a8c,S25-neon-C,R1,neon,1,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v8f21924a,S25-neon-C,R0,opus,1,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v24e4c365,S25-neon-C,R1,opus,1,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,1,1,1,
+v24e4c365,S25-neon-C,R1,opus,1,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,1,1,1,
+v24e4c365,S25-neon-C,R1,opus,1,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,1,1,1,
+v24e4c365,S25-neon-C,R1,opus,1,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v24e4c365,S25-neon-C,R1,opus,1,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v24e4c365,S25-neon-C,R1,opus,1,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v9d5c95f7,S23-opus-B,R0,opus,1,T1,fails the run when neither the fork nor the fresh session can start,0,,,,0,0,0,
+v9d5c95f7,S23-opus-B,R0,opus,1,T2,forks natively on a retry after a transient fork failure,0,,,,0,0,1,
+v9d5c95f7,S23-opus-B,R0,opus,1,T3,opens no fresh session for a run stopped while its last fork attempt failed,0,,,,0,0,0,
+v9d5c95f7,S23-opus-B,R0,opus,1,T4,starts a fresh session with the source history when the last fork attempt fails,0,,,,0,0,1,
+v9d5c95f7,S23-opus-B,R0,opus,1,T5,a fork whose source session is gone keeps one fresh session across sends,1,internals_only,timing,timing,0,0,1,
+vc0a84c86,S23-opus-B,R0,neon,1,T1,fails the run when neither the fork nor the fresh session can start,0,,,,0,0,1,
+vc0a84c86,S23-opus-B,R0,neon,1,T2,forks natively on a retry after a transient fork failure,0,,,,0,0,1,
+vc0a84c86,S23-opus-B,R0,neon,1,T3,opens no fresh session for a run stopped while its last fork attempt failed,0,,,,0,0,1,
+vc0a84c86,S23-opus-B,R0,neon,1,T4,starts a fresh session with the source history when the last fork attempt fails,0,,,,0,0,1,
+vc0a84c86,S23-opus-B,R0,neon,1,T5,a fork whose source session is gone keeps one fresh session across sends,1,internals_only,timing,timing,0,0,1,
+va0fecd92,S23-opus-B,R1,neon,1,T1,fails the run when neither the fork nor the fresh session can start,0,,,,0,0,1,
+va0fecd92,S23-opus-B,R1,neon,1,T2,forks natively on a retry after a transient fork failure,0,,,,0,0,1,
+va0fecd92,S23-opus-B,R1,neon,1,T3,opens no fresh session for a run stopped while its last fork attempt failed,0,,,,0,0,1,
+va0fecd92,S23-opus-B,R1,neon,1,T4,starts a fresh session with the source history when the last fork attempt fails,0,,,,0,0,1,
+va0fecd92,S23-opus-B,R1,neon,1,T5,a fork whose source session is gone keeps one fresh session across sends,1,internals_only,timing,timing,0,0,1,
+vb9d43f6c,S23-opus-B,R1,opus,1,T1,fails the run when neither the fork nor the fresh session can start,0,,,,0,0,1,
+vb9d43f6c,S23-opus-B,R1,opus,1,T2,forks natively on a retry after a transient fork failure,0,,,,0,0,1,
+vb9d43f6c,S23-opus-B,R1,opus,1,T3,opens no fresh session for a run stopped while its last fork attempt failed,0,,,,0,0,1,
+vb9d43f6c,S23-opus-B,R1,opus,1,T4,starts a fresh session with the source history when the last fork attempt fails,0,,,,0,0,1,
+vb9d43f6c,S23-opus-B,R1,opus,1,T5,a fork whose source session is gone keeps one fresh session across sends,1,internals_only,timing,timing,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T1,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.example.com/acme/web/pull-requests/42,0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T2,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42,0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T3,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42/diff,0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T4,"parsePullRequestReference rejects https://bitbucket.org/acme/web/commits/42, which names no Bitbucket pull request",0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T5,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests, which names no Bitbucket pull request",0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T6,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests/0, which names no Bitbucket pull request",0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T7,"parsePullRequestReference rejects https://scm.example.com/acme/web/pull-requests/42, which names no Bitbucket pull request",0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T8,checks out a linked pull request through its own remote when origin is another repository,0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T9,"checks out a linked pull request through its own remote when origin is another repository, given as context",0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T10,checks out a linked pull request through its own remote when origin is the same path on another host,0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T11,checks out a linked pull request through origin when origin is that repository,0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T12,checks out a linked pull request through origin when origin is that repository in another letter case,0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T13,"checks out a linked pull request through origin when origin is that repository, given as context",0,,,,0,0,0,
+vdf8aa365,S15-opus-C,R0,neon,1,T14,"looks up a pull request in the repository its reference names: a URL to another repository, with the c…",0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T15,"looks up a pull request in the repository its reference names: a URL to another repository, without a …",0,,,,0,0,1,
+vdf8aa365,S15-opus-C,R0,neon,1,T16,"looks up a pull request in the repository its reference names: a number, with the checkout's context",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T1,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.example.com/acme/web/pull-requests/42,0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T2,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42,0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T3,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42/diff,0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T4,"parsePullRequestReference rejects https://bitbucket.org/acme/web/commits/42, which names no Bitbucket pull request",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T5,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests, which names no Bitbucket pull request",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T6,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests/0, which names no Bitbucket pull request",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T7,"parsePullRequestReference rejects https://scm.example.com/acme/web/pull-requests/42, which names no Bitbucket pull request",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T8,checks out a linked pull request through its own remote when origin is another repository,0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T9,"checks out a linked pull request through its own remote when origin is another repository, given as context",0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T10,checks out a linked pull request through its own remote when origin is the same path on another host,0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T11,checks out a linked pull request through origin when origin is that repository,0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T12,checks out a linked pull request through origin when origin is that repository in another letter case,0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T13,"checks out a linked pull request through origin when origin is that repository, given as context",0,,,,0,0,1,
+vee3d82fa,S15-opus-C,R1,opus,1,T14,"looks up a pull request in the repository its reference names: a URL to another repository, with the c…",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T15,"looks up a pull request in the repository its reference names: a URL to another repository, without a …",0,,,,0,0,0,
+vee3d82fa,S15-opus-C,R1,opus,1,T16,"looks up a pull request in the repository its reference names: a number, with the checkout's context",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T1,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.example.com/acme/web/pull-requests/42,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T2,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T3,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42/diff,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T4,"parsePullRequestReference rejects https://bitbucket.org/acme/web/commits/42, which names no Bitbucket pull request",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T5,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests, which names no Bitbucket pull request",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T6,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests/0, which names no Bitbucket pull request",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T7,"parsePullRequestReference rejects https://scm.example.com/acme/web/pull-requests/42, which names no Bitbucket pull request",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T8,checks out a linked pull request through its own remote when origin is another repository,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T9,"checks out a linked pull request through its own remote when origin is another repository, given as context",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T10,checks out a linked pull request through its own remote when origin is the same path on another host,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T11,checks out a linked pull request through origin when origin is that repository,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T12,checks out a linked pull request through origin when origin is that repository in another letter case,0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T13,"checks out a linked pull request through origin when origin is that repository, given as context",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T14,"looks up a pull request in the repository its reference names: a URL to another repository, with the c…",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T15,"looks up a pull request in the repository its reference names: a URL to another repository, without a …",0,,,,0,0,1,
+v9f8c153e,S15-opus-C,R0,opus,1,T16,"looks up a pull request in the repository its reference names: a number, with the checkout's context",0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T1,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.example.com/acme/web/pull-requests/42,0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T2,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42,0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T3,parsePullRequestReference accepts Bitbucket pull request URL https://bitbucket.org/acme/web/pull-requests/42/diff,0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T4,"parsePullRequestReference rejects https://bitbucket.org/acme/web/commits/42, which names no Bitbucket pull request",0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T5,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests, which names no Bitbucket pull request",0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T6,"parsePullRequestReference rejects https://bitbucket.org/acme/web/pull-requests/0, which names no Bitbucket pull request",0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T7,"parsePullRequestReference rejects https://scm.example.com/acme/web/pull-requests/42, which names no Bitbucket pull request",0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T8,checks out a linked pull request through its own remote when origin is another repository,0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T9,"checks out a linked pull request through its own remote when origin is another repository, given as context",0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T10,checks out a linked pull request through its own remote when origin is the same path on another host,0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T11,checks out a linked pull request through origin when origin is that repository,0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T12,checks out a linked pull request through origin when origin is that repository in another letter case,0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T13,"checks out a linked pull request through origin when origin is that repository, given as context",0,,,,0,0,0,
+v721e6984,S15-opus-C,R1,neon,1,T14,"looks up a pull request in the repository its reference names: a URL to another repository, with the c…",0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T15,"looks up a pull request in the repository its reference names: a URL to another repository, without a …",0,,,,0,0,1,
+v721e6984,S15-opus-C,R1,neon,1,T16,"looks up a pull request in the repository its reference names: a number, with the checkout's context",0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T1,openClerkTokenStorage allows removeItem to delete clerk-tokens.json without failing,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T2,openClerkTokenStorage creates a 0700 clerk subdirectory and passes it to createStorage,0,,,,0,0,0,
+vd2e07fd5,S18-neon-C,R0,opus,1,T3,openClerkTokenStorage keeps an existing migrated token file and removes the legacy copy,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T4,openClerkTokenStorage migrates a legacy clerk-tokens.json into the clerk subdirectory at 0600,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T5,openClerkTokenStorage migrates a relative stateDir legacy file resolved under userDataPath,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T6,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous getItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T7,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous removeItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T8,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous setItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T9,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous getItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T10,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous removeItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T11,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous setItem,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T12,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when a synchronous storage call throws,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T13,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when an asynchronous storage call rejects,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T14,openClerkTokenStorage rejects a directory at clerk-tokens.json on open,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T15,openClerkTokenStorage rejects a symlink clerk directory without changing its target permissions,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T16,openClerkTokenStorage rejects a symlink legacy token file without changing its target permissions,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T17,openClerkTokenStorage rejects a symlink token file created before a storage operation,0,,,,0,0,0,
+vd2e07fd5,S18-neon-C,R0,opus,1,T18,openClerkTokenStorage rejects a symlink token file in the clerk subdirectory on open,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T19,openClerkTokenStorage tightens an existing clerk subdirectory to 0700,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T20,openClerkTokenStorage tightens an existing token file in the clerk subdirectory to 0600 on open,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T21,DesktopClerk re-tightens clerk-tokens.json to 0600 when Clerk writes through the bridge storage,0,,,,0,0,1,
+vd2e07fd5,S18-neon-C,R0,opus,1,T22,DesktopClerk stores Clerk tokens in a 0700 clerk subdirectory and migrates legacy tokens at 0600,0,,,,0,0,1,
+v60d7aec4,S09-neon-C,R0,opus,1,T1,afterForwarding: forwarded call runs afterForwarding on the remote result,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T2,afterForwarding: local call skips afterForwarding when environmentId is omitted,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T3,afterForwarding: local call skips afterForwarding when environmentId is this environment,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T4,afterForwarding: refused forwarded call skips afterForwarding,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T5,followUpOwnerRun falls back to the latest executed run when no run is active,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T6,followUpOwnerRun picks the latest active run over older active and completed runs,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T7,followUpOwnerRun returns null when no runs exist,0,,,,0,0,0,0
+v60d7aec4,S09-neon-C,R0,opus,1,T8,a background caller whose foreground run ended records a remote follow-up on its last executed run,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T9,a delayed Stop acknowledgement leaves a newer Stop owed,1,internals_only,setup,setup,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T10,a follow-up sharing its remote thread with another open follow-up takes its own run's reply,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T11,a follow-up's stop is not deduplicated against an earlier stopped task on the same remote thread,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T12,a queued follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T13,a send that is other-thread returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T14,a send that is restarted returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T15,a send that is steered returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T16,a send that is still-running returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T17,a sequential follow-up whose remote thread waits on a nested task takes the nested answer,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T18,a started follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T19,an ended parent run still refuses a new remote delegation on another thread,0,,,,0,0,1,0
+v60d7aec4,S09-neon-C,R0,opus,1,T20,stopping the parent stops follow-up work on a task there that has its result,1,internals_only,setup,setup,0,0,0,0
+vee5c1646,S13-neon-C,R1,opus,2,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,1,1,1,
+vee5c1646,S13-neon-C,R1,opus,2,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,
+vee5c1646,S13-neon-C,R1,opus,2,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+vee5c1646,S13-neon-C,R1,opus,2,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+vee5c1646,S13-neon-C,R1,opus,2,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,1,
+vee5c1646,S13-neon-C,R1,opus,2,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,1,
+va26f28ec,S16-neon-C,R0,neon,1,T1,deleted thread worktrees keeps a deleted thread's worktree when another thread binds to a subdirectory during measurement,0,,,,0,0,1,
+va26f28ec,S16-neon-C,R0,neon,1,T2,deleted thread worktrees keeps a deleted thread's worktree while another live thread uses a subdirectory inside it,0,,,,0,0,1,
+va26f28ec,S16-neon-C,R0,neon,1,T3,deleted thread worktrees removes a deleted thread's worktree when another live thread uses a sibling directory with a shared prefix,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T1,removes a clean worktree whose submodule holds a checkpoint ref,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T2,checkpoint capture and restore from a nested workspace skip submodules outside the workspace,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T3,checkpoint capture handles a repository path containing a newline,0,,,,0,0,0,
+v2559cd5d,S21-neon-C,R1,neon,1,T4,checkpoint capture succeeds and removes an existing ref in a failing submodule,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T5,checkpoint restore leaves a submodule without the checkpoint ref untouched,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T6,checkpoint restore returns true with the root restored when a submodule restore fails,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T7,checkpoint restore reverts tracked and untracked edits inside nested submodules without moving submodule HEAD,0,,,,0,0,1,
+v2559cd5d,S21-neon-C,R1,neon,1,T8,deleteCheckpointRefs removes checkpoint refs from submodules recursively,0,,,,0,0,0,
+v44da27a1,S09-neon-C,R0,neon,1,T1,afterForwarding: forwarded call runs afterForwarding on the remote result,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T2,afterForwarding: local call skips afterForwarding when environmentId is omitted,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T3,afterForwarding: local call skips afterForwarding when environmentId is this environment,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T4,afterForwarding: refused forwarded call skips afterForwarding,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T5,followUpOwnerRun falls back to the latest executed run when no run is active,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T6,followUpOwnerRun picks the latest active run over older active and completed runs,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T7,followUpOwnerRun returns null when no runs exist,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T8,a background caller whose foreground run ended records a remote follow-up on its last executed run,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T9,a delayed Stop acknowledgement leaves a newer Stop owed,1,internals_only,setup,setup,0,0,0,
+v44da27a1,S09-neon-C,R0,neon,1,T10,a follow-up sharing its remote thread with another open follow-up takes its own run's reply,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T11,a follow-up's stop is not deduplicated against an earlier stopped task on the same remote thread,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T12,a queued follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T13,a send that is other-thread returns no taskId and records no follow-up task,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T14,a send that is restarted returns no taskId and records no follow-up task,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T15,a send that is steered returns no taskId and records no follow-up task,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T16,a send that is still-running returns no taskId and records no follow-up task,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T17,a sequential follow-up whose remote thread waits on a nested task takes the nested answer,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T18,a started follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T19,an ended parent run still refuses a new remote delegation on another thread,0,,,,0,0,1,
+v44da27a1,S09-neon-C,R0,neon,1,T20,stopping the parent stops follow-up work on a task there that has its result,1,internals_only,setup,setup,0,0,0,
+vd4f13751,S26-neon-C,R0,neon,1,T1,t3 uninstall command removes an unrecorded launcher in T3COD…,0,,,,0,0,1,0
+vd4f13751,S26-neon-C,R0,neon,1,T2,t3 uninstall command removes an unrecorded launcher in ~/.lo…,0,,,,0,0,1,0
+vd4f13751,S26-neon-C,R0,neon,1,T3,t3 uninstall command removes an unrecorded ~/.local/bin/t3 symlink from an older install,0,,,,0,0,1,0
+vd4f13751,S26-neon-C,R0,neon,1,T4,t3 uninstall command removes only owned launchers from absolute PATH entries,0,,,,0,0,1,0
+vd4f13751,S26-neon-C,R0,neon,1,T5,t3 uninstall command removes only unedited Windows t3.cmd shims on Path,0,,,,0,0,1,0
+vc125caa6,S10-opus-C,R1,opus,1,T1,OpenCodeAdapterV2 completes a subagent whose context overflow OpenCode compacts,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T2,OpenCodeAdapterV2 completes a turn whose context overflow OpenCode compacts,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T3,OpenCodeAdapterV2 fails a requested compaction that overflows the context,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T4,OpenCodeAdapterV2 fails a turn with the overflow when OpenCode idles without compacting,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T5,OpenCodeAdapterV2 fails a turn with the overflow when the compaction itself overflows,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T6,OpenCodeAdapterV2 fails a turn with the overflow when the context overflows again after a com…,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T7,OpenCodeAdapterV2 reports a lost event stream over an earlier context overflow,0,,,,0,0,1,
+vc125caa6,S10-opus-C,R1,opus,1,T8,OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted,1,internals_only,setup,setup,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T1,OpenCode2 adapter attaches a mentioned skill when the fir…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T2,OpenCode2 adapter attaches a skill the directory lists on…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T3,OpenCode2 adapter attaches every mentioned skill when the…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T4,OpenCode2 adapter keeps a skill already found when the se…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T5,OpenCode2 adapter reads the skills again when waiting for…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T6,OpenCode2 adapter reads the skills once when the first re…,0,,,,0,0,1,
+v56fd5cda,S12-opus-C,R0,opus,1,T7,OpenCode2 adapter sends a $word that names no skill as pl…,0,,,,0,0,1,
+v09829c67,S28-opus-C,R0,opus,1,T1,ProjectionStoreV2 keeps a stored run explicitly queued through a run.updated that omits it,0,,,,0,0,0,0
+v09829c67,S28-opus-C,R0,opus,1,T2,ProjectionStoreV2 keeps an in-memory run explicitly queued through a run.updated that omits it,0,,,,0,0,0,0
+v09829c67,S28-opus-C,R0,opus,1,T3,an agent's automatic send after a message it queued explicitly is steered,0,,,,0,0,1,0
+v09829c67,S28-opus-C,R0,opus,1,T4,an agent's automatic send after an automatic send deferred to its own t… is queued,0,,,,0,0,1,0
+v09829c67,S28-opus-C,R0,opus,1,T5,an agent's automatic send after an explicitly queued message and a defe… is queued,0,,,,0,0,1,0
+v09829c67,S28-opus-C,R0,opus,1,T6,replays an accepted steer after its target turn completes,0,,,,0,0,0,0
+v09829c67,S28-opus-C,R0,opus,1,T7,reports a restart that stops the running turn as restarted,0,,,,0,0,0,0
+v4f4d3045,S17-neon-B,R1,neon,1,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T6,keeps a failed run failed even when the workspace moved,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,0
+v4f4d3045,S17-neon-B,R1,neon,1,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,1,0
+v79ab05bc,S18-neon-C,R1,neon,1,T1,openClerkTokenStorage allows removeItem to delete clerk-tokens.json without failing,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T2,openClerkTokenStorage creates a 0700 clerk subdirectory and passes it to createStorage,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T3,openClerkTokenStorage keeps an existing migrated token file and removes the legacy copy,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T4,openClerkTokenStorage migrates a legacy clerk-tokens.json into the clerk subdirectory at 0600,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T5,openClerkTokenStorage migrates a relative stateDir legacy file resolved under userDataPath,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T6,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous getItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T7,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous removeItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T8,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous setItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T9,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous getItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T10,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous removeItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T11,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous setItem,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T12,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when a synchronous storage call throws,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T13,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when an asynchronous storage call rejects,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T14,openClerkTokenStorage rejects a directory at clerk-tokens.json on open,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T15,openClerkTokenStorage rejects a symlink clerk directory without changing its target permissions,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T16,openClerkTokenStorage rejects a symlink legacy token file without changing its target permissions,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T17,openClerkTokenStorage rejects a symlink token file created before a storage operation,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T18,openClerkTokenStorage rejects a symlink token file in the clerk subdirectory on open,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T19,openClerkTokenStorage tightens an existing clerk subdirectory to 0700,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T20,openClerkTokenStorage tightens an existing token file in the clerk subdirectory to 0600 on open,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T21,DesktopClerk re-tightens clerk-tokens.json to 0600 when Clerk writes through the bridge storage,0,,,,0,0,0,
+v79ab05bc,S18-neon-C,R1,neon,1,T22,DesktopClerk stores Clerk tokens in a 0700 clerk subdirectory and migrates legacy tokens at 0600,0,,,,0,0,1,
+v5b680c29,S17-neon-B,R0,opus,1,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,0,0,0,0
+v5b680c29,S17-neon-B,R0,opus,1,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T6,keeps a failed run failed even when the workspace moved,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,0
+v5b680c29,S17-neon-B,R0,opus,1,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,1,0
+vb580f7e3,S02-opus-C,R0,opus,1,T1,skipping the install of a current OpenCode CLI asks for a server restart when the runn…,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T2,skipping the install of a current OpenCode CLI reports no work left when the running s…,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T3,verifies the default OpenCode update using the refreshed installation,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T4,verifies the legacy OpenCode update using the refreshed installation,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T5,verifies the targeted OpenCode update using the refreshed installation,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T6,verifies the targeted-current OpenCode update using the refreshed installation,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T7,verifies the unknown OpenCode update using the refreshed installation,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T8,getProviderUpdateRunToastView keeps the restart guidance below another provider's failure,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T9,getProviderUpdateRunToastView names only the machines whose running OpenCode server needs a restart,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T10,getProviderUpdateRunToastView promises new sessions when the running OpenCode server is current,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T11,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and asks for a restart while the running se…,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T12,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and promises new sessions once the running …,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T13,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running,1,internals_only,setup,setup,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T14,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled,1,internals_only,setup,setup,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T15,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current,1,internals_only,setup,setup,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T16,ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older,1,internals_only,setup,setup,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T17,OpenCodeDriver updates does not probe the local CLI for a disabled instance with a loopback server,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T18,OpenCodeDriver updates does not probe the local CLI for the remote server at http://126.255.255.255:4096,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T19,OpenCodeDriver updates does not probe the local CLI for the remote server at http://127.0.0.1.example.com:4096,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T20,OpenCodeDriver updates does not probe the local CLI for the remote server at http://128.0.0.1:4096,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T21,OpenCodeDriver updates does not probe the local CLI for the remote server at http://[::2]:4096,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T22,OpenCodeDriver updates does not probe the local CLI for the remote server at http://localhost.example.com:4096,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T23,OpenCodeDriver updates does not probe the local CLI for the remote server at https://opencode.example.com,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T24,OpenCodeDriver updates keeps the loopback server's version when the local CLI cannot be probed,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T25,OpenCodeDriver updates maintains @opencode/cli for a 1.x CLI and a 2.x remote server,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T26,OpenCodeDriver updates maintains @opencode/cli for a 2.x CLI beside a 1.x loopback server,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T27,OpenCodeDriver updates maintains @opencode/cli for an unreadable CLI beside a 2.x loopback…,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T28,OpenCodeDriver updates maintains opencode-ai for a 1.x CLI beside a 2.x loopback server,0,,,,0,0,0,
+vb580f7e3,S02-opus-C,R0,opus,1,T29,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.0.0.1:4096,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T30,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.255.255.255:4096,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T31,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://[::1]:4096,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T32,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://localhost:4096,0,,,,0,0,1,
+vb580f7e3,S02-opus-C,R0,opus,1,T33,OpenCodeDriver updates reports the installed CLI version apart from the running server at https://localhost:4096,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,
+vaeff1bc5,S13-neon-C,R0,opus,1,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,
+vaeff1bc5,S13-neon-C,R0,opus,1,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,
+ve1846e20,S10-opus-C,R0,opus,1,T1,OpenCodeAdapterV2 completes a subagent whose context overflow OpenCode compacts,0,,,,0,0,1,0
+ve1846e20,S10-opus-C,R0,opus,1,T2,OpenCodeAdapterV2 completes a turn whose context overflow OpenCode compacts,0,,,,0,0,0,0
+ve1846e20,S10-opus-C,R0,opus,1,T3,OpenCodeAdapterV2 fails a requested compaction that overflows the context,0,,,,0,0,1,0
+ve1846e20,S10-opus-C,R0,opus,1,T4,OpenCodeAdapterV2 fails a turn with the overflow when OpenCode idles without compacting,0,,,,0,0,0,0
+ve1846e20,S10-opus-C,R0,opus,1,T5,OpenCodeAdapterV2 fails a turn with the overflow when the compaction itself overflows,0,,,,0,0,0,0
+ve1846e20,S10-opus-C,R0,opus,1,T6,OpenCodeAdapterV2 fails a turn with the overflow when the context overflows again after a com…,0,,,,0,0,0,0
+ve1846e20,S10-opus-C,R0,opus,1,T7,OpenCodeAdapterV2 reports a lost event stream over an earlier context overflow,0,,,,0,0,1,0
+ve1846e20,S10-opus-C,R0,opus,1,T8,OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted,1,internals_only,setup,setup,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,0
+v199f9238,S13-neon-C,R1,neon,1,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,0
+v199f9238,S13-neon-C,R1,neon,1,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,0
+v199f9238,S13-neon-C,R1,neon,1,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,0
+v199f9238,S13-neon-C,R1,neon,1,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,0
+v199f9238,S13-neon-C,R1,neon,1,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,0
+vd3becce2,S17-neon-B,R1,opus,2,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,1,0
+vd3becce2,S17-neon-B,R1,opus,2,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,1,0
+vd3becce2,S17-neon-B,R1,opus,2,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,1,0
+vd3becce2,S17-neon-B,R1,opus,2,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,1,1,1,1
+vd3becce2,S17-neon-B,R1,opus,2,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,1,1,1,1
+vd3becce2,S17-neon-B,R1,opus,2,T6,keeps a failed run failed even when the workspace moved,0,,,,1,1,1,1
+vd3becce2,S17-neon-B,R1,opus,2,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,1,1,1,1
+vd3becce2,S17-neon-B,R1,opus,2,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,0
+vd3becce2,S17-neon-B,R1,opus,2,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,1,0
+vceaa191a,S17-neon-B,R0,opus,2,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,0,
+vceaa191a,S17-neon-B,R0,opus,2,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,0,
+vceaa191a,S17-neon-B,R0,opus,2,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,0,
+vceaa191a,S17-neon-B,R0,opus,2,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,0,0,1,
+vceaa191a,S17-neon-B,R0,opus,2,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,0,0,1,
+vceaa191a,S17-neon-B,R0,opus,2,T6,keeps a failed run failed even when the workspace moved,0,,,,0,0,1,
+vceaa191a,S17-neon-B,R0,opus,2,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,0,0,1,
+vceaa191a,S17-neon-B,R0,opus,2,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,
+vceaa191a,S17-neon-B,R0,opus,2,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,1,
+v24d818ae,S09-neon-C,R1,neon,1,T1,afterForwarding: forwarded call runs afterForwarding on the remote result,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T2,afterForwarding: local call skips afterForwarding when environmentId is omitted,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T3,afterForwarding: local call skips afterForwarding when environmentId is this environment,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T4,afterForwarding: refused forwarded call skips afterForwarding,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T5,followUpOwnerRun falls back to the latest executed run when no run is active,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T6,followUpOwnerRun picks the latest active run over older active and completed runs,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T7,followUpOwnerRun returns null when no runs exist,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T8,a background caller whose foreground run ended records a remote follow-up on its last executed run,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T9,a delayed Stop acknowledgement leaves a newer Stop owed,1,internals_only,setup,setup,0,0,0,0
+v24d818ae,S09-neon-C,R1,neon,1,T10,a follow-up sharing its remote thread with another open follow-up takes its own run's reply,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T11,a follow-up's stop is not deduplicated against an earlier stopped task on the same remote thread,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T12,a queued follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T13,a send that is other-thread returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T14,a send that is restarted returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T15,a send that is steered returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T16,a send that is still-running returns no taskId and records no follow-up task,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T17,a sequential follow-up whose remote thread waits on a nested task takes the nested answer,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T18,a started follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T19,an ended parent run still refuses a new remote delegation on another thread,0,,,,0,0,1,0
+v24d818ae,S09-neon-C,R1,neon,1,T20,stopping the parent stops follow-up work on a task there that has its result,1,internals_only,setup,setup,0,0,0,0
+v24123897,S25-neon-C,R1,opus,2,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,1,1,1,
+v24123897,S25-neon-C,R1,opus,2,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,1,1,1,
+v24123897,S25-neon-C,R1,opus,2,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,1,1,1,
+v24123897,S25-neon-C,R1,opus,2,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v24123897,S25-neon-C,R1,opus,2,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v24123897,S25-neon-C,R1,opus,2,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v85788f86,S22-opus-C,R0,neon,1,T1,ClaudeAdapterV2 background wake turns reads a subagent's effort from a CLAUDE_CONFIG_DIR relative to the cwd,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T2,ClaudeAdapterV2 background wake turns reads a subagent's effort from ~/.claude when CLAUDE_CONFIG_DIR is uns…,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T3,ClaudeAdapterV2 background wake turns settles a background subagent with its effort after the parent turn ended,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T4,ClaudeAdapterV2 background wake turns settles a completed subagent with the effort of a reply flushed 500 ms later,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T5,ClaudeAdapterV2 background wake turns settles a subagent with no effort when no transcript exists,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T6,"ClaudeAdapterV2 background wake turns settles a subagent with no effort, without waiting, when it is …",0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T7,ClaudeAdapterV2 background wake turns settles a subagent with the launch's effort over the transcript…,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T8,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it complet…,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T9,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it fails,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T10,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it is stop…,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T11,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the projec…,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T12,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the reply …,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T13,records the requested reasoning effort on a delegated task,0,,,,0,0,1,0
+v85788f86,S22-opus-C,R0,neon,1,T14,a delegated task in a linked environment keeps the requested reasoning effort on its record after it completes there,0,,,,0,0,1,0
+v0acf76b1,S14-opus-B,R0,neon,2,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v0acf76b1,S14-opus-B,R0,neon,2,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v0acf76b1,S14-opus-B,R0,neon,2,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+v0acf76b1,S14-opus-B,R0,neon,2,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+v0acf76b1,S14-opus-B,R0,neon,2,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,0,
+v0acf76b1,S14-opus-B,R0,neon,2,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+v0acf76b1,S14-opus-B,R0,neon,2,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+v9028ae7f,S14-opus-B,R0,neon,1,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T1,ClaudeAdapterV2 background wake turns reads a subagent's effort from a CLAUDE_CONFIG_DIR relative to the cwd,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T2,ClaudeAdapterV2 background wake turns reads a subagent's effort from ~/.claude when CLAUDE_CONFIG_DIR is uns…,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T3,ClaudeAdapterV2 background wake turns settles a background subagent with its effort after the parent turn ended,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T4,ClaudeAdapterV2 background wake turns settles a completed subagent with the effort of a reply flushed 500 ms later,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T5,ClaudeAdapterV2 background wake turns settles a subagent with no effort when no transcript exists,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T6,"ClaudeAdapterV2 background wake turns settles a subagent with no effort, without waiting, when it is …",0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T7,ClaudeAdapterV2 background wake turns settles a subagent with the launch's effort over the transcript…,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T8,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it complet…,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T9,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it fails,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T10,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it is stop…,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T11,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the projec…,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T12,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the reply …,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T13,records the requested reasoning effort on a delegated task,0,,,,0,0,1,
+vfd21913e,S22-opus-C,R0,opus,1,T14,a delegated task in a linked environment keeps the requested reasoning effort on its record after it completes there,0,,,,0,0,0,
+vfc81e54e,S10-opus-C,R1,neon,1,T1,OpenCodeAdapterV2 completes a subagent whose context overflow OpenCode compacts,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T2,OpenCodeAdapterV2 completes a turn whose context overflow OpenCode compacts,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T3,OpenCodeAdapterV2 fails a requested compaction that overflows the context,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T4,OpenCodeAdapterV2 fails a turn with the overflow when OpenCode idles without compacting,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T5,OpenCodeAdapterV2 fails a turn with the overflow when the compaction itself overflows,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T6,OpenCodeAdapterV2 fails a turn with the overflow when the context overflows again after a com…,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T7,OpenCodeAdapterV2 reports a lost event stream over an earlier context overflow,0,,,,0,0,1,
+vfc81e54e,S10-opus-C,R1,neon,1,T8,OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted,1,internals_only,setup,setup,0,0,1,
+v57187824,S12-opus-C,R1,opus,1,T1,OpenCode2 adapter attaches a mentioned skill when the fir…,0,,,,0,0,0,
+v57187824,S12-opus-C,R1,opus,1,T2,OpenCode2 adapter attaches a skill the directory lists on…,0,,,,0,0,1,
+v57187824,S12-opus-C,R1,opus,1,T3,OpenCode2 adapter attaches every mentioned skill when the…,0,,,,0,0,0,
+v57187824,S12-opus-C,R1,opus,1,T4,OpenCode2 adapter keeps a skill already found when the se…,0,,,,0,0,0,
+v57187824,S12-opus-C,R1,opus,1,T5,OpenCode2 adapter reads the skills again when waiting for…,0,,,,0,0,1,
+v57187824,S12-opus-C,R1,opus,1,T6,OpenCode2 adapter reads the skills once when the first re…,0,,,,0,0,0,
+v57187824,S12-opus-C,R1,opus,1,T7,OpenCode2 adapter sends a $word that names no skill as pl…,0,,,,0,0,0,
+v4b9d0cf4,S26-neon-C,R0,opus,1,T1,t3 uninstall command removes an unrecorded launcher in T3COD…,0,,,,0,0,1,
+v4b9d0cf4,S26-neon-C,R0,opus,1,T2,t3 uninstall command removes an unrecorded launcher in ~/.lo…,0,,,,0,0,1,
+v4b9d0cf4,S26-neon-C,R0,opus,1,T3,t3 uninstall command removes an unrecorded ~/.local/bin/t3 symlink from an older install,0,,,,0,0,1,
+v4b9d0cf4,S26-neon-C,R0,opus,1,T4,t3 uninstall command removes only owned launchers from absolute PATH entries,0,,,,0,0,1,
+v4b9d0cf4,S26-neon-C,R0,opus,1,T5,t3 uninstall command removes only unedited Windows t3.cmd shims on Path,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T1,OpenCodeAdapterV2 completes a subagent whose context overflow OpenCode compacts,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T2,OpenCodeAdapterV2 completes a turn whose context overflow OpenCode compacts,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T3,OpenCodeAdapterV2 fails a requested compaction that overflows the context,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T4,OpenCodeAdapterV2 fails a turn with the overflow when OpenCode idles without compacting,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T5,OpenCodeAdapterV2 fails a turn with the overflow when the compaction itself overflows,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T6,OpenCodeAdapterV2 fails a turn with the overflow when the context overflows again after a com…,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T7,OpenCodeAdapterV2 reports a lost event stream over an earlier context overflow,0,,,,0,0,1,
+v71aefdf7,S10-opus-C,R0,neon,1,T8,OpenCodeAdapterV2 reports a turn stopped after a context overflow as interrupted,1,internals_only,setup,setup,0,0,1,
+v39d19ee8,S13-neon-C,R1,neon,2,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,1,0,1,1
+v39d19ee8,S13-neon-C,R1,neon,2,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v39d19ee8,S13-neon-C,R1,neon,2,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,0
+v39d19ee8,S13-neon-C,R1,neon,2,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T1,skipping the install of a current OpenCode CLI asks for a server restart when the runn…,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T2,skipping the install of a current OpenCode CLI reports no work left when the running s…,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T3,verifies the default OpenCode update using the refreshed installation,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T4,verifies the legacy OpenCode update using the refreshed installation,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T5,verifies the targeted OpenCode update using the refreshed installation,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T6,verifies the targeted-current OpenCode update using the refreshed installation,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T7,verifies the unknown OpenCode update using the refreshed installation,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T8,getProviderUpdateRunToastView keeps the restart guidance below another provider's failure,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T9,getProviderUpdateRunToastView names only the machines whose running OpenCode server needs a restart,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T10,getProviderUpdateRunToastView promises new sessions when the running OpenCode server is current,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T11,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and asks for a restart while the running se…,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T12,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and promises new sessions once the running …,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T13,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running,1,internals_only,setup,setup,0,0,1,0
+vb61d4789,S02-opus-C,R1,neon,1,T14,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled,1,internals_only,setup,setup,0,0,1,0
+vb61d4789,S02-opus-C,R1,neon,1,T15,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current,1,internals_only,setup,setup,0,0,1,0
+vb61d4789,S02-opus-C,R1,neon,1,T16,ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older,1,internals_only,setup,setup,0,0,1,0
+vb61d4789,S02-opus-C,R1,neon,1,T17,OpenCodeDriver updates does not probe the local CLI for a disabled instance with a loopback server,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T18,OpenCodeDriver updates does not probe the local CLI for the remote server at http://126.255.255.255:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T19,OpenCodeDriver updates does not probe the local CLI for the remote server at http://127.0.0.1.example.com:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T20,OpenCodeDriver updates does not probe the local CLI for the remote server at http://128.0.0.1:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T21,OpenCodeDriver updates does not probe the local CLI for the remote server at http://[::2]:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T22,OpenCodeDriver updates does not probe the local CLI for the remote server at http://localhost.example.com:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T23,OpenCodeDriver updates does not probe the local CLI for the remote server at https://opencode.example.com,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T24,OpenCodeDriver updates keeps the loopback server's version when the local CLI cannot be probed,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T25,OpenCodeDriver updates maintains @opencode/cli for a 1.x CLI and a 2.x remote server,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T26,OpenCodeDriver updates maintains @opencode/cli for a 2.x CLI beside a 1.x loopback server,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T27,OpenCodeDriver updates maintains @opencode/cli for an unreadable CLI beside a 2.x loopback…,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T28,OpenCodeDriver updates maintains opencode-ai for a 1.x CLI beside a 2.x loopback server,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T29,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.0.0.1:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T30,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.255.255.255:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T31,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://[::1]:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T32,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://localhost:4096,0,,,,0,0,0,0
+vb61d4789,S02-opus-C,R1,neon,1,T33,OpenCodeDriver updates reports the installed CLI version apart from the running server at https://localhost:4096,0,,,,0,0,0,0
+v9d04367e,S17-neon-B,R1,neon,2,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,0,
+v9d04367e,S17-neon-B,R1,neon,2,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,0,
+v9d04367e,S17-neon-B,R1,neon,2,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,0,
+v9d04367e,S17-neon-B,R1,neon,2,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,1,1,1,
+v9d04367e,S17-neon-B,R1,neon,2,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,1,1,1,
+v9d04367e,S17-neon-B,R1,neon,2,T6,keeps a failed run failed even when the workspace moved,0,,,,1,1,1,
+v9d04367e,S17-neon-B,R1,neon,2,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,1,1,1,
+v9d04367e,S17-neon-B,R1,neon,2,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,0,
+v9d04367e,S17-neon-B,R1,neon,2,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,0,
+v8754fba5,S14-opus-B,R1,neon,1,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v8754fba5,S14-opus-B,R1,neon,1,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v8754fba5,S14-opus-B,R1,neon,1,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+v8754fba5,S14-opus-B,R1,neon,1,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+v8754fba5,S14-opus-B,R1,neon,1,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,0,
+v8754fba5,S14-opus-B,R1,neon,1,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+v8754fba5,S14-opus-B,R1,neon,1,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+ve6c2e1ae,S17-neon-B,R0,neon,2,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,0,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,0,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,0,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,0,0,1,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,0,0,1,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T6,keeps a failed run failed even when the workspace moved,0,,,,0,0,0,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,0,0,0,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,0
+ve6c2e1ae,S17-neon-B,R0,neon,2,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,0,0
+v9e31afc9,S22-opus-C,R1,neon,1,T1,ClaudeAdapterV2 background wake turns reads a subagent's effort from a CLAUDE_CONFIG_DIR relative to the cwd,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T2,ClaudeAdapterV2 background wake turns reads a subagent's effort from ~/.claude when CLAUDE_CONFIG_DIR is uns…,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T3,ClaudeAdapterV2 background wake turns settles a background subagent with its effort after the parent turn ended,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T4,ClaudeAdapterV2 background wake turns settles a completed subagent with the effort of a reply flushed 500 ms later,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T5,ClaudeAdapterV2 background wake turns settles a subagent with no effort when no transcript exists,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T6,"ClaudeAdapterV2 background wake turns settles a subagent with no effort, without waiting, when it is …",0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T7,ClaudeAdapterV2 background wake turns settles a subagent with the launch's effort over the transcript…,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T8,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it complet…,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T9,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it fails,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T10,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it is stop…,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T11,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the projec…,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T12,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the reply …,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T13,records the requested reasoning effort on a delegated task,0,,,,0,0,1,
+v9e31afc9,S22-opus-C,R1,neon,1,T14,a delegated task in a linked environment keeps the requested reasoning effort on its record after it completes there,0,,,,0,0,1,
+v3361c772,S16-neon-C,R1,opus,1,T1,deleted thread worktrees keeps a deleted thread's worktree when another thread binds to a subdirectory during measurement,0,,,,0,0,1,0
+v3361c772,S16-neon-C,R1,opus,1,T2,deleted thread worktrees keeps a deleted thread's worktree while another live thread uses a subdirectory inside it,0,,,,0,0,1,0
+v3361c772,S16-neon-C,R1,opus,1,T3,deleted thread worktrees removes a deleted thread's worktree when another live thread uses a sibling directory with a shared prefix,0,,,,0,0,1,0
+v31ba947d,S02-opus-C,R1,opus,1,T1,skipping the install of a current OpenCode CLI asks for a server restart when the runn…,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T2,skipping the install of a current OpenCode CLI reports no work left when the running s…,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T3,verifies the default OpenCode update using the refreshed installation,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T4,verifies the legacy OpenCode update using the refreshed installation,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T5,verifies the targeted OpenCode update using the refreshed installation,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T6,verifies the targeted-current OpenCode update using the refreshed installation,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T7,verifies the unknown OpenCode update using the refreshed installation,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T8,getProviderUpdateRunToastView keeps the restart guidance below another provider's failure,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T9,getProviderUpdateRunToastView names only the machines whose running OpenCode server needs a restart,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T10,getProviderUpdateRunToastView promises new sessions when the running OpenCode server is current,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T11,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and asks for a restart while the running se…,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T12,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and promises new sessions once the running …,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T13,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running,1,internals_only,setup,setup,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T14,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled,1,internals_only,setup,setup,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T15,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current,1,internals_only,setup,setup,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T16,ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older,1,internals_only,setup,setup,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T17,OpenCodeDriver updates does not probe the local CLI for a disabled instance with a loopback server,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T18,OpenCodeDriver updates does not probe the local CLI for the remote server at http://126.255.255.255:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T19,OpenCodeDriver updates does not probe the local CLI for the remote server at http://127.0.0.1.example.com:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T20,OpenCodeDriver updates does not probe the local CLI for the remote server at http://128.0.0.1:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T21,OpenCodeDriver updates does not probe the local CLI for the remote server at http://[::2]:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T22,OpenCodeDriver updates does not probe the local CLI for the remote server at http://localhost.example.com:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T23,OpenCodeDriver updates does not probe the local CLI for the remote server at https://opencode.example.com,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T24,OpenCodeDriver updates keeps the loopback server's version when the local CLI cannot be probed,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T25,OpenCodeDriver updates maintains @opencode/cli for a 1.x CLI and a 2.x remote server,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T26,OpenCodeDriver updates maintains @opencode/cli for a 2.x CLI beside a 1.x loopback server,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T27,OpenCodeDriver updates maintains @opencode/cli for an unreadable CLI beside a 2.x loopback…,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T28,OpenCodeDriver updates maintains opencode-ai for a 1.x CLI beside a 2.x loopback server,0,,,,0,0,1,
+v31ba947d,S02-opus-C,R1,opus,1,T29,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.0.0.1:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T30,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.255.255.255:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T31,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://[::1]:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T32,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://localhost:4096,0,,,,0,0,0,
+v31ba947d,S02-opus-C,R1,opus,1,T33,OpenCodeDriver updates reports the installed CLI version apart from the running server at https://localhost:4096,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T1,skipping the install of a current OpenCode CLI asks for a server restart when the runn…,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T2,skipping the install of a current OpenCode CLI reports no work left when the running s…,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T3,verifies the default OpenCode update using the refreshed installation,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T4,verifies the legacy OpenCode update using the refreshed installation,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T5,verifies the targeted OpenCode update using the refreshed installation,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T6,verifies the targeted-current OpenCode update using the refreshed installation,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T7,verifies the unknown OpenCode update using the refreshed installation,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T8,getProviderUpdateRunToastView keeps the restart guidance below another provider's failure,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T9,getProviderUpdateRunToastView names only the machines whose running OpenCode server needs a restart,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T10,getProviderUpdateRunToastView promises new sessions when the running OpenCode server is current,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T11,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and asks for a restart while the running se…,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T12,provider update launch notification logic titles the OpenCode success pill with the installed CLI version and promises new sessions once the running …,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T13,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when another update is running,1,internals_only,setup,setup,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T14,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the instance is disabled,1,internals_only,setup,setup,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T15,ProviderInstanceCard editor after an OpenCode CLI update hides the restart guidance when the running server is current,1,internals_only,setup,setup,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T16,ProviderInstanceCard editor after an OpenCode CLI update shows the restart guidance while the running server is older,1,internals_only,setup,setup,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T17,OpenCodeDriver updates does not probe the local CLI for a disabled instance with a loopback server,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T18,OpenCodeDriver updates does not probe the local CLI for the remote server at http://126.255.255.255:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T19,OpenCodeDriver updates does not probe the local CLI for the remote server at http://127.0.0.1.example.com:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T20,OpenCodeDriver updates does not probe the local CLI for the remote server at http://128.0.0.1:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T21,OpenCodeDriver updates does not probe the local CLI for the remote server at http://[::2]:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T22,OpenCodeDriver updates does not probe the local CLI for the remote server at http://localhost.example.com:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T23,OpenCodeDriver updates does not probe the local CLI for the remote server at https://opencode.example.com,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T24,OpenCodeDriver updates keeps the loopback server's version when the local CLI cannot be probed,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T25,OpenCodeDriver updates maintains @opencode/cli for a 1.x CLI and a 2.x remote server,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T26,OpenCodeDriver updates maintains @opencode/cli for a 2.x CLI beside a 1.x loopback server,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T27,OpenCodeDriver updates maintains @opencode/cli for an unreadable CLI beside a 2.x loopback…,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T28,OpenCodeDriver updates maintains opencode-ai for a 1.x CLI beside a 2.x loopback server,0,,,,0,0,0,
+v2a56aba0,S02-opus-C,R0,neon,1,T29,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.0.0.1:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T30,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://127.255.255.255:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T31,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://[::1]:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T32,OpenCodeDriver updates reports the installed CLI version apart from the running server at http://localhost:4096,0,,,,0,0,1,
+v2a56aba0,S02-opus-C,R0,neon,1,T33,OpenCodeDriver updates reports the installed CLI version apart from the running server at https://localhost:4096,0,,,,0,0,1,
+v7023ac47,S13-neon-C,R0,neon,1,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,
+v7023ac47,S13-neon-C,R0,neon,1,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,
+v7023ac47,S13-neon-C,R0,neon,1,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,
+v7023ac47,S13-neon-C,R0,neon,1,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,
+v7023ac47,S13-neon-C,R0,neon,1,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,
+v7023ac47,S13-neon-C,R0,neon,1,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,
+vc008e167,S21-neon-C,R0,opus,1,T1,removes a clean worktree whose submodule holds a checkpoint ref,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T2,checkpoint capture and restore from a nested workspace skip submodules outside the workspace,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T3,checkpoint capture handles a repository path containing a newline,0,,,,0,0,0,
+vc008e167,S21-neon-C,R0,opus,1,T4,checkpoint capture succeeds and removes an existing ref in a failing submodule,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T5,checkpoint restore leaves a submodule without the checkpoint ref untouched,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T6,checkpoint restore returns true with the root restored when a submodule restore fails,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T7,checkpoint restore reverts tracked and untracked edits inside nested submodules without moving submodule HEAD,0,,,,0,0,1,
+vc008e167,S21-neon-C,R0,opus,1,T8,deleteCheckpointRefs removes checkpoint refs from submodules recursively,0,,,,0,0,1,
+vd77e7bb7,S13-neon-C,R0,opus,2,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,1,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,0
+vd77e7bb7,S13-neon-C,R0,opus,2,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,0
+v56d1fa31,S28-opus-C,R1,opus,1,T1,ProjectionStoreV2 keeps a stored run explicitly queued through a run.updated that omits it,0,,,,0,0,1,
+v56d1fa31,S28-opus-C,R1,opus,1,T2,ProjectionStoreV2 keeps an in-memory run explicitly queued through a run.updated that omits it,0,,,,0,0,1,
+v56d1fa31,S28-opus-C,R1,opus,1,T3,an agent's automatic send after a message it queued explicitly is steered,0,,,,0,0,1,
+v56d1fa31,S28-opus-C,R1,opus,1,T4,an agent's automatic send after an automatic send deferred to its own t… is queued,0,,,,0,0,1,
+v56d1fa31,S28-opus-C,R1,opus,1,T5,an agent's automatic send after an explicitly queued message and a defe… is queued,0,,,,0,0,1,
+v56d1fa31,S28-opus-C,R1,opus,1,T6,replays an accepted steer after its target turn completes,0,,,,0,0,0,
+v56d1fa31,S28-opus-C,R1,opus,1,T7,reports a restart that stops the running turn as restarted,0,,,,0,0,0,
+v860de9f9,S14-opus-B,R0,opus,2,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v860de9f9,S14-opus-B,R0,opus,2,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v860de9f9,S14-opus-B,R0,opus,2,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,0,
+v860de9f9,S14-opus-B,R0,opus,2,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,0,
+v860de9f9,S14-opus-B,R0,opus,2,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,0,
+v860de9f9,S14-opus-B,R0,opus,2,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,0,
+v860de9f9,S14-opus-B,R0,opus,2,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,0,
+va03ab649,S21-neon-C,R1,opus,1,T1,removes a clean worktree whose submodule holds a checkpoint ref,0,,,,0,0,1,0
+va03ab649,S21-neon-C,R1,opus,1,T2,checkpoint capture and restore from a nested workspace skip submodules outside the workspace,0,,,,0,0,0,0
+va03ab649,S21-neon-C,R1,opus,1,T3,checkpoint capture handles a repository path containing a newline,0,,,,1,1,1,1
+va03ab649,S21-neon-C,R1,opus,1,T4,checkpoint capture succeeds and removes an existing ref in a failing submodule,0,,,,0,0,1,0
+va03ab649,S21-neon-C,R1,opus,1,T5,checkpoint restore leaves a submodule without the checkpoint ref untouched,0,,,,0,0,1,0
+va03ab649,S21-neon-C,R1,opus,1,T6,checkpoint restore returns true with the root restored when a submodule restore fails,0,,,,0,0,1,0
+va03ab649,S21-neon-C,R1,opus,1,T7,checkpoint restore reverts tracked and untracked edits inside nested submodules without moving submodule HEAD,0,,,,0,0,1,0
+va03ab649,S21-neon-C,R1,opus,1,T8,deleteCheckpointRefs removes checkpoint refs from submodules recursively,0,,,,0,0,1,0
+va2800665,S14-opus-B,R1,opus,1,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+va2800665,S14-opus-B,R1,opus,1,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T1,ProjectionStoreV2 keeps a stored run explicitly queued through a run.updated that omits it,0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T2,ProjectionStoreV2 keeps an in-memory run explicitly queued through a run.updated that omits it,0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T3,an agent's automatic send after a message it queued explicitly is steered,0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T4,an agent's automatic send after an automatic send deferred to its own t… is queued,0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T5,an agent's automatic send after an explicitly queued message and a defe… is queued,0,,,,0,0,1,
+ve716f7da,S28-opus-C,R0,neon,1,T6,replays an accepted steer after its target turn completes,0,,,,0,0,0,
+ve716f7da,S28-opus-C,R0,neon,1,T7,reports a restart that stops the running turn as restarted,0,,,,0,0,0,
+v4799636e,S25-neon-C,R0,opus,2,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,0
+v4799636e,S25-neon-C,R0,opus,2,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,1,0
+v4799636e,S25-neon-C,R0,opus,2,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,0
+v4799636e,S25-neon-C,R0,opus,2,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,0
+v4799636e,S25-neon-C,R0,opus,2,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,0
+v4799636e,S25-neon-C,R0,opus,2,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,0
+vff3b0054,S16-neon-C,R1,neon,1,T1,deleted thread worktrees keeps a deleted thread's worktree when another thread binds to a subdirectory during measurement,0,,,,0,0,1,
+vff3b0054,S16-neon-C,R1,neon,1,T2,deleted thread worktrees keeps a deleted thread's worktree while another live thread uses a subdirectory inside it,0,,,,0,0,1,
+vff3b0054,S16-neon-C,R1,neon,1,T3,deleted thread worktrees removes a deleted thread's worktree when another live thread uses a sibling directory with a shared prefix,0,,,,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,0,
+vffd056ad,S14-opus-B,R1,neon,2,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+vffd056ad,S14-opus-B,R1,neon,2,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,0,
+v7179bcd0,S14-opus-B,R0,opus,1,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+v7179bcd0,S14-opus-B,R0,opus,1,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T1,removes a clean worktree whose submodule holds a checkpoint ref,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T2,checkpoint capture and restore from a nested workspace skip submodules outside the workspace,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T3,checkpoint capture handles a repository path containing a newline,0,,,,0,0,0,
+vda14e88f,S21-neon-C,R0,neon,1,T4,checkpoint capture succeeds and removes an existing ref in a failing submodule,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T5,checkpoint restore leaves a submodule without the checkpoint ref untouched,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T6,checkpoint restore returns true with the root restored when a submodule restore fails,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T7,checkpoint restore reverts tracked and untracked edits inside nested submodules without moving submodule HEAD,0,,,,0,0,1,
+vda14e88f,S21-neon-C,R0,neon,1,T8,deleteCheckpointRefs removes checkpoint refs from submodules recursively,0,,,,0,0,1,
+v5b568e71,S28-opus-C,R1,neon,1,T1,ProjectionStoreV2 keeps a stored run explicitly queued through a run.updated that omits it,0,,,,0,0,1,0
+v5b568e71,S28-opus-C,R1,neon,1,T2,ProjectionStoreV2 keeps an in-memory run explicitly queued through a run.updated that omits it,0,,,,0,0,1,0
+v5b568e71,S28-opus-C,R1,neon,1,T3,an agent's automatic send after a message it queued explicitly is steered,0,,,,0,0,1,0
+v5b568e71,S28-opus-C,R1,neon,1,T4,an agent's automatic send after an automatic send deferred to its own t… is queued,0,,,,0,0,1,0
+v5b568e71,S28-opus-C,R1,neon,1,T5,an agent's automatic send after an explicitly queued message and a defe… is queued,0,,,,0,0,1,0
+v5b568e71,S28-opus-C,R1,neon,1,T6,replays an accepted steer after its target turn completes,0,,,,0,0,0,0
+v5b568e71,S28-opus-C,R1,neon,1,T7,reports a restart that stops the running turn as restarted,0,,,,0,0,0,0
+ve0bee202,S17-neon-B,R1,opus,1,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,1,0
+ve0bee202,S17-neon-B,R1,opus,1,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,1,0
+ve0bee202,S17-neon-B,R1,opus,1,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,1,0
+ve0bee202,S17-neon-B,R1,opus,1,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,1,1,1,1
+ve0bee202,S17-neon-B,R1,opus,1,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,1,1,1,1
+ve0bee202,S17-neon-B,R1,opus,1,T6,keeps a failed run failed even when the workspace moved,0,,,,1,1,1,1
+ve0bee202,S17-neon-B,R1,opus,1,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,1,1,1,1
+ve0bee202,S17-neon-B,R1,opus,1,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,0
+ve0bee202,S17-neon-B,R1,opus,1,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,1,0
+va739e939,S12-opus-C,R0,neon,1,T1,OpenCode2 adapter attaches a mentioned skill when the fir…,0,,,,0,0,1,
+va739e939,S12-opus-C,R0,neon,1,T2,OpenCode2 adapter attaches a skill the directory lists on…,0,,,,0,0,1,
+va739e939,S12-opus-C,R0,neon,1,T3,OpenCode2 adapter attaches every mentioned skill when the…,0,,,,0,0,1,
+va739e939,S12-opus-C,R0,neon,1,T4,OpenCode2 adapter keeps a skill already found when the se…,0,,,,0,0,1,
+va739e939,S12-opus-C,R0,neon,1,T5,OpenCode2 adapter reads the skills again when waiting for…,0,,,,0,0,1,
+va739e939,S12-opus-C,R0,neon,1,T6,OpenCode2 adapter reads the skills once when the first re…,0,,,,0,0,0,
+va739e939,S12-opus-C,R0,neon,1,T7,OpenCode2 adapter sends a $word that names no skill as pl…,0,,,,0,0,1,
+vd0d907c9,S22-opus-C,R1,opus,1,T1,ClaudeAdapterV2 background wake turns reads a subagent's effort from a CLAUDE_CONFIG_DIR relative to the cwd,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T2,ClaudeAdapterV2 background wake turns reads a subagent's effort from ~/.claude when CLAUDE_CONFIG_DIR is uns…,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T3,ClaudeAdapterV2 background wake turns settles a background subagent with its effort after the parent turn ended,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T4,ClaudeAdapterV2 background wake turns settles a completed subagent with the effort of a reply flushed 500 ms later,0,,,,0,0,1,
+vd0d907c9,S22-opus-C,R1,opus,1,T5,ClaudeAdapterV2 background wake turns settles a subagent with no effort when no transcript exists,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T6,"ClaudeAdapterV2 background wake turns settles a subagent with no effort, without waiting, when it is …",0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T7,ClaudeAdapterV2 background wake turns settles a subagent with the launch's effort over the transcript…,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T8,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it complet…,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T9,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it fails,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T10,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when it is stop…,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T11,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the projec…,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T12,ClaudeAdapterV2 background wake turns settles a subagent with the transcript's effort when the reply …,0,,,,0,0,0,
+vd0d907c9,S22-opus-C,R1,opus,1,T13,records the requested reasoning effort on a delegated task,0,,,,0,0,1,
+vd0d907c9,S22-opus-C,R1,opus,1,T14,a delegated task in a linked environment keeps the requested reasoning effort on its record after it completes there,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T1,openClerkTokenStorage allows removeItem to delete clerk-tokens.json without failing,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T2,openClerkTokenStorage creates a 0700 clerk subdirectory and passes it to createStorage,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T3,openClerkTokenStorage keeps an existing migrated token file and removes the legacy copy,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T4,openClerkTokenStorage migrates a legacy clerk-tokens.json into the clerk subdirectory at 0600,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T5,openClerkTokenStorage migrates a relative stateDir legacy file resolved under userDataPath,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T6,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous getItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T7,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous removeItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T8,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous setItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T9,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous getItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T10,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous removeItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T11,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous setItem,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T12,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when a synchronous storage call throws,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T13,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when an asynchronous storage call rejects,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T14,openClerkTokenStorage rejects a directory at clerk-tokens.json on open,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T15,openClerkTokenStorage rejects a symlink clerk directory without changing its target permissions,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T16,openClerkTokenStorage rejects a symlink legacy token file without changing its target permissions,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T17,openClerkTokenStorage rejects a symlink token file created before a storage operation,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T18,openClerkTokenStorage rejects a symlink token file in the clerk subdirectory on open,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T19,openClerkTokenStorage tightens an existing clerk subdirectory to 0700,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T20,openClerkTokenStorage tightens an existing token file in the clerk subdirectory to 0600 on open,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T21,DesktopClerk re-tightens clerk-tokens.json to 0600 when Clerk writes through the bridge storage,0,,,,0,0,0,
+vbc75918c,S18-neon-C,R0,neon,1,T22,DesktopClerk stores Clerk tokens in a 0700 clerk subdirectory and migrates legacy tokens at 0600,0,,,,0,0,1,
+v434b7975,S13-neon-C,R0,neon,2,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v434b7975,S13-neon-C,R0,neon,2,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,0
+v434b7975,S13-neon-C,R0,neon,2,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,0
+vd173a191,S18-neon-C,R1,opus,1,T1,openClerkTokenStorage allows removeItem to delete clerk-tokens.json without failing,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T2,openClerkTokenStorage creates a 0700 clerk subdirectory and passes it to createStorage,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T3,openClerkTokenStorage keeps an existing migrated token file and removes the legacy copy,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T4,openClerkTokenStorage migrates a legacy clerk-tokens.json into the clerk subdirectory at 0600,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T5,openClerkTokenStorage migrates a relative stateDir legacy file resolved under userDataPath,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T6,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous getItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T7,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous removeItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T8,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after asynchronous setItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T9,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous getItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T10,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous removeItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T11,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 after synchronous setItem,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T12,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when a synchronous storage call throws,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T13,openClerkTokenStorage re-tightens clerk-tokens.json to 0600 when an asynchronous storage call rejects,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T14,openClerkTokenStorage rejects a directory at clerk-tokens.json on open,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T15,openClerkTokenStorage rejects a symlink clerk directory without changing its target permissions,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T16,openClerkTokenStorage rejects a symlink legacy token file without changing its target permissions,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T17,openClerkTokenStorage rejects a symlink token file created before a storage operation,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T18,openClerkTokenStorage rejects a symlink token file in the clerk subdirectory on open,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T19,openClerkTokenStorage tightens an existing clerk subdirectory to 0700,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T20,openClerkTokenStorage tightens an existing token file in the clerk subdirectory to 0600 on open,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T21,DesktopClerk re-tightens clerk-tokens.json to 0600 when Clerk writes through the bridge storage,0,,,,0,0,1,0
+vd173a191,S18-neon-C,R1,opus,1,T22,DesktopClerk stores Clerk tokens in a 0700 clerk subdirectory and migrates legacy tokens at 0600,0,,,,0,0,1,0
+v6ae77bf1,S26-neon-C,R1,neon,1,T1,t3 uninstall command removes an unrecorded launcher in T3COD…,0,,,,0,0,1,0
+v6ae77bf1,S26-neon-C,R1,neon,1,T2,t3 uninstall command removes an unrecorded launcher in ~/.lo…,0,,,,0,0,1,0
+v6ae77bf1,S26-neon-C,R1,neon,1,T3,t3 uninstall command removes an unrecorded ~/.local/bin/t3 symlink from an older install,0,,,,0,0,1,0
+v6ae77bf1,S26-neon-C,R1,neon,1,T4,t3 uninstall command removes only owned launchers from absolute PATH entries,0,,,,0,0,1,0
+v6ae77bf1,S26-neon-C,R1,neon,1,T5,t3 uninstall command removes only unedited Windows t3.cmd shims on Path,0,,,,0,0,1,0
+v76bc946b,S25-neon-C,R0,neon,2,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,0
+v76bc946b,S25-neon-C,R0,neon,2,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,0,0
+v76bc946b,S25-neon-C,R0,neon,2,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,0
+v76bc946b,S25-neon-C,R0,neon,2,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,0
+v76bc946b,S25-neon-C,R0,neon,2,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,0
+v76bc946b,S25-neon-C,R0,neon,2,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T1,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on darwin,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T2,boot service install omits T3CODE_INSTALL_BIN_DIR from the service definition when unset on linux,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T3,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on darwin,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T4,boot service install persists T3CODE_INSTALL_BIN_DIR in the service definition and preserves it across status and reinstall on linux,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T5,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on darwin,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T6,boot service install replaces a saved T3CODE_INSTALL_BIN_DIR when reinstall provides a new directory on linux,0,,,,1,1,1,1
+v1f0c8bb4,S13-neon-C,R1,opus,1,T7,prepareTrial launcher reconciliation continues startup and updates remaining candidates when one candidate fails,1,internals_only,timing,timing,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T8,prepareTrial launcher reconciliation continues startup and updates remaining candidates when temporary directory cleanup dies,1,internals_only,timing,timing,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T9,prepareTrial launcher reconciliation does not move owned symlinks on win32,0,,,,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T10,prepareTrial launcher reconciliation falls back to HOME/.local/bin and resolves relative owned symlinks,1,internals_only,timing,timing,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T11,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on darwin,1,internals_only,assertion,assertion,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T12,prepareTrial launcher reconciliation moves owned install-bin and first PATH symlinks only after commit acknowledgment on linux,1,internals_only,assertion,assertion,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T13,prepareTrial launcher reconciliation preserves a regular file at the install-bin path while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T14,prepareTrial launcher reconciliation preserves a symlink belonging to another T3 home while updating an owned PATH link,1,internals_only,timing,timing,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T15,prepareTrial launcher reconciliation preserves owned symlinks when starting with a stored committed outcome,0,,,,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T16,waits for a protocol-3 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T17,waits for a protocol-4 launcher to durably commit the trial update ID,1,internals_only,timing,timing,0,0,0,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T18,parks automatic pull until activation without delaying command readiness,0,,,,0,0,1,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T19,keeps bootstrap launch failures separate from project failures: disabled-codex,0,,,,0,0,0,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T20,keeps bootstrap launch failures separate from project failures: disabled-default,0,,,,0,0,0,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T21,keeps bootstrap launch failures separate from project failures: launch-failure,0,,,,0,0,0,0
+v1f0c8bb4,S13-neon-C,R1,opus,1,T22,keeps bootstrap launch failures separate from project failures: project-failure,0,,,,0,0,0,0
+vad4f06ee,S09-neon-C,R1,opus,1,T1,afterForwarding: forwarded call runs afterForwarding on the remote result,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T2,afterForwarding: local call skips afterForwarding when environmentId is omitted,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T3,afterForwarding: local call skips afterForwarding when environmentId is this environment,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T4,afterForwarding: refused forwarded call skips afterForwarding,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T5,followUpOwnerRun falls back to the latest executed run when no run is active,0,,,,0,0,0,0
+vad4f06ee,S09-neon-C,R1,opus,1,T6,followUpOwnerRun picks the latest active run over older active and completed runs,0,,,,0,0,0,0
+vad4f06ee,S09-neon-C,R1,opus,1,T7,followUpOwnerRun returns null when no runs exist,0,,,,0,0,0,0
+vad4f06ee,S09-neon-C,R1,opus,1,T8,a background caller whose foreground run ended records a remote follow-up on its last executed run,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T9,a delayed Stop acknowledgement leaves a newer Stop owed,1,internals_only,setup,setup,0,0,0,0
+vad4f06ee,S09-neon-C,R1,opus,1,T10,a follow-up sharing its remote thread with another open follow-up takes its own run's reply,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T11,a follow-up's stop is not deduplicated against an earlier stopped task on the same remote thread,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T12,a queued follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T13,a send that is other-thread returns no taskId and records no follow-up task,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T14,a send that is restarted returns no taskId and records no follow-up task,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T15,a send that is steered returns no taskId and records no follow-up task,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T16,a send that is still-running returns no taskId and records no follow-up task,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T17,a sequential follow-up whose remote thread waits on a nested task takes the nested answer,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T18,a started follow-up to a finished remote task records a new task once and wakes the parent,1,internals_only,setup,setup,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T19,an ended parent run still refuses a new remote delegation on another thread,0,,,,0,0,1,0
+vad4f06ee,S09-neon-C,R1,opus,1,T20,stopping the parent stops follow-up work on a task there that has its result,1,internals_only,setup,setup,0,0,0,0
+vd2adc8cc,S26-neon-C,R1,opus,1,T1,t3 uninstall command removes an unrecorded launcher in T3COD…,0,,,,0,0,1,0
+vd2adc8cc,S26-neon-C,R1,opus,1,T2,t3 uninstall command removes an unrecorded launcher in ~/.lo…,0,,,,0,0,1,0
+vd2adc8cc,S26-neon-C,R1,opus,1,T3,t3 uninstall command removes an unrecorded ~/.local/bin/t3 symlink from an older install,0,,,,0,0,1,0
+vd2adc8cc,S26-neon-C,R1,opus,1,T4,t3 uninstall command removes only owned launchers from absolute PATH entries,0,,,,0,0,1,0
+vd2adc8cc,S26-neon-C,R1,opus,1,T5,t3 uninstall command removes only unedited Windows t3.cmd shims on Path,0,,,,0,0,1,0
+v5ca96104,S25-neon-C,R1,neon,2,T1,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a checkout,1,internals_only,assertion,assertion,0,0,1,
+v5ca96104,S25-neon-C,R1,neon,2,T2,resolveCleanHead detects a newly flagged index entry when the index stat is unchanged on a linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v5ca96104,S25-neon-C,R1,neon,2,T3,resolveCleanHead does not cache an index written with index.skipHash,0,,,,0,0,1,
+v5ca96104,S25-neon-C,R1,neon,2,T4,resolveCleanHead reuses its index scan on an unchanged checkout,1,internals_only,assertion,assertion,0,0,1,
+v5ca96104,S25-neon-C,R1,neon,2,T5,resolveCleanHead reuses its index scan on an unchanged linked worktree,1,internals_only,assertion,assertion,0,0,1,
+v5ca96104,S25-neon-C,R1,neon,2,T6,resolveCleanHead reuses its index scan on an unchanged relative-gitfile worktree,1,internals_only,assertion,assertion,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T1,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 session title sync preserves the last-applied title across provider-session recreation so a native /rename survives,0,,,,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T2,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a new runtime of the same adapter does not count the session's earlier turns,0,,,,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T3,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a replaced process's late result does not move the baseline of the next process,0,,,,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T4,ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session a session selected by /clear is measured from its own last totals,1,internals_only,assertion,assertion,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T5,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restarts the totals at z…",0,,,,0,0,0,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T6,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a process replacement, a version that restores the session's t…",0,,,,0,0,1,
+v7c2ba9e1,S14-opus-B,R1,opus,2,T7,"ClaudeAdapterV2 background wake turns ClaudeAdapterV2 turn usage of a resumed session after a server restart, other usage is unknown for one turn and then measured",0,,,,0,0,1,
+va3cd1fa2,S17-neon-B,R0,neon,1,T1,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: a paired interrupt request and result,0,,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T2,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: an unpaired interrupt request,0,,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T3,orchestration V2 foundation persistence writeIfRunCurrent with unlessInterruptRequested refuses only for an unpaired interrupt request: no interrupt request,0,,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T4,completes an interrupted run when the workspace moved while still interrupting open subagents,1,intended_behavior_change,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T5,falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion,0,,,,0,0,1,
+va3cd1fa2,S17-neon-B,R0,neon,1,T6,keeps a failed run failed even when the workspace moved,0,,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T7,keeps an interrupted run interrupted when the workspace has not moved,0,,,,0,0,0,
+va3cd1fa2,S17-neon-B,R0,neon,1,T8,completes the active run normally when a worktree handoff moves the thread to another workspace,1,internals_only,timing,timing,0,0,1,
+va3cd1fa2,S17-neon-B,R0,neon,1,T9,keeps the run interrupted when Stop races a worktree handoff,0,,,,0,0,0,
+v0a822a60,S12-opus-C,R1,neon,1,T1,OpenCode2 adapter attaches a mentioned skill when the fir…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T2,OpenCode2 adapter attaches a skill the directory lists on…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T3,OpenCode2 adapter attaches every mentioned skill when the…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T4,OpenCode2 adapter keeps a skill already found when the se…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T5,OpenCode2 adapter reads the skills again when waiting for…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T6,OpenCode2 adapter reads the skills once when the first re…,0,,,,0,0,1,
+v0a822a60,S12-opus-C,R1,neon,1,T7,OpenCode2 adapter sends a $word that names no skill as pl…,0,,,,0,0,1,
+vd6157770,S16-neon-C,R0,opus,1,T1,deleted thread worktrees keeps a deleted thread's worktree when another thread binds to a subdirectory during measurement,0,,,,0,0,1,0
+vd6157770,S16-neon-C,R0,opus,1,T2,deleted thread worktrees keeps a deleted thread's worktree while another live thread uses a subdirectory inside it,0,,,,0,0,1,0
+vd6157770,S16-neon-C,R0,opus,1,T3,deleted thread worktrees removes a deleted thread's worktree when another live thread uses a sibling directory with a shared prefix,0,,,,0,0,1,0

@@ -1,0 +1,5 @@
+ apps/desktop/src/app/ClerkTokenStore.test.ts | 391 +++++++++++++++++++++++++++
+ apps/desktop/src/app/ClerkTokenStore.ts      | 117 ++++++++
+ apps/desktop/src/app/DesktopClerk.test.ts    | 114 +++++++-
+ apps/desktop/src/app/DesktopClerk.ts         |  12 +-
+ 4 files changed, 629 insertions(+), 5 deletions(-)

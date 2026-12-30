@@ -1,0 +1,158 @@
+[
+ {
+  "set": "S02-opus-C",
+  "test": "T13",
+  "kind": "setup",
+  "why": "The renderCard helper renders ProviderInstanceCard via renderToStaticMarkup without setting up the gt-react i18n context now required by useGT()/useMessages(), so rendering throws before the assertion runs."
+ },
+ {
+  "set": "S02-opus-C",
+  "test": "T14",
+  "kind": "setup",
+  "why": "The renderCard helper renders ProviderInstanceCard via renderToStaticMarkup without setting up the gt-react i18n context now required by useGT()/useMessages(), so rendering throws before the assertion runs."
+ },
+ {
+  "set": "S02-opus-C",
+  "test": "T15",
+  "kind": "setup",
+  "why": "The renderCard helper renders ProviderInstanceCard via renderToStaticMarkup without setting up the gt-react i18n context now required by useGT()/useMessages(), so rendering throws before the assertion runs."
+ },
+ {
+  "set": "S02-opus-C",
+  "test": "T16",
+  "kind": "setup",
+  "why": "The renderCard helper renders ProviderInstanceCard via renderToStaticMarkup without setting up the gt-react i18n context now required by useGT()/useMessages(), so rendering throws before the assertion runs."
+ },
+ {
+  "set": "S09-neon-C",
+  "test": "T9",
+  "kind": "setup",
+  "why": "The fake box harness in boxToolkitLayer stubs ProjectService.getById to return none (breaking t3_thread_launch's project lookup) and places the reply at timeline position 0 (which lastReply now skips when scanning afterPosition 0)."
+ },
+ {
+  "set": "S09-neon-C",
+  "test": "T12",
+  "kind": "setup",
+  "why": "The fake box harness in boxToolkitLayer stubs ProjectService.getById to return none (breaking t3_thread_launch's project lookup) and places the reply at timeline position 0 (which lastReply now skips when scanning afterPosition 0)."
+ },
+ {
+  "set": "S09-neon-C",
+  "test": "T18",
+  "kind": "setup",
+  "why": "The fake box harness in boxToolkitLayer stubs ProjectService.getById to return none (breaking t3_thread_launch's project lookup) and places the reply at timeline position 0 (which lastReply now skips when scanning afterPosition 0)."
+ },
+ {
+  "set": "S09-neon-C",
+  "test": "T20",
+  "kind": "setup",
+  "why": "The fake box harness in boxToolkitLayer stubs ProjectService.getById to return none (breaking t3_thread_launch's project lookup) and places the reply at timeline position 0 (which lastReply now skips when scanning afterPosition 0)."
+ },
+ {
+  "set": "S10-opus-C",
+  "test": "T8",
+  "kind": "setup",
+  "why": "The test prepares the providerTurnId input for runtime.interruptTurn by reading snapshot.providerTurns.at(-1), which throws before the assertion because readThreadSnapshot no longer returns providerTurns."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T7",
+  "kind": "timing",
+  "why": "commitPendingTrial emits 'committed' after a single yieldNow before prepareTrial finishes awaiting the oomd script and starts listening, so the join hangs first; once fixed, the fs.readLink assertion would also fail because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T8",
+  "kind": "timing",
+  "why": "commitPendingTrial emits 'committed' after a single yieldNow before prepareTrial finishes awaiting the oomd script and starts listening, so the join hangs first; once fixed, the fs.readLink assertion would also fail because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T10",
+  "kind": "timing",
+  "why": "commitPendingTrial emits 'committed' after a single yieldNow before prepareTrial finishes awaiting the oomd script and starts listening, so the join hangs first; once fixed, the fs.readLink assertion would also fail because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T11",
+  "kind": "assertion",
+  "why": "The test asserts on the moved launcher's internal on-disk form with fs.readLink expecting a symlink target, which fails because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T12",
+  "kind": "assertion",
+  "why": "The test asserts on the moved launcher's internal on-disk form with fs.readLink expecting a symlink target, which fails because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T13",
+  "kind": "timing",
+  "why": "commitPendingTrial emits 'committed' after a single yieldNow before prepareTrial finishes awaiting the oomd script and starts listening, so the join hangs first; once fixed, the fs.readLink assertion would also fail because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T14",
+  "kind": "timing",
+  "why": "commitPendingTrial emits 'committed' after a single yieldNow before prepareTrial finishes awaiting the oomd script and starts listening, so the join hangs first; once fixed, the fs.readLink assertion would also fail because repointLaunchers now writes an exec script instead of a symlink."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T16",
+  "kind": "timing",
+  "why": "The test assumes 'prepared' has already been sent after a single Effect.yieldNow, which fails because prepareTrial now first awaits an asynchronous /bin/sh oomd script."
+ },
+ {
+  "set": "S13-neon-C",
+  "test": "T17",
+  "kind": "timing",
+  "why": "The test assumes 'prepared' has already been sent after a single Effect.yieldNow, which fails because prepareTrial now first awaits an asynchronous /bin/sh oomd script."
+ },
+ {
+  "set": "S14-opus-B",
+  "test": "T4",
+  "kind": "assertion",
+  "why": "The test asserts that harness.getOpenedOptions()?.resume equals the /clear session ID, an internal process-reopen detail that changed because ClaudeAdapterV2 now re-keys and reuses the live query."
+ },
+ {
+  "set": "S17-neon-B",
+  "test": "T8",
+  "kind": "timing",
+  "why": "runWorktreeHandoff waits for an intermediate run.updated event with status 'waiting' or 'interrupted', which never arrives and times out because RunExecutionService now transitions the run directly to 'completed'."
+ },
+ {
+  "set": "S23-opus-B",
+  "test": "T5",
+  "kind": "timing",
+  "why": "sendAndSettle waits for the first completed run.updated event after dispatch, so it mistakes run 1's repeated checkpoint-capture run.updated event for run 2's completion and reads the projection too early."
+ },
+ {
+  "set": "S25-neon-C",
+  "test": "T1",
+  "kind": "assertion",
+  "why": "The test asserts that git ls-files was spawned twice via lsFilesCalls(), an internal implementation detail that changed to zero spawns when hasFlaggedIndexEntries switched to reading the index in-process."
+ },
+ {
+  "set": "S25-neon-C",
+  "test": "T2",
+  "kind": "assertion",
+  "why": "The test asserts that git ls-files was spawned twice via lsFilesCalls(), an internal implementation detail that changed to zero spawns when hasFlaggedIndexEntries switched to reading the index in-process."
+ },
+ {
+  "set": "S25-neon-C",
+  "test": "T4",
+  "kind": "assertion",
+  "why": "The test asserts that git ls-files was spawned once via lsFilesCalls(), an internal implementation detail that changed to zero spawns when hasFlaggedIndexEntries switched to reading the index in-process."
+ },
+ {
+  "set": "S25-neon-C",
+  "test": "T5",
+  "kind": "assertion",
+  "why": "The test asserts that git ls-files was spawned once via lsFilesCalls(), an internal implementation detail that changed to zero spawns when hasFlaggedIndexEntries switched to reading the index in-process."
+ },
+ {
+  "set": "S25-neon-C",
+  "test": "T6",
+  "kind": "assertion",
+  "why": "The test asserts that git ls-files was spawned once via lsFilesCalls(), an internal implementation detail that changed to zero spawns when hasFlaggedIndexEntries switched to reading the index in-process."
+ }
+]

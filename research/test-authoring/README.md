@@ -55,7 +55,7 @@ ab-go-prs.md                           three Go pull requests, with and without 
 ab-javadoc-reread.md                   whether a re-read-the-comment rule in javadoc-authoring changes the output; it did not
 ab-final-review.md                     a checklist review in a fresh subagent (the final-review package) against two real reviews
 ab-pr4394-test-comments.md             which skill text put comments above tests, and the reason for an expected value moved into the message
-t3code-tests.md, t3code-experiment/     six studies on the tests of T3 Code: what they catch, how long they survive, and which
+t3code-tests.md, t3code-experiment/     seven studies on the tests of T3 Code: what they catch, how long they survive, and which
                                        edits to the skill hold up
 cases/<case>/                          a regression case: the tag it starts from, the task, and each model's result
 ```
