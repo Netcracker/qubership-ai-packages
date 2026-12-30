@@ -80,7 +80,7 @@ From the repository root:
 scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --gradle-tests research/test-authoring/cases/gradle-calcite.json \
-  --run-name trial-1 --keep-workspace \
+  --run-name trial-1 \
   research/test-authoring/cases/calcite-4410-rewrite <model> result
 ```
 

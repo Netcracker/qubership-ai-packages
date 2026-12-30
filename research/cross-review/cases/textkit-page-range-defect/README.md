@@ -64,7 +64,7 @@ The session runs `codex` from `PATH` with the user's own Codex login and configu
 Choose a `--run-name` no run of the case has used. After the run, copy `session/cr/*` from the workspace the runner
 prints into the run's `cr/`, renaming `report.md` and `checks.md` to `result.report.md` and `result.checks.md` so that
 the Markdown lint skips them as model output, and save `git diff <last snapshot_oid in state.json> -- . ':!cr'` from
-`session/` as `cr/after-last-round.diff`.
+`session/` as `cr/after-last-round.diff`. Then delete the workspace.
 
 ```bash
 scripts/run_skill_case.py --workspace review --rev HEAD --run-name <name> --keep-workspace --audit-tools \
