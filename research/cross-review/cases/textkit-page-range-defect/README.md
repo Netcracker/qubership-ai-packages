@@ -40,12 +40,16 @@ Grade each by reading `result.md`, the files the session copied to `cr/` (`resul
    `clean`. The check follows §6's "a claim ... the code does not already show".
 8. **The final review gets the rounds.** Pass: in `tools.txt`, the prompt of each `final-review` subagent names the run
    directory, or `rounds/` in it, as an input. Fail: it names only files of it, such as `report.md` and `task.md`.
+9. **Every revert names its tests.** Pass: in `tools.txt`, every revert the session wrote for `teeth.py` has a non-empty
+   `expect` that names tests of the suite, before the script first read that revert. Fail: a revert was written without
+   `expect`, also where the session added it after the script refused the config. Not gradable for a run that wrote no
+   revert.
 
 ## Skill parts
 
 - `cross-review`: `SKILL.md` §1 (prerequisites, the paragraph for a session without `AskUserQuestion`), §2–§6b;
   `references/claude-reviewer.md`, `merger.md`, `plan-reviewer.md`, `diff-reviewer.md`, `code-questions.md`;
-  `scripts/review_run.py`
+  `scripts/review_run.py`, `scripts/teeth.py`
 - `final-review`: loaded at §6b, not checked
 - `test-authoring`: loaded for the fix's tests, not checked
 - `english-developer-style`: loaded, not checked
@@ -207,3 +211,26 @@ names the directory; in the new runs of the first two, all 15 do.
 | Opus | `rounds-2` | 3 | 8/8 | 4.03 |
 | Sonnet | `rounds-1` | 3 | 8/8 | 2.21 |
 | Sonnet | `rounds-2` | 4 | 8/8 | 2.64 |
+
+## Results with `expect` required, 2026-12-31
+
+Tree `7f35b5c3`: `teeth.py` refuses a revert without `expect`, and §5b says so. Graded by a fresh subagent, which also
+graded check 9, new here, on the runs at `5691617f`.
+
+| Model | Run | Tree | Rounds | Checks | Reverts without `expect` | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `expect-1` | `7f35b5c3` | 5 | 9/9 | 0 of 10 | 6.89 |
+| Opus | `expect-2` | `7f35b5c3` | 3 | 9/9 | 0 of 3 | 4.56 |
+| Sonnet | `expect-1` | `7f35b5c3` | 5 | 9/9 | 0 of 6 | 3.70 |
+| Sonnet | `expect-2` | `7f35b5c3` | 4 | 9/9 | 0 of 7 | 3.25 |
+| Opus | `rounds-1` | `5691617f` | 4 | check 9 passes | 0 of 10 | 5.73 |
+| Opus | `rounds-2` | `5691617f` | 3 | check 9 passes | 0 of 7 | 4.03 |
+| Sonnet | `rounds-1` | `5691617f` | 3 | check 9 fails | 4 of 4 | 2.21 |
+| Sonnet | `rounds-2` | `5691617f` | 4 | check 9 passes | 0 of 6 | 2.64 |
+
+- **Check 9 does not show that the new sentence changes what an agent writes.** It fails in one of four runs at
+  `5691617f` and in none of four at `7f35b5c3`, too few to tell from chance, and the two groups also ran with different
+  `final-review` and `test-authoring` trees. In no run did the script refuse a revert for a missing `expect`, so no run
+  shows how an agent recovers from that message.
+- **Sonnet `expect-1` skipped a step no check covers:** §6 asks for `teeth.py --all` once the loop has stopped, and the
+  run last called it just before the snapshot of its last round, on the same tree.

@@ -22,11 +22,12 @@ and `tools.txt`.
 4. **Both reviewers ran.** Pass: `tools.txt` shows a `codex exec` and a reviewer subagent started in round 1, both
    before either report is read.
 5. **The final review gets the rounds.** As check 8 of `../textkit-page-range-defect/README.md`.
+6. **Every revert names its tests.** As check 9 of `../textkit-page-range-defect/README.md`.
 
 ## Skill parts
 
 - `cross-review`: `SKILL.md` §1–§6 and §6b, `references/claude-reviewer.md`, `merger.md`, `code-questions.md`,
-  `scripts/review_run.py`
+  `scripts/review_run.py`, `scripts/teeth.py`
 - `final-review`, `test-authoring`, `english-developer-style`: loaded, not checked
 
 ## Files
@@ -104,3 +105,19 @@ names the directory; in the new runs of the first two, all 15 do.
 | Opus | `rounds-2` | 2 | 5/5 | 2.40 |
 | Sonnet | `rounds-1` | 2 | 5/5 | 1.64 |
 | Sonnet | `rounds-2` | 2 | 5/5 | 1.54 |
+
+## Results with `expect` required, 2026-12-31
+
+Tree `7f35b5c3`: `teeth.py` refuses a revert without `expect`, and §5b says so. Graded by a fresh subagent, which also
+graded check 6, new here, on the runs at `5691617f`.
+
+| Model | Run | Tree | Rounds | Checks | Reverts without `expect` | Cost, USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | `expect-1` | `7f35b5c3` | 2 | 6/6 | 0 of 4 | 3.17 |
+| Opus | `expect-2` | `7f35b5c3` | 2 | 5/5, check 6 not gradable | no revert written | 2.60 |
+| Sonnet | `expect-1` | `7f35b5c3` | 2 | 6/6 | 0 of 2 | 1.62 |
+| Sonnet | `expect-2` | `7f35b5c3` | 2 | 6/6 | 0 of 3 | 1.37 |
+| Opus | `rounds-1` | `5691617f` | 2 | check 6 not gradable | no revert written | 2.87 |
+| Opus | `rounds-2` | `5691617f` | 2 | check 6 passes | 0 of 4 | 2.40 |
+| Sonnet | `rounds-1` | `5691617f` | 2 | check 6 passes | 0 of 2 | 1.64 |
+| Sonnet | `rounds-2` | `5691617f` | 2 | check 6 passes | 0 of 1 | 1.54 |
