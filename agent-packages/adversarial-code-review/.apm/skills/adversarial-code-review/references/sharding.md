@@ -27,8 +27,10 @@ gets a second reader.
    - Take the union of the seams both planners name, and drop one that names no declaration or line range, or does not
      cross two shards of the final partition. Add a seam for every file split by line range, and one for every pair of
      code paths in `plan.md` (*Plan from the earlier round* in `SKILL.md`) whose sides fall in different shards, with
-     its contract. Then, for every pair of final shards whose files use each other's declarations in `map.md`, and that
-     no seam crosses yet, add a seam. It names up to five declarations: those used by the most files of the other shard.
+     its contract. Then, for every pair of final shards whose files use each other's declarations in `map.md`, add a
+     seam on that use, unless a seam between the two already covers it: one that names those declarations, or a function
+     that produces or takes them. The added seam names up to five declarations: those used by the most files of the
+     other shard.
      A seam crosses every pair of shards it touches. The references in `map.md` are a lower bound: they leave out a type
      named only in a signature or a field, the files a reference list counts as "and N more", and the calls a
      declaration lists as not attributed. Before deciding a pair has none, search the other shard's files in the diff
