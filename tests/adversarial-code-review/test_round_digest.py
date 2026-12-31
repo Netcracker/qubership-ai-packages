@@ -172,6 +172,14 @@ class SentTest(RoundDigestTest):
                     finding("F3", prior_thread="https://github.com/Example-Org/Widgets/pull/7#discussion_r3")]
         self.assertEqual({"F1": "thread", "F2": "thread", "F3": "no"}, sent_column(self.digest(findings, notes)))
 
+    def test_a_thread_note_without_a_url_marks_nothing_sent(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        note = self.note("2026-01-01T00:00:00Z", "Please rename it.", thread="t1", commit=self.base)
+        for url in ("", None):
+            with self.subTest(url=url):
+                digest = self.digest([finding("F1", prior_thread=None)], [dict(note, url=url)])
+                self.assertEqual({"F1": "no"}, sent_column(digest))
+
 
 class CellsTest(RoundDigestTest):
     def test_a_thread_row_shows_its_state_and_the_replies_after_the_finding(self):

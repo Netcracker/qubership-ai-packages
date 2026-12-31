@@ -226,7 +226,7 @@ def digest(previous, notes, repo, base, head):
         if n["thread"]:
             threads.setdefault(n["thread"], []).append(n)
     # The host, the owner, and the repository name of a URL may be spelled in any letter case.
-    thread_of_url = {n["url"].casefold(): n["thread"] for n in notes if n["thread"]}
+    thread_of_url = {n["url"].casefold(): n["thread"] for n in notes if n["thread"] and n["url"]}
     roots = [ns[0] for ns in threads.values()] + [n for n in notes if not n["thread"]]
     sent = {}  # finding id -> the note the author last saw it in
     older = []  # (id, note) for a note placed at another head that opens with the finding's tag
