@@ -161,6 +161,17 @@ class SentTest(RoundDigestTest):
         self.assertNotIn(f"| F1 | {self.base[:8]} |", digest)
         self.assertIn(f"| F2 | {self.base[:8]} |", digest)
 
+    def test_a_continued_thread_is_found_whatever_the_letter_case_of_its_url(self):
+        self.commit("fix", {"a.txt": "c\n"})
+        urls = ["https://github.com/Example-Org/Widgets/pull/7#discussion_r1",
+                "https://github.com/example-org/widgets/pull/7#discussion_r2"]
+        notes = [dict(self.note(f"2026-01-01T00:00:0{i}Z", "Please rename it.", thread=f"t{i}", commit=self.base),
+                      url=url) for i, url in enumerate(urls)]
+        findings = [finding("F1", prior_thread="https://github.com/example-org/widgets/pull/7#discussion_r1"),
+                    finding("F2", prior_thread="https://github.com/Example-Org/Widgets/pull/7#discussion_r2"),
+                    finding("F3", prior_thread="https://github.com/Example-Org/Widgets/pull/7#discussion_r3")]
+        self.assertEqual({"F1": "thread", "F2": "thread", "F3": "no"}, sent_column(self.digest(findings, notes)))
+
 
 class CellsTest(RoundDigestTest):
     def test_a_thread_row_shows_its_state_and_the_replies_after_the_finding(self):
