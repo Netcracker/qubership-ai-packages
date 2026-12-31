@@ -9,7 +9,8 @@ The first form writes the request's published discussion as a JSON array of note
 note has `thread` (the id of its discussion, or null for a review body or a conversation comment), `url`, `author`,
 `created_at` (ISO 8601), `body`, `commit` (the head the note was written at, or null), `resolved`, and `outdated`
 (null where the platform does not say). A platform other than GitHub gets the same array from its own API, with `url`
-in the form adversarial-code-review records in a finding's `prior_thread`, since the two are compared as strings.
+in the form adversarial-code-review records in a finding's `prior_thread`, since the two are compared as strings,
+ignoring letter case.
 
 The second form reads the earlier round's review.json and the notes, and prints a Markdown digest. <repo> is a checkout
 that holds both heads, the current directory by default, and <head> defaults to its HEAD. A note with no `commit` is
@@ -224,7 +225,8 @@ def digest(previous, notes, repo, base, head):
     for n in notes:
         if n["thread"]:
             threads.setdefault(n["thread"], []).append(n)
-    thread_of_url = {n["url"]: n["thread"] for n in notes if n["thread"]}
+    # The host, the owner, and the repository name of a URL may be spelled in any letter case.
+    thread_of_url = {n["url"].casefold(): n["thread"] for n in notes if n["thread"] and n["url"]}
     roots = [ns[0] for ns in threads.values()] + [n for n in notes if not n["thread"]]
     sent = {}  # finding id -> the note the author last saw it in
     older = []  # (id, note) for a note placed at another head that opens with the finding's tag
@@ -235,7 +237,7 @@ def digest(previous, notes, repo, base, head):
             else:
                 older.append((fid, root))
     for f in previous["findings"]:
-        thread = thread_of_url.get(f.get("prior_thread"))
+        thread = thread_of_url.get((f.get("prior_thread") or "").casefold())
         if f["id"] in sent or not thread:
             continue
         tagged = [n for n in threads[thread] if f["id"] in tags(n)]
