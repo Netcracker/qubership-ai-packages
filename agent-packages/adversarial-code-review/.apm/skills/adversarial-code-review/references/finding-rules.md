@@ -19,6 +19,13 @@ document apply as the skill says.
 Where `input.md` says the request's code may not run, or limits what may run, run no build, test, or script of the
 request beyond what it permits, and read the code instead; say in your reply what that leaves unchecked.
 
+Where a test or a probe needs a service, such as a database or a message broker, start one rather than leave the check
+out: from the repository's own Compose file or test setup, or from the image its CI uses. A brief that limits writes to
+`<work>` allows this. Give the service a name and ports of its own, because other subagents may start the same one, and
+do not connect a test to a service that was already running: it can hold the user's data. Stop and remove what you
+started once you need it no more. Leave the check out only where the service cannot be started here, and say why in your
+reply.
+
 Not a finding:
 
 - missing evidence: ask a `question` where the author can supply it; otherwise name the gap in your reply, with what

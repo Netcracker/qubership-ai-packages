@@ -42,8 +42,9 @@ How a review runs:
    out of scope. Where the tests or the correctness axis runs, one more subagent starts alongside the first axes and
    looks for a build tool that reports diff coverage and mutation testing (cribro, for example). With such a tool, it
    runs the changed modules' tests and the mutation tool; without one, it stops there. The tests and correctness axes
-   start once it reports. This runs the request's code on your machine, whoever wrote it. To prevent that, say in
-   the request that the code must not run, or name what may.
+   start once it reports. This runs the request's code on your machine, whoever wrote it, and starts the
+   databases and other services its tests need, in containers for example. To prevent that, say in the request that the
+   code must not run, or name what may.
 
    Every profile orders the axes first: the two the reviewer judges most likely to find a `major` finding in this
    change, then a fixed order ranked by the findings of earlier reviews. The default profile, `medium`, runs the first
