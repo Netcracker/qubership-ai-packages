@@ -19,12 +19,17 @@ document apply as the skill says.
 Where `input.md` says the request's code may not run, or limits what may run, run no build, test, or script of the
 request beyond what it permits, and read the code instead; say in your reply what that leaves unchecked.
 
-Where a test or a probe needs a service, such as a database or a message broker, start one rather than leave the check
-out: from the repository's own Compose file or test setup, or from the image its CI uses. A brief that limits writes to
-`<work>` allows this. Give the service a name and ports of its own, because other subagents may start the same one, and
-do not connect a test to a service that was already running: it can hold the user's data. Stop and remove what you
-started once you need it no more. Leave the check out only where the service cannot be started here, and say why in your
-reply.
+Where a check your axis or brief calls for needs a service, such as a database or a message broker, that is not in
+itself a reason to leave the check out: start the service, within what `input.md` permits, from the repository's own
+Compose file or test setup, or from the image its CI uses. A brief that limits writes to `<work>` allows this. Where the
+service cannot be started here, run the tests that do not need it, and say in your reply what that leaves unchecked.
+
+Keep the service apart from the user's own and from those of other subagents. Name its container or its Compose project
+`review-<head:8>-<your axis or role>`, and give it ports and data storage of its own: a fixed port, container name,
+external volume, or host directory in the Compose file is overridden, not shared. Point the tests at it in your own
+worktree, and never at a service that was already running. When you no longer need it, remove the containers, volumes,
+and networks you created, and nothing else. A test harness that starts and removes its own containers, such as
+Testcontainers, needs none of this.
 
 Not a finding:
 

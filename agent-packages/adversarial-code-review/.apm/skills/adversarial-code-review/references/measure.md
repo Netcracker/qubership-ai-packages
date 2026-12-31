@@ -18,14 +18,13 @@ Give this to one subagent at the start of the axes. The orchestrator fills in th
 >    `skipped`.
 > 2. Measure against `<base>`, not the tool's default base (for cribro under Gradle, `-Pcribro.diffBase=<base>`).
 > 3. Run the full test suite of each changed module first: a run filtered to some tests reports the lines other tests
->    execute as unexecuted. Start the services the suite needs as *What a finding is* in `finding-rules.md` says, and
->    keep them until the mutation run ends; where one cannot be started, run the rest. Then run the mutation tool on the
->    same modules, in the background, for at most 30 minutes; where it would take longer, narrow it to the tests that
->    exercise the change (for cribro under Gradle, `-Pcribro.pitestTargetTests=<classes>`). A mutation run that times
->    out does not discard the coverage report. A mutation tool that compiles every mutant from source (mutago does)
->    fills the build cache with entries no later build reads: give that run a cache of its own under
->    `<work>/measure-cache` (for Go, `GOCACHE`), and delete it when the run ends. A tool that mutates compiled code in
->    memory, such as PIT, keeps the build's own cache.
+>    execute as unexecuted. Start the services the suite needs by *What a finding is* in `finding-rules.md`, and keep
+>    them until the mutation run ends. Then run the mutation tool on the same modules, in the background, for at most 30
+>    minutes; where it would take longer, narrow it to the tests that exercise the change (for cribro under Gradle,
+>    `-Pcribro.pitestTargetTests=<classes>`). A mutation run that times out does not discard the coverage report. A
+>    mutation tool that compiles every mutant from source (mutago does) fills the build cache with entries no later
+>    build reads: give that run a cache of its own under `<work>/measure-cache` (for Go, `GOCACHE`), and delete it when
+>    the run ends. A tool that mutates compiled code in memory, such as PIT, keeps the build's own cache.
 > 4. Read the exit status of every run, and check that each report was written by this run: a build that failed leaves
 >    the previous report on disk, and nothing in it shows that it is stale. Read the mutation tool's log for tests it
 >    dropped (PIT drops a test that fails on its first run).

@@ -188,12 +188,13 @@ of the replies stays in `<work>/notes.json`, which a recheck reads by thread.
   most likely to remain.
 - Where the finding in `<previous>` has a `retest`, decide by it first. For a defect, run it where it names a test or a
   command and `input.md` says the request's code may run, in a worktree of its own under `<work>`, never in
-  `<workspace>`; otherwise read the code at the current head against it. Where it names a test or a command that may not
-  run, say in `reason` that it was not run. Where it asks for a test that fails without the fix, check that the test
-  exists and, where the code may run, that it fails at the earlier round's head. A fix that passes it is accepted unless
-  the change makes the same defect reachable another way. A fix that fails it is not accepted, unless the `retest` holds
-  only for one implementation; then judge the defect directly and rewrite the `retest`. For a question, check whether
-  the thread or the code gives the answer the `retest` names.
+  `<workspace>`, with any service it needs started by *What a finding is* in `references/finding-rules.md`; otherwise
+  read the code at the current head against it. Where it names a test or a command that may not run, say in `reason`
+  that it was not run. Where it asks for a test that fails without the fix, check that the test exists and, where the
+  code may run, that it fails at the earlier round's head. A fix that passes it is accepted unless the change makes the
+  same defect reachable another way. A fix that fails it is not accepted, unless the `retest` holds only for one
+  implementation; then judge the defect directly and rewrite the `retest`. For a question, check whether the thread or
+  the code gives the answer the `retest` names.
 - For a fix the author made since `<previous>` to a finding about what the code does, read its commits and record in
   `fix_shape` what they did to the code that decides the property the finding is about: `removes_cause` where they
   change how that property is computed, so that inputs the finding did not name change with it, or complete a list that
@@ -586,7 +587,8 @@ returns it a second time, show the user the passages and send nothing.
 ## Clean up
 
 After delivery, remove only the clones and worktrees created for this review, the axes', the verifier's, and the
-measurement's included, and `<work>/measure-cache` where a failed measurement left it, and verify that they are gone,
+measurement's included, `<work>/measure-cache` where a failed measurement left it, and the containers, volumes, and
+networks that a failed subagent left under a name that starts with `review-<head:8>-`, and verify that they are gone,
 unless the user asked to keep them. Keep the review's directory: `review.json` and the ledger are the record of the
 review and the input of a next round. Never delete a user-provided directory, a pre-existing worktree, or unrelated
 worktree metadata.
