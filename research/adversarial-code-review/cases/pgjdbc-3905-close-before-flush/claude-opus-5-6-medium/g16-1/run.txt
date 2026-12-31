@@ -1,0 +1,4 @@
+cost_usd: 9.04
+turns: 33
+duration_s: 109
+claude-opus-5-6: cost_usd 9.04, input 230, output 123472, cache_read 7554010, cache_write 943606

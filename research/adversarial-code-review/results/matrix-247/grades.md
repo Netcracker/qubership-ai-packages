@@ -13,6 +13,7 @@ The seven cases with a fail ran a second time (`g8-2`), and `textkit-page-count-
 `agent-packages/AGENTS.md` asks for before a conclusion. The sections before *Second runs* are about `g8-1` only.
 
 `grades-g10.md` has the runs after the edit of the security axis in 1fcb4ee7.
+`grades-g16.md` has the pgjdbc runs that may start a database.
 
 ## How the runs were graded
 

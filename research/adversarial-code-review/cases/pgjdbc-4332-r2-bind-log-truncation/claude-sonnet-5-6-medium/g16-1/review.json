@@ -1,0 +1,1532 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.2wWpHPxm9m/repo",
+  "repository": "pgjdbc",
+  "title": "fix: cap FINEST Bind/Parse log message length to avoid OOM"
+ },
+ "revision": {
+  "base": "874745258455be18708d91a24cc98a0ae5ae85a3",
+  "head": "925a438557e6fc64cb330ff814b397e1dd303161"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 433 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 433 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 706 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 98 of 433 lines (23%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 433 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 29 of 433 lines (7%), scanned only: 0, shards/unread.md; under the 200-line minimum of profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 29 of 433 lines (7%), scanned only: 0, shards/unread.md; not in the read-gap pass"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, locks, shared mutable state, shutdown, or resource ownership changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written configuration format, schema, or chart values changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction file or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "full :postgresql suite, coverage and single-thread mutation run"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "bind-cut swept, root-cause finding F29"
+  }
+ ],
+ "open_questions": [
+  "The text of issue #995 was not available. If it asks for bounded logging beyond Bind and Parse, such as under preferQueryMode=simple, F7 becomes a gap in what this change promises to fix and would be major."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "A string value that fits within `maxLogMessageLength` can be logged as cut: the whole value, then `...`, without its closing quote.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,result-fidelity",
+   "class": "C1",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 89,
+    "end_line": 105,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "It affects any string parameter whose worst-case length exceeds the room left, a lone string of about 8200 characters or more at the default 16384. The reader concludes the value was longer than what is shown, and near the limit a line that fits also loses `)` or is logged as `...(truncated)`.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "BindLog.java:95-96 chooses the prefix path from a worst-case length, not the rendered one: `if (2L * estimated + 4 + castExtra > remaining) { usePrefix = true; }`. LogMessageUtils.java:170 then appends `...` even when the whole source was taken (the `if` at lines 138-143 has an empty body)."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head, one 9000-character VARCHAR, stmt S_1, limit 16384: the unlimited line is 9055 characters and ends `xxx')>,type=VARCHAR)`; the limited line is 9056 characters, holds all 9000 characters, and ends `xxx...>,type=VARCHAR)`. The same happens with 10000 characters, and with one single quote added to the value."
+    },
+    {
+     "basis": "fact",
+     "text": "The false `...` makes the line one character longer than the unlimited one. Run at the reviewed head, `''` then a 30-character VARCHAR at limit 108, the full length: the result ends `...>,type=VARCHAR` with no `)` and no `...(truncated)`. An 80-character then a 30-character VARCHAR at limit 188, the full length: the result ends `.....(truncated)`."
+    }
+   ],
+   "proposed_solution": "The bounded writer of F29 fixes this: `...` follows from characters actually left out of the rendered literal. For the input below the line then reads as the unlimited one: ` FE=> Bind(stmt=S_1,portal=null,$1=<('xxx\u2026xxx')>,type=VARCHAR)`. If F29 is deferred, this is deferred with it, or the change removes the worst-case check at BindLog.java:91-98.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setStringParameter(1, repeat('x', 9000), Oid.VARCHAR);\nString log = BindLog.format(\"S_1\", null, params, true, 16_384);\n// expected: equals BindLog.format(\"S_1\", null, params, true, 0)\n// actual:   ...$1=<('xxx...xxx...>,type=VARCHAR)"
+   },
+   "suggestion": null,
+   "retest": "A dump of string parameters whose unlimited rendering fits maxLogMessageLength equals the unlimited rendering at that limit: a 9000-character string at 16384, the same string with one single quote in it, and, at a limit equal to the unlimited length, an empty then a 30-character VARCHAR, and an 80-character then a 30-character VARCHAR.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "A Bind dump exactly one character over the limit loses its closing `)` and gets no `...(truncated)` marker.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity,tests",
+   "class": "C1",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 128,
+    "end_line": 131,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "BindLog.java:128-131 appends `)` only while `sbuf.length() < maxLogMessageLength`; at equality `truncate` sees nothing to cut."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head with one int parameter: the unlimited line is 59 characters; with maxLogMessageLength=58 the result is ` FE=> Bind(stmt=S_1,portal=null,$1=<('1'::int4)>,type=INT4`. A two-parameter dump behaves the same."
+    },
+    {
+     "basis": "fact",
+     "text": "docs/content/documentation/use.md:530-531: \"Bounded traces that exceed the limit are truncated and end with `...(truncated)`.\""
+    },
+    {
+     "basis": "fact",
+     "text": "No test covers the exact-fit boundary: both mutants of line 128 (boundary, always true) survived the mutation run."
+    }
+   ],
+   "proposed_solution": "With the suggestion the input below logs ` FE=> Bind(stmt=S_1,portal=null,$1=<('1'::in...(truncated)`. Add a test at the limits full length and full length - 1. While a value that fits still gets a false `...` (F1), such a line at its full length then ends in `...(truncated)` although it fits.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setIntParameter(1, 1);\nString full = BindLog.format(\"S_1\", null, params, true, 0);\nBindLog.format(\"S_1\", null, params, true, full.length() - 1);\n// expected: ends with ...(truncated)\n// actual:   ends with type=INT4"
+   },
+   "suggestion": "    sbuf.append(')');\n    return LogMessageUtils.truncate(sbuf, maxLogMessageLength);",
+   "retest": "At maxLogMessageLength = full length the unlimited line is returned; at full length - 1 the result ends with ...(truncated) and is within the limit, for a one-parameter and a two-parameter dump; a test asserts both.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "A cut Bind line can still end in a dangling `,$2=<...(truncated)`; the check meant to prevent it never changes the output, and its test tries only a limit that avoids the case.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C1",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 48,
+    "end_line": 56,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Commit 5ce8aaff: \"Avoid dangling \",$i=<\" fragments by checking budget before the prefix\"."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head with the parameters of budgetExhaustionDoesNotLeaveDanglingParameterPrefix (40 'a', \"bb\", \"cc\") and limit 119: the line ends `>,type=VARCHAR,$2=<...(truncated)`."
+    },
+    {
+     "basis": "fact",
+     "text": "The condition at BindLog.java:51 was made never true: output was identical for 4200 combinations of parameters and limits, and BindLogTest and LogMessageUtilsTest all pass. Lines 52-53 are not executed by any test."
+    },
+    {
+     "basis": "inference",
+     "text": "The check fires only when at most `prefix.length()` characters are left, fewer than the 14 characters that the final `truncate` removes from such a line, so the prefix it skips would be cut anyway."
+    },
+    {
+     "basis": "fact",
+     "text": "The assertion at BindLogTest.java:149-151 runs at the single limit 80; lines 152-154 (`endsWith(SUFFIX) || contains(SUFFIX)`) reduce to `contains(SUFFIX)`."
+    }
+   ],
+   "proposed_solution": "The bounded writer of F29 fixes this: a parameter is written only when its `,$i=<`, a value and `>,type=X` fit. If F29 is deferred, this is deferred with it, or the change removes the check at BindLog.java:51 and the test that claims no dangling prefix.",
+   "reproducer": {
+    "language": "java",
+    "code": "// three VARCHAR parameters: 40 x 'a', \"bb\", \"cc\"\nString log = BindLog.format(\"S_dangle\", null, params, true, 119);\n// expected: no \",$2=<\" without a value\n// actual:   ...$1=<('aaa...>,type=VARCHAR,$2=<...(truncated)"
+   },
+   "suggestion": null,
+   "retest": "For every limit from 80 to 130 with that input, no line ends in `=<...(truncated)`, and a test asserts the whole line at a limit that ends inside the second parameter (such as 119).",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "No test checks that the driver applies maxLogMessageLength to the Bind and Parse records it logs, so Parse truncation and the property wiring can break unnoticed",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java",
+    "side": "new",
+    "start_line": 1830,
+    "end_line": 1843,
+    "symbol": "sendParse",
+    "in_diff": true
+   },
+   "problem": "The tests call BindLog.format and LogMessageUtils directly. The connection property, its default of 16384, the 0 and negative values, the whole Parse path and the call from sendBind could all stop limiting with the suite still green.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "No file under pgjdbc/src/test mentions maxLogMessageLength or MAX_LOG_MESSAGE_LENGTH. The `FE=> Parse`/`FE=> Bind` matches there are comments, and the log patterns in BatchDeadlockTest match only Describe, Execute and Sync."
+    },
+    {
+     "basis": "fact",
+     "text": "Mutation report: all six mutants of `if (maxLogMessageLength > 0 && sbuf.length() >= maxLogMessageLength)` (QueryExecutorImpl.java:1834) survived, and the `break` at 1835 is never executed."
+    },
+    {
+     "basis": "inference",
+     "text": "PIT made no mutant for QueryExecutorImpl.java:270, 1831, 1843 or 1887-1888, so its report says nothing about them; replacing `LogMessageUtils.truncate(sbuf, ...)` with `sbuf.toString()` or passing 0 to BindLog.format would fail no assertion."
+    }
+   ],
+   "proposed_solution": "Add a test that connects with a small maxLogMessageLength, records FINEST records with TestLogHandler, runs a statement with long SQL and large parameters, and asserts the Parse and Bind records. Cover the default and 0 as well.",
+   "reproducer": {
+    "language": "java",
+    "code": "// connection with maxLogMessageLength=100, FINEST handler on org.postgresql.core.v3.QueryExecutorImpl\n// execute \"SELECT ?, '<500 x>'\" with a 500-character string parameter\n// expected: the \" FE=> Parse(\" and \" FE=> Bind(\" records are each <= 100 chars and end with ...(truncated)\n// current: no test asserts this"
+   },
+   "suggestion": null,
+   "retest": "A test fails when either sendParse or sendBind ignores the connection's maxLogMessageLength, and another shows that 0 logs the whole SQL and values.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "unlimitedKeepsFullDump passes when 0 is treated as the 16384 default, because its dump is under 100 characters",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/core/v3/BindLogTest.java",
+    "side": "new",
+    "start_line": 177,
+    "end_line": 190,
+    "symbol": "unlimitedKeepsFullDump",
+    "in_diff": true
+   },
+   "problem": "The claim that 0 disables the limit is untested: the test checks only the `$i=<` prefixes of three small ints, so neither a remaining limit nor a lost value fails it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "With `format` changed to replace a limit <= 0 with 16384, BindLogTest and LogMessageUtilsTest all pass with `./gradlew :postgresql:test --tests org.postgresql.core.v3.BindLogTest --tests org.postgresql.util.internal.LogMessageUtilsTest`."
+    },
+    {
+     "basis": "fact",
+     "text": "Mutation report: the mutant of `if (unlimited) {` (BindLog.java:58) survived, as did the one of `if (!unlimited) {` (line 49)."
+    }
+   ],
+   "proposed_solution": "Use a string parameter longer than 16384 characters and compare the whole line with the expected dump.",
+   "reproducer": {
+    "language": "java",
+    "code": "String big = repeat('x', 20_000);\nparams.setStringParameter(1, big, Oid.VARCHAR);\nassertEquals(\" FE=> Bind(stmt=S_full,portal=null,$1=<('\" + big + \"')>,type=VARCHAR)\",\n    BindLog.format(\"S_full\", null, params, true, 0));"
+   },
+   "suggestion": null,
+   "retest": "A test fails when a limit of 0 truncates a value longer than the default, or omits any value.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "No test can tell whether a value is rendered before it is cut, so the claim that oversized values are not materialized is unchecked",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/core/v3/BindLogTest.java",
+    "side": "new",
+    "start_line": 106,
+    "end_line": 126,
+    "symbol": "unknownValueTypeIsNotFullyMaterialized",
+    "in_diff": true
+   },
+   "problem": "The test asserts only the output, which looks the same when toString() builds the whole value and discards it. That allocation is the OOM the change is meant to prevent.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "With `params.toString(i, ...)` added inside the `estimated < 0` branch of BindLog.format, BindLogTest and LogMessageUtilsTest all pass with `./gradlew :postgresql:test --tests org.postgresql.core.v3.BindLogTest --tests org.postgresql.util.internal.LogMessageUtilsTest`."
+    },
+    {
+     "basis": "fact",
+     "text": "`assertFalse(log.contains(huge))` (line 124, and line 85) cannot fail while the length assertion above it holds: a 256-character line cannot contain the value."
+    },
+    {
+     "basis": "fact",
+     "text": "Mutation report: the mutants of `estimated > remaining` and `if (usePrefix)` (BindLog.java:90-99) survived, since the fallback at line 108 builds the full literal and prints the same prefix."
+    },
+    {
+     "basis": "fact",
+     "text": "The test writes its value into the private paramValues array by reflection; the SimpleParameterList setters store only String, byte[], StreamWrapper, ByteStreamWriter or the null marker, all of which estimateLogSize sizes."
+    }
+   ],
+   "proposed_solution": "Observe the rendering itself: count toString() calls on the injected value, and use a ByteStreamWriter or InputStream that records whether it was read for the oversized bytea case. Strings need a seam or an allocation measurement, or the pull request should say this is unverified.",
+   "reproducer": {
+    "language": "java",
+    "code": "final int[] calls = {0};\nObject unknown = new Object() {\n  @Override public String toString() { calls[0]++; return \"U\"; }\n};\n// ... BindLog.format(null, null, params, true, 256);\nassertEquals(0, calls[0], \"toString() calls\");"
+   },
+   "suggestion": null,
+   "retest": "The unknown-type test fails when toString() is called; an oversized bytea test fails when its source is read.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "title": "Where a Bind or Parse dump is cut at `maxLogMessageLength`, and whether the cut is marked, is decided separately by each branch and helper, which use different measures and disagree at the limit.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 34,
+    "end_line": 35,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "Values that fit are shown as cut, a line one character over loses `)` without a marker, a line that fits can be logged as `...(truncated)`, and a cut can split a surrogate pair. Fixing one branch leaves the others deciding by their own measure.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The decision uses a worst-case length (`BindLog.java:95`), a size estimate (`BindLog.java:77`, `:90`), the rendered length (`:108`), the buffer length before `)` is added (`:128`), and three separate cutting helpers in `LogMessageUtils`, two of which append their own marker."
+    },
+    {
+     "basis": "fact",
+     "text": "A run at the reviewed head over string, bytea, int, null and unset parameters at every limit from 14 past the full length gave: lines that fit but changed, lines over the limit with a value replaced or `)` dropped and no `...(truncated)`, and unpaired surrogates. No line exceeded the limit."
+    },
+    {
+     "basis": "inference",
+     "text": "The Parse branch of `sendParse` (`core/v3/QueryExecutorImpl.java:1831-1843`) was read, not run; it cuts the SQL with `appendBounded`, which has no surrogate check."
+    }
+   ],
+   "proposed_solution": "Give one bounded writer, used by both `BindLog.format` and the Parse branch of `sendParse`, sole ownership of the limit. Every piece (header, `,$i=<`, value, type, `)` or oid list) goes through it. A value is rendered from a bounded prefix of its source, and whether it or a placeholder is shown follows from the length of that rendered text, never from a worst case or an estimate. The writer also owns the room per value: `,$i=<` is written only when a value and `>,type=X` fit after it, and otherwise the parameter counts as omitted. It adds `...` to a value only where characters were left out, records whether anything was left out, cuts once on a code point boundary, and appends `...(truncated)` only then. Sites to route through it or keep consistent with it, under `pgjdbc/src/main/java/org/postgresql/`: `core/v3/BindLog.java:43`, `:49`, `:58`, `:69`, `:75`, `:82`, `:88`, `:107`, `:123`, `:128`; `util/internal/LogMessageUtils.java:37`, `:65`, `:99`; `core/v3/QueryExecutorImpl.java:270`, `:1831`, `:1834`, `:1843`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "For Bind and Parse with string, escape-format and hex bytea, byte[] and stream bytea, and supplementary characters, at every limit from 14 to the unlimited length plus 2: the result is within the limit; it equals the unlimited line when that fits; otherwise it says that something was left out; it has no unpaired surrogate.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "class": "C1",
+   "id": "F29"
+  },
+  {
+   "id": "F7",
+   "title": "With `preferQueryMode=simple`, the FINEST `FE=> SimpleQuery` line still logs every bind value inlined into the SQL, with no length limit.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,reliability,change-reach",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java",
+    "side": "new",
+    "start_line": 2296,
+    "end_line": 2300,
+    "symbol": "QueryExecutorImpl.sendSimpleQuery",
+    "in_diff": false
+   },
+   "problem": "Large or numerous bind parameters still build an unlimited FINEST record on this path, and maxLogMessageLength has no effect on it.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "QueryExecutorImpl.java:2296-2300: `String nativeSql = query.toString(params, ...)` then `LOGGER.log(Level.FINEST, \" FE=> SimpleQuery(query=\\\"{0}\\\")\", nativeSql);`, with no use of maxLogMessageLength. The base has the same call."
+    },
+    {
+     "basis": "fact",
+     "text": "QueryExecutorImpl.sendOneQuery returns through sendSimpleQuery when QUERY_EXECUTE_AS_SIMPLE is set, before sendParse or sendBind."
+    },
+    {
+     "basis": "fact",
+     "text": "The note added to docs/content/documentation/logging.md names the traces that are not limited (ErrorMessage, NoticeResponse, AsyncNotify, ParameterStatus, getObject) and leaves this one out."
+    },
+    {
+     "basis": "inference",
+     "text": "A log formatter that expands `{0}` builds a second copy of the whole SQL, the same symptom the change removes from Bind."
+    }
+   ],
+   "proposed_solution": "Limit the logged copy of this message with maxLogMessageLength; the SQL sent to the server stays whole. Make the copy only when FINEST is loggable, since `truncate` would otherwise run on every simple query. Name SimpleQuery in the property documentation. With a limit of 100 and a 10000-character string the record reads ` FE=> SimpleQuery(query=\"SELECT ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(truncated)`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// preferQueryMode=simple, maxLogMessageLength=256, logger level FINEST\nps.setString(1, \"x\".repeat(1_000_000)); // on \"SELECT ?\"\nps.execute();\n// actual:   the \"FE=> SimpleQuery\" record is over 1000000 characters\n// expected: at most 256"
+   },
+   "suggestion": null,
+   "retest": "With preferQueryMode=simple, FINEST and maxLogMessageLength=256, the SimpleQuery record is at most 256 characters for a 100000-character string parameter and for a plain Statement with a literal of that size, and the server still receives the whole SQL.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F8",
+   "title": "`use.md` says a trace over the limit ends with `...(truncated)`, but some shortened traces have no such marker: one with the `<N bytes>` placeholder, and a string-valued `bytea` that loses only its closing quote and cast.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/content/documentation/use.md",
+    "side": "new",
+    "start_line": 530,
+    "end_line": 531,
+    "symbol": null,
+    "in_diff": true
+   },
+   "problem": "A reader or a script that looks for `...(truncated)` to find incomplete traces misses these.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "use.md:530-531: \"Bounded traces that exceed the limit are truncated and end with `...(truncated)`.\""
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head with maxLogMessageLength=256, a 200000-byte bytea and an int: ` FE=> Bind(stmt=S_1,portal=null,$1=<<200000 bytes>>,type=BYTEA,$2=<('42'::int4)>,type=INT4)`."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head: 30 'b' bound as a string with `Oid.BYTEA` at limit 84 (unlimited length 90) is logged as `$1=<('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb...>,type=BYTEA)`, with all the content and no `...(truncated)`."
+    }
+   ],
+   "proposed_solution": "Say that a `bytea` value whose literal does not fit is logged as its size, `<N bytes>`, that a value cut short ends in `...`, possibly on a line without `...(truncated)`, and that `...(truncated)` marks a line that was cut or has parameters left out. A change to the code that marks these lines instead also resolves this.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "use.md describes every form of shortened trace the code emits; the placeholder case and the string-valued bytea case above each either carry the documented marker or are documented as not carrying it.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "One long string takes the whole Bind line, cutting off its own type and every later parameter, while an oversized bytea is replaced by its size and the rest are still logged.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "architecture,least-surprise",
+   "class": "C1",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 99,
+    "end_line": 104,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "Someone debugging `INSERT (large_text, id)` loses the id and every other short parameter.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "BindLog.java:100-102 gives appendQuotedStringPrefix all the room up to maxLogMessageLength, then appends `>,type=...`; line 131 cuts the last 14 characters of the whole line, so the prefix's own `...` is always cut away."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head, limit 256, a 200000-character string then an int: the line ends `HHH...(truncated)`, with no type and no `$2`. With a 200000-byte bytea instead, `$2=<('42'::int4)>,type=INT4` is logged."
+    },
+    {
+     "basis": "inference",
+     "text": "Parse behaves alike: SQL longer than the limit fills the buffer (QueryExecutorImpl.java:1831), so the oid list is cut."
+    }
+   ],
+   "proposed_solution": "The bounded writer of F29 fixes this where its room per value reserves `>,type=X` and the truncation suffix and, so that later parameters survive, gives one value only part of the limit. For the input below the line then reads ` FE=> Bind(stmt=S_1,portal=null,$1=<('HHH\u2026HHH...>,type=VARCHAR,$2=<('42'::int4)>,type=INT4)`; the use.md sentence about `...(truncated)` has to cover a value cut this way. If F29 is deferred, this is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setStringParameter(1, repeat('H', 200_000), Oid.VARCHAR);\nparams.setIntParameter(2, 42);\nBindLog.format(\"S_1\", null, params, true, 256);\n// expected: type of $1 and $2 are logged, as after an oversized bytea\n// actual:   ...$1=<('HHH...HHH...(truncated)"
+   },
+   "suggestion": null,
+   "retest": "With one oversized string followed by a short int, the dump at limit 256 contains the type of $1 and $2 and stays within the limit; the same holds for a string of supplementary characters.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "`appendQuotedStringPrefix` documents a `type` argument for `::cast` that it never reads, so `typeNameForCast` is dead code, and the method also carries an empty `if` and notes to the author.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,comments,simplicity",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 136,
+    "end_line": 150,
+    "symbol": "appendQuotedStringPrefix",
+    "in_diff": true
+   },
+   "problem": "A reader expects a cast in the output and cannot tell whether the empty branch is unfinished work.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "LogMessageUtils.java:99-171: `type` appears only in the signature, though the Javadoc says \"SQL type name for {@code ::cast}\"; BindLog.java:100 and 109 pass `typeNameForCast(oid)`."
+    },
+    {
+     "basis": "fact",
+     "text": "LogMessageUtils.java:138-143 is an `if` whose body is only comments; line 107 says `(review: never build the full literal)` and lines 163-165 narrate the author's reasoning (`If cut ends on ' that started a doubling and we already decremented, fine.`)."
+    },
+    {
+     "basis": "fact",
+     "text": "`room` (lines 131-134) repeats `remaining` (102-105), and `cut < 0` (166) cannot occur. BindLog.java:94 tests `typeName != null && !\"?\".equals(typeName)`, but Oid.toString returns a name or `<unknown:N>`."
+    }
+   ],
+   "proposed_solution": "Remove the parameter with its `@param`, `typeNameForCast`, the empty `if`, the unreachable checks, and the reasoning comments. Replacing the method as F12 asks removes these too.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No unused parameter, empty conditional, or comment referring to a review remains, and no code computes a cast type that nothing appends.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The quote guard in `appendQuotedStringPrefix` splits a doubled quote that the Javadoc says it keeps whole.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C2",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 157,
+    "end_line": 162,
+    "symbol": "appendQuotedStringPrefix",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "LogMessageUtils.java:157-161 tests only that the characters on both sides of the cut are quotes, which is also true between two complete pairs."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head: `appendQuotedStringPrefix(sb, \"''''''''\", \"varchar\", true, 9)` on an empty builder gives `(''''...`, three escaped quotes after the opening one."
+    },
+    {
+     "basis": "inference",
+     "text": "Through BindLog the final truncate removes this end of the line, so only a direct caller of the public method sees it."
+    }
+   ],
+   "proposed_solution": "Drop the doubled-quote promise from the Javadoc, or make the guard count the run of quotes before the cut. Replacing the method as F12 asks removes the guard.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "For a value of eight quotes and every maxLength from 6 to 20, an even number of escaped quotes follows the opening one, or the Javadoc no longer promises it.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "`appendQuotedStringPrefix` re-implements the literal escaping of `Utils.escapeLiteral`.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "architecture,simplicity",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 111,
+    "end_line": 128,
+    "symbol": "appendQuotedStringPrefix",
+    "in_diff": true
+   },
+   "problem": "The limited and unlimited paths can drift in how they render the same value.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "LogMessageUtils.java:111-128 branches on standardConformingStrings and doubles quotes and backslashes as Utils.doAppendEscapedLiteral does; SimpleParameterList.quoteAndCast, which the unlimited path uses, calls Utils.escapeLiteral."
+    },
+    {
+     "basis": "fact",
+     "text": "They already differ on NUL: Utils.escapeLiteral throws SQLException, the copy appends the NUL and continues."
+    }
+   ],
+   "proposed_solution": "Quote a bounded substring through the existing quoting code and cut the result, keeping a surrogate-pair check; a marker appears only where characters were left out.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Bind logging has one implementation of literal escaping, and a huge string still logs a bounded readable prefix.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "The `estimateLogSize` Javadoc promises a lower bound on the rendered length, in raw bytes for binary payloads, but the method returns `2 * n + 11` and can exceed the rendered length many times over.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/SimpleParameterList.java",
+    "side": "new",
+    "start_line": 498,
+    "end_line": 510,
+    "symbol": "estimateLogSize",
+    "in_diff": true
+   },
+   "problem": "A maintainer who trusts the lower bound would drop or replace a value whenever the estimate exceeds the room left, which loses values that render short, such as a text stream.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "SimpleParameterList.java:503 and 507-508 promise \"a non-negative lower bound on rendered log size\" and \"raw bytes for binary payloads\"; lines 521-532 return `2 * length + 11` for byte[], StreamWrapper and ByteStreamWriter."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head: a 100000-byte text stream set with setText renders as `('<stream of 100000 bytes>')` while the estimate is 200011; a binary int8 renders as `('1'::int8)`, 11 characters, while the estimate is 27."
+    }
+   ],
+   "proposed_solution": "Describe the result as an estimate of the bytea hex literal length (`2n + 11`) for byte and stream values and the raw character count for strings, with no lower-bound or raw-bytes claim.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Every statement of the Javadoc about the return value holds for a `setText` stream and for a binary int8 parameter.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "No test logs a bytea that fits the limit, or a byte[] or ByteStreamWriter bytea, so the hex-length sizing is unchecked",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 75,
+    "end_line": 86,
+    "symbol": "format",
+    "in_diff": true
+   },
+   "problem": "The only bytea test is one oversized StreamWrapper. Always printing `<N bytes>` passes, and so does a wrong size for ByteStreamWriter, which setObject callers reach.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "With `if (estimated > remaining)` (BindLog.java:77) replaced by `if (true)`, BindLogTest and LogMessageUtilsTest all pass with `./gradlew :postgresql:test --tests org.postgresql.core.v3.BindLogTest --tests org.postgresql.util.internal.LogMessageUtilsTest`."
+    },
+    {
+     "basis": "fact",
+     "text": "Coverage: BindLog.java:82-85 (rendering a bytea that fits), SimpleParameterList.java:531 (ByteStreamWriter estimate), 544 and 550 (byte[] and ByteStreamWriter byte counts) and 514 (unset parameter) are not executed."
+    },
+    {
+     "basis": "fact",
+     "text": "Mutation report: the mutants of the `2 * n + 11` estimates at SimpleParameterList.java:522 and 528 survived; those at line 531 are reached by no test."
+    }
+   ],
+   "proposed_solution": "Add cases for a small bytea logged in full, the limit at and one below the literal's 2n+11 characters, an oversized ByteStreamWriter, and an unset parameter.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setBytea(1, new byte[] {1, 2}, 0, 2);\n// expected: the line contains the literal '\\x0102'::bytea, not <2 bytes>\nparams.setBytea(1, writerOfLength(10_000));\n// expected: <10000 bytes>, and the writer is never invoked"
+   },
+   "suggestion": null,
+   "retest": "Tests fail when a fitting bytea is replaced by a placeholder, when the estimate differs from the literal length at the boundary, and when an oversized ByteStreamWriter is rendered.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "The escaping and safe-cut rules of appendQuotedStringPrefix have no test: standard_conforming_strings=off, quotes, surrogate pairs",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 111,
+    "end_line": 128,
+    "symbol": "appendQuotedStringPrefix",
+    "in_diff": true
+   },
+   "problem": "The Javadoc promises an escaped prefix that does not end inside a surrogate pair or a doubled quote. Every test passes standardConformingStrings=true and ASCII text without quotes or backslashes.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "With the standard_conforming_strings branch changed so that quotes are no longer doubled, BindLogTest and LogMessageUtilsTest all pass with `./gradlew :postgresql:test --tests org.postgresql.core.v3.BindLogTest --tests org.postgresql.util.internal.LogMessageUtilsTest`."
+    },
+    {
+     "basis": "fact",
+     "text": "Coverage: LogMessageUtils.java:114-115 (NUL), 119 (quote doubling), 123-126 (standard_conforming_strings off), 148-149 (no room for content), 155 (surrogate pair) and 161 (doubled quote) are not executed; LogMessageUtilsTest has no case for this public method."
+    }
+   ],
+   "proposed_solution": "Add LogMessageUtilsTest cases that call appendQuotedStringPrefix with exact expected output: quote and backslash with the setting on and off, a cut between the two halves of a surrogate pair, a cut inside and just after a doubled quote, and a room of 3 or fewer.",
+   "reproducer": {
+    "language": "java",
+    "code": "StringBuilder sb = new StringBuilder();\nLogMessageUtils.appendQuotedStringPrefix(sb, \"a\\\\b'c\", null, false, 100);\nassertEquals(\"('a\\\\\\\\b''c...\", sb.toString());"
+   },
+   "suggestion": null,
+   "retest": "Tests with literal expected strings fail when quote or backslash doubling is removed for either standard_conforming_strings setting, or when a cut leaves a lone high surrogate or half of a doubled quote.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "BindLogTest and LogMessageUtilsTest assert fragments through assertTrue instead of the expected line",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/core/v3/BindLogTest.java",
+    "side": "new",
+    "start_line": 48,
+    "end_line": 53,
+    "symbol": "smallBindIsNotTruncated",
+    "in_diff": true
+   },
+   "problem": "The dumps are deterministic, yet the tests check prefixes such as `$1=<`, `...` or the suffix. Wrong values, types or cut positions pass, and several failures print only `expected: <true> but was: <false>`.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "smallBindIsNotTruncated (lines 48-53) checks no value and no type; its assertions have no message."
+    },
+    {
+     "basis": "fact",
+     "text": "`log.contains(\"...\")` (line 87) is also satisfied by `...(truncated)`, so it does not show that the value prefix ends with an ellipsis."
+    },
+    {
+     "basis": "fact",
+     "text": "truncateAppendsSuffix and appendBoundedTruncates (LogMessageUtilsTest.java:33-36, 63-66) check length, prefix and suffix separately where one literal states the result."
+    }
+   ],
+   "proposed_solution": "Compare the whole returned string with a literal using assertEquals.",
+   "reproducer": {
+    "language": "java",
+    "code": "assertEquals(\" FE=> Bind(stmt=S_1,portal=null,$1=<('1'::int4)>,type=INT4,$2=<('2'::int4)>,type=INT4)\", log);\n// derive the literal from SimpleParameterList's rendering and check it once"
+   },
+   "suggestion": null,
+   "retest": "For a small two-parameter dump and one truncated dump, a test compares the whole line, and fails when a value or type is wrong.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "The small-limit and exact-fit partitions of appendBounded and BindLog.format are untested",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 71,
+    "end_line": 81,
+    "symbol": "appendBounded",
+    "in_diff": true
+   },
+   "problem": "A limit that leaves room for only part of the suffix, a full buffer, a value that exactly fills the room, and a limit shorter than the Bind header have no case.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Coverage: LogMessageUtils.java:72 and 79-80 are not executed; BindLog.java:109 (cut after rendering a String) is not executed."
+    },
+    {
+     "basis": "fact",
+     "text": "Mutation report: the boundary mutants at LogMessageUtils.java:44, 71, 74 and 78 survived."
+    }
+   ],
+   "proposed_solution": "Add appendBounded cases with 0, 14 and 15 characters of room and a value of exactly the room, and a format case with a limit below the header length.",
+   "reproducer": {
+    "language": "java",
+    "code": "StringBuilder sb = new StringBuilder(\"pre:\");\nassertFalse(LogMessageUtils.appendBounded(sb, \"abcdefghijklmnopqrstuvwxyz\", 7));\nassertEquals(\"pre:...\", sb.toString());"
+   },
+   "suggestion": null,
+   "retest": "Tests with literal results exist for a value of exactly the remaining room (appended whole), one longer, and a room smaller than the suffix.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F18",
+   "title": "No test reads back maxLogMessageLength through BaseDataSource, so an empty setter passes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+    "side": "new",
+    "start_line": 1857,
+    "end_line": 1868,
+    "symbol": "setMaxLogMessageLength",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Mutation report: removing the `PGProperty.set` call in setMaxLogMessageLength and returning 0 from the getter both survived; PGPropertyTest.dataSourceProperties checks that the accessors exist."
+    }
+   ],
+   "proposed_solution": "Set a value on PGSimpleDataSource and assert the getter returns it.",
+   "reproducer": {
+    "language": "java",
+    "code": "PGSimpleDataSource ds = new PGSimpleDataSource();\nassertEquals(16384, ds.getMaxLogMessageLength());\nds.setMaxLogMessageLength(100);\nassertEquals(100, ds.getMaxLogMessageLength());"
+   },
+   "suggestion": null,
+   "retest": "A test fails when the setter stores nothing or the getter returns a constant.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F19",
+   "title": "The new comments, docs and test names say `cap`, `capped` and `hard length cap`, which AGENTS.md tells authors to write as `limit` or to replace with what the limit does.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments,vocabulary",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 13,
+    "end_line": 19,
+    "symbol": "BindLog",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "AGENTS.md: `| ceiling, cap | limit | As noun and as verb: limit a length, do not cap it. |` and `| hard cap, soft cap | say what the limit does |`; the list also binds identifiers."
+    },
+    {
+     "basis": "fact",
+     "text": "Occurrences: BindLog.java:14; QueryExecutorImpl.java:3417; SimpleParameterList.java:556; LogMessageUtils.java:13, 62, 97; logging.md:29; BindLogTest.java:22, 57 (`manyBindsAreCapped`), 68, 71, 72, 84, 85, 123."
+    }
+   ],
+   "proposed_solution": "Use `limit` in each place, rename manyBindsAreCapped (for example to manyBindsStayWithinTheLimit), and in BindLog.java:14 say that the line is no longer than maxLogMessageLength.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No added line or identifier uses cap or capped for a limit.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F20",
+   "title": "The change adds `maxLogMessageLength` and truncates FINEST Bind/Parse lines by default, but `CHANGELOG.md` has no entry.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description,compatibility",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "Someone who relies on FINEST traces gets truncated lines after upgrading and finds nothing that names the property that restores the full dump.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`CHANGELOG.md` is not among the changed files, and it keeps a hand-written `## [Unreleased]` section with entries for other changes."
+    },
+    {
+     "basis": "fact",
+     "text": "PGProperty.java:476 sets the default to `16384`."
+    }
+   ],
+   "proposed_solution": "Add an Unreleased entry that states the new property, that Bind/Parse dumps longer than 16384 characters now end with `...(truncated)`, and that `maxLogMessageLength=0` restores the previous output.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`CHANGELOG.md` under Unreleased names `maxLogMessageLength`, its default and how to get the old behavior.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F21",
+   "title": "The connection properties table in `README.md` has no row for `maxLogMessageLength`.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach,docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "README.md",
+    "side": "new",
+    "start_line": 114,
+    "end_line": 114,
+    "symbol": null,
+    "in_diff": false
+   },
+   "problem": "README readers do not learn that FINEST Bind and Parse lines are now shortened by default, or how to turn that off.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "README.md lists sibling properties such as `logServerErrorDetail` (line 114), `logUnclosedConnections` and `maxResultBuffer`; it does not mention maxLogMessageLength."
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "README.md has a maxLogMessageLength row with type Integer, default 16384, and the meaning of 0.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F22",
+   "title": "Should the property be renamed before release, given that `maxLogMessageLength` reads as a limit on every driver log message but limits only the FINEST Bind and Parse dumps?",
+   "kind": "question",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "least-surprise",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+    "side": "new",
+    "start_line": 474,
+    "end_line": 477,
+    "symbol": "MAX_LOG_MESSAGE_LENGTH",
+    "in_diff": true
+   },
+   "problem": "The name becomes a compatibility promise once released, and a user who sets it to limit log volume or memory still gets unlimited value traces.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "PGProperty.java:477: \"Does not bound server ErrorMessage/NoticeResponse/AsyncNotify/ParameterStatus or PgConnection.getObject traces.\""
+    },
+    {
+     "basis": "fact",
+     "text": "PgConnection.java:781 logs `Constructing object from type={0} value=<{1}>` with the full value."
+    },
+    {
+     "basis": "fact",
+     "text": "Commit 925a438: \"Document that maxLogMessageLength bounds Bind and Parse dumps only.\""
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Settled by a maintainer accepting the general name with the documented Bind/Parse scope, or by a rename that states that scope, or by applying the property to the other value-carrying traces.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F23",
+   "title": "The two review follow-up commits and the merge of master would land in history as separate commits; squash them into the first and rebase.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "The middle commit describes behavior the last one removes, so `git log` and bisect readers get a state that was never meant to ship.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The branch is 632b5f1, 5ce8aaf (`Address davecramer's review on #4332`), merge ea77f52, and 925a438 (`address Bind log cap review`)."
+    },
+    {
+     "basis": "fact",
+     "text": "5ce8aaf says `Label oversized placeholders as \"~N chars\"`; no `~N chars` text exists at 925a438."
+    },
+    {
+     "basis": "inference",
+     "text": "The base history is linear and mostly lacks the `(#n)` suffix of squash merges, so the branch commits likely survive the merge."
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The branch is one commit, or each commit describes a change that survives, with no merge commit.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "title": "A bytea parameter backed by a stream renders as `?`, yet the dump picks `<N bytes>` from its stream length, so a line that fits `maxLogMessageLength` is logged as truncated.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 75,
+    "end_line": 81,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "It happens when the unlimited line ends within a few characters of the limit: the placeholder is longer than `?`, so the line loses the parameter's type or later parameters.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`PGbytea.toPGLiteral` returns `?` for a `StreamWrapper` over a stream when the context is idempotent (`util/PGbytea.java:225-228`), which `SimpleParameterList.toString(int, boolean)` always requests."
+    },
+    {
+     "basis": "fact",
+     "text": "`core/v3/BindLog.java:77` compares `estimated` (`2 * length + 11`), not the length of the rendered text, with the room left."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head with `setBytea(1, stream, 100000)`: the unlimited line is ` FE=> Bind(stmt=S_1,portal=null,$1=<?>,type=BYTEA)` (50 characters); at maxLogMessageLength=50 the result is ` FE=> Bind(stmt=S_1,portal=null,$1=<...(truncated)`. With a second int parameter and the limit at the full length, 78, `$2` is lost."
+    }
+   ],
+   "proposed_solution": "The bounded writer of F29 fixes this: a stream-backed value renders as `?` without being read, and the placeholder is used only when that text does not fit (a `StreamWrapper` that holds bytes still renders as hex). For the input below the line then reads ` FE=> Bind(stmt=S_1,portal=null,$1=<?>,type=BYTEA)`. If F29 is deferred, this is deferred with it, or the change stops choosing `<N bytes>` from the estimate for stream-backed values.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setBytea(1, new ByteArrayInputStream(new byte[100_000]), 100_000);\nString full = BindLog.format(\"S_1\", null, params, true, 0);\nBindLog.format(\"S_1\", null, params, true, full.length());\n// expected: equals full\n// actual:   ...$1=<...(truncated)"
+   },
+   "suggestion": null,
+   "retest": "For a stream-backed bytea of 100000 bytes, alone and followed by an int, the dump at maxLogMessageLength = length of the unlimited line equals the unlimited line.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "class": "C1",
+   "id": "F30"
+  },
+  {
+   "id": "F24",
+   "title": "The final truncate of a Bind or Parse line can split a surrogate pair and leave a lone surrogate in the log message.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "bind-cut",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java",
+    "side": "new",
+    "start_line": 47,
+    "end_line": 49,
+    "symbol": "truncate",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "LogMessageUtils.truncate cuts at `maxLength - 14` with no surrogate check; appendBounded, which cuts the Parse SQL, does the same."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at the reviewed head: a VARCHAR of 9 'a', U+1F600, 100 'b' at maxLogMessageLength=63 returns a line with a high surrogate and no low surrogate."
+    }
+   ],
+   "proposed_solution": "Make both cuts step back one character when they would fall after a high surrogate. For the input above the line then reads ` FE=> Bind(stmt=null,portal=null,$1=<('aaaaaaaaa...(truncated)`.",
+   "reproducer": {
+    "language": "java",
+    "code": "params.setStringParameter(1, \"aaaaaaaaa\\uD83D\\uDE00\" + repeat('b', 100), Oid.VARCHAR);\nBindLog.format(null, null, params, true, 63);\n// actual:   ...$1=<('aaaaaaaaa\\uD83D...(truncated)\n// expected: no unpaired surrogate"
+   },
+   "suggestion": null,
+   "retest": "For every limit from 50 to 75 with that value, and for Parse SQL with a supplementary character at the cut, the logged message has no unpaired surrogate.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F25",
+   "title": "An oversized bytea is logged as `<<10000 bytes>>`, with doubled angle brackets that read like a typo or an unfilled placeholder.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 78,
+    "end_line": 78,
+    "symbol": "BindLog.format",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Rendered by calling BindLog.format with a 10000-byte bytea and an int: ` FE=> Bind(stmt=S_1,portal=null,$1=<<10000 bytes>>,type=BYTEA,$2=<('42'::int4)>,type=INT4)`. The outer `<...>` is the `$i=<` wrapper and the inner pair comes from BindLog.java:78, `\"<\" + byteaBytes + \" bytes>\"`."
+    }
+   ],
+   "proposed_solution": "The line then reads ` FE=> Bind(stmt=S_1,portal=null,$1=<10000 bytes>,type=BYTEA,$2=<('42'::int4)>,type=INT4)`.",
+   "reproducer": null,
+   "suggestion": "          LogMessageUtils.appendBounded(sbuf, byteaBytes + \" bytes\", maxLogMessageLength);",
+   "retest": "The same call renders `$1=<10000 bytes>` or another form with one pair of angle brackets.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F26",
+   "title": "The new note in `logging.md` says to see the connection parameters documentation but does not link to it.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/content/documentation/logging.md",
+    "side": "new",
+    "start_line": 33,
+    "end_line": 33,
+    "symbol": null,
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "logging.md:33: \"See the connection parameters documentation for details.\" There is no link."
+    }
+   ],
+   "proposed_solution": "Link the phrase to the page that documents maxLogMessageLength.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The note links to the page that documents maxLogMessageLength.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F27",
+   "title": "The commit subject and bodies say `cap`, which AGENTS.md tells commit messages to write as `limit`.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-description,vocabulary",
+   "class": "C3",
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "632b5f1 subject: `fix: cap FINEST Bind/Parse log message length to avoid OOM`; 5ce8aaf: `fix: tighten Bind log cap for unknown sizes and review nits`; 925a438: `fix: address Bind log cap review (literal size, prefix, package)`."
+    },
+    {
+     "basis": "fact",
+     "text": "AGENTS.md applies its word list to `commit messages, and pull request descriptions`."
+    }
+   ],
+   "proposed_solution": "When rewording the commits, use a subject such as `fix: limit the length of FINEST Bind/Parse log messages to avoid OOM`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The surviving commit messages and the title say `limit`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F28",
+   "title": "The `estimated < 0` branch and its `...(unestimated)` placeholder are reached by no bindable type, only by the int overflow of `2 * length + 11` for a payload of 1 GiB or more.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java",
+    "side": "new",
+    "start_line": 69,
+    "end_line": 73,
+    "symbol": "format",
+    "in_diff": true
+   },
+   "problem": "The guard against unknown types protects no current input, and the one real input that reaches it loses its size in the log.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Every setter in SimpleParameterList stores byte[], String, StreamWrapper, ByteStreamWriter, or NULL_OBJECT, and estimateLogSize handles each; BindLogTest reaches the branch only by writing into `paramValues` by reflection."
+    },
+    {
+     "basis": "fact",
+     "text": "Commit 5ce8aaff added it on review: \"Treat estimateLogSize < 0 (unknown type) as unestimated and use a placeholder instead of fully materializing via toString\"."
+    },
+    {
+     "basis": "inference",
+     "text": "For a length of 2^30 or more the int expression is negative, so that value is logged as `...(unestimated)` instead of its size."
+    }
+   ],
+   "proposed_solution": "Compute the size in long. The unknown-type branch and its reflection test can then go, unless the reviewer who asked for it wants it kept for future types.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A bytea bound with a declared length of 2^30 (setBytea with a stream, which is not read) is logged as its size or as `?`, not as `...(unestimated)`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "Each part of a Bind line decides its own cut and marker",
+   "root_cause": "No single place owns the limit: the branches of BindLog.format, the LogMessageUtils helpers and the final truncate each decide by their own measure how much room a value gets, where to cut and whether to mark it (F29)."
+  },
+  {
+   "id": "C2",
+   "title": "Cut string values are rendered by a second, hand-written literal renderer",
+   "root_cause": "appendQuotedStringPrefix quotes and cuts values itself instead of reusing the existing quoting code on a bounded substring."
+  },
+  {
+   "id": "C3",
+   "title": "`cap` used for a limit",
+   "root_cause": "The change words its length limit as a cap, against the word list in AGENTS.md."
+  }
+ ],
+ "families": [
+  {
+   "id": "bind-cut",
+   "name": "where a dump is cut",
+   "property": "Where a Bind or Parse dump is cut at maxLogMessageLength, and whether the cut is marked.",
+   "sites": [
+    "BindLog.format",
+    "LogMessageUtils.truncate",
+    "LogMessageUtils.appendBounded",
+    "LogMessageUtils.appendQuotedStringPrefix",
+    "QueryExecutorImpl.maxLogMessageLength",
+    "QueryExecutorImpl.sendParse"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "925a438557e6fc64cb330ff814b397e1dd303161",
+     "members": [
+      "F1",
+      "F2",
+      "F3",
+      "F9",
+      "F11",
+      "F24",
+      "F29",
+      "F30"
+     ],
+     "swept": true,
+     "root_cause": "F29",
+     "site_verdicts": [
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:43-47",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:49-57",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:58-62",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:69-73",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:75-81",
+       "verdict": "wrong",
+       "finding_id": "F30"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:82-85",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:88-105",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:107-113",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:123-127",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BindLog.format",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/BindLog.java:128-131",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "LogMessageUtils.truncate",
+       "location": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java:37-50",
+       "verdict": "wrong",
+       "finding_id": "F24"
+      },
+      {
+       "symbol": "LogMessageUtils.appendBounded",
+       "location": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java:65-82",
+       "verdict": "wrong",
+       "finding_id": "F24"
+      },
+      {
+       "symbol": "LogMessageUtils.appendQuotedStringPrefix",
+       "location": "pgjdbc/src/main/java/org/postgresql/util/internal/LogMessageUtils.java:99-171",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "QueryExecutorImpl.maxLogMessageLength",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:270",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorImpl.sendParse",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:1831",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorImpl.sendParse",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:1834-1835",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorImpl.sendParse",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:1843",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": []
+}

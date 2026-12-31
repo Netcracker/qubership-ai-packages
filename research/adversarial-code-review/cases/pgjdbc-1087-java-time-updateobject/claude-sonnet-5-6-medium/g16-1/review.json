@@ -1,0 +1,1884 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "0d51370b68cd26ccfa92b0bae4a66da1015cf9ee..d6d7e45f13cd5f11300758de4646fa6011aa4324",
+  "repository": "pgjdbc",
+  "title": "Add java.time support to ResultSet.updateObject (eleven commits)"
+ },
+ "revision": {
+  "base": "0d51370b68cd26ccfa92b0bae4a66da1015cf9ee",
+  "head": "d6d7e45f13cd5f11300758de4646fa6011aa4324"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; every added line read"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; no coverage or mutation tool, so nothing measured which changed lines a test checks"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, locks, shared state or ownership change"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeout, retry, limit, replaced mechanism or resume promise"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision-record file changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no diff coverage or mutation tool for this Maven build"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "swept fam-1 (accepted value classes, root cause F21), fam-2 (cached row text, root cause F21, shared with fam-1 because one mechanism fixes both) and fam-3 (java.time wire text, root cause F28)"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "result": "request_changes",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "`updateDate`, and `updateObject` with a `java.sql.Date`, on a `date` column now throw after the row has been written, because the DATE branch tests `instanceof Timestamp` instead of `instanceof Date`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,compatibility,intent-scope,tests,architecture",
+   "class": "C1",
+   "family": "fam-1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1720,
+    "end_line": 1720,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "Both `updateRow()` and `insertRow()` report SQLState 42804 for a call that worked before, although the database already holds the new value.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1720 reads `if (valueObject == null || valueObject instanceof Timestamp) {` and the branch casts `(Date) valueObject`, where `Date` is `java.sql.Date`. `Timestamp` does not extend `java.sql.Date`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8: at head `updateDate` followed by `updateRow()` or `insertRow()` throws `conversion to 91 from java.sql.Date not supported` and the table holds 2020-05-05; at 0d51370b both calls succeed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head with the suggested line applied, JVM zone UTC: `updateDate` succeeds through `updateRow()` and `insertRow()`; `getString` then returns `2020-05-05 +00` where a query returns `2020-05-05`, which comes from the formatting call, not from this condition.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "This restores the call. The `+00` that `getString` then shows comes from the formatting call and is covered by F21.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateDate(2, Date.valueOf(\"2020-05-05\")); // column c date\nrs.updateRow();\n// now: PSQLException \"conversion to 91 from java.sql.Date not supported\", row already updated\n// expected: no exception, rs.getDate(2) is 2020-05-05"
+   },
+   "suggestion": "            if (valueObject == null || valueObject instanceof Date) {",
+   "retest": "A test updates a `date` column with `updateDate` and with `updateObject(java.sql.Date)`, through both `updateRow()` and `insertRow()`: each call succeeds and `getDate` on the same ResultSet returns the date. It fails without the fix.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ee6eabe0f44ae054323773d022c81a60cede0a2c"
+   }
+  },
+  {
+   "id": "F2",
+   "title": "`updateRow()` and `insertRow()` write the value first and then throw \"conversion ... not supported\" for pairs the server accepts, such as `LocalDate` into a `timestamp` column",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,result-fidelity,architecture",
+   "class": "C1",
+   "family": "fam-1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1771,
+    "end_line": 1775,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "The caller is told the write failed although it happened, and the ResultSet keeps the old row; retrying `insertRow()` can insert a duplicate. Each branch of `updateRowBuffer` lists the classes it accepts for a column type, but the server has already decided what it accepts.",
+   "evidence": [
+    {
+     "text": "`updateRow()` calls `updateStatement.executeUpdate()` (PgResultSet.java:1389) before `updateRowBuffer()` (line 1393); `insertRow()` does the same (lines 1001 and 1013).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 at head: `LocalDate` or `java.sql.Date` into `timestamp`, and `LocalDateTime` into `date`, throw 42804 and the table holds the new value. `updateTimestamp` on a `date` column throws `ClassCastException`, also after the write.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head, through `updateRow()` and `insertRow()`, each also throwing 42804 after the value is stored: `OffsetDateTime` into `date` and into `time`, `LocalDateTime` and `java.sql.Timestamp` into `time`, and, with `stringtype=unspecified`, a `String` into `date`, `time` and `timestamp`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: these inputs also failed after the write, with `ClassCastException`; this change adds an explicit statement that the conversion is not supported.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Covered by the change F21 asks for: cache the row the server returns, so no pair the server accepted is rejected afterwards. If F21 is deferred, defer this with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "// column c timestamp\nrs.updateObject(2, LocalDate.of(2020, 5, 5));\nrs.updateRow(); // now: throws 42804, but c is already 2020-05-05 00:00:00\n// expected: success, or an exception with the row unchanged"
+   },
+   "suggestion": null,
+   "retest": "For `LocalDate` and `java.sql.Date` into `timestamp`, `LocalDateTime` into `date`, `Timestamp` into `date`, `OffsetDateTime` into `date` and `time`, `LocalDateTime` into `time`, and a `String` with `stringtype=unspecified` into `date`, `time` and `timestamp`, through `updateRow()` and `insertRow()`: either the call succeeds and the getters match a fresh query, or it throws and the table is unchanged.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F3",
+   "title": "After `updateObject` writes an `OffsetDateTime` to a `timestamp` or `timestamptz` column, the same ResultSet returns text, and for `timestamp` a time, that differ from what was stored",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,result-fidelity",
+   "class": "C2",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1767,
+    "end_line": 1769,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "The server converts the value to session time, but the cached row keeps the caller's local time and offset. On `timestamp`, `getString` and `getObject(LocalDateTime.class)` return a value that is not in the database; on `timestamptz` the instant is right and `getString` differs.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1769 caches `TimestampUtils.toString(OffsetDateTime)`, which keeps the value's local time and appends its offset, for every `Types.TIMESTAMP` column (`timestamp` and `timestamptz`).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6, JVM zone UTC, value `2020-05-05T02:00+05:00`, through `updateRow()` and `insertRow()`: the database holds `2020-05-04 21:00:00`, `getString` returns `2020-05-05 02:00:00+05` and `getObject(LocalDateTime.class)` returns `2020-05-05T02:00`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on a `timestamptz` column, JVM zone UTC, value `2020-05-05T10:11:12+05:00`: `getString` returns `2020-05-05 10:11:12+05`, a new query `2020-05-05 05:11:12+00`. At 0d51370b the call threw `ClassCastException` after the write.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Covered by the change F21 asks for: cache what the server stored. If F21 is deferred, defer this with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "// column c timestamp, JVM zone UTC\nrs.updateObject(2, OffsetDateTime.parse(\"2020-05-05T02:00+05:00\"));\nrs.updateRow();\nrs.getObject(2, LocalDateTime.class); // now 2020-05-05T02:00, stored and expected 2020-05-04T21:00"
+   },
+   "suggestion": null,
+   "retest": "After writing `OffsetDateTime` values with offsets `+05:00` and `-07:00` to `timestamp` and `timestamptz` columns, through `updateRow()` and `insertRow()`, `getString` on the same ResultSet, and `getObject(LocalDateTime.class)` on `timestamp`, equal those of a fresh query.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "d6d7e45f13cd5f11300758de4646fa6011aa4324"
+   }
+  },
+  {
+   "id": "F4",
+   "title": "`testWrongClass` passes with all three new `DATATYPE_MISMATCH` throws removed, so it does not test them",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 113,
+    "end_line": 119,
+    "symbol": "UpdateObject310Test.testWrongClass",
+    "in_diff": true
+   },
+   "problem": "`updateRow()` sends the `Integer` to the server before `updateRowBuffer()` runs, and the server's type error carries the same SQLState.",
+   "evidence": [
+    {
+     "text": "With the three `else throw` branches of `updateRowBuffer` deleted, all 8 cases of `UpdateObject310Test` pass (`mvn -pl pgjdbc -am test -Dtest=UpdateObject310Test`, JDK 8, PostgreSQL 9.6).",
+     "basis": "fact"
+    },
+    {
+     "text": "At 0d51370b, with this test class and `TestUtil` copied over, the four `test` cases fail and the four `testWrongClass` cases pass.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test asserts only that the SQLState equals `PSQLState.DATATYPE_MISMATCH` (line 119).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Which values the driver still rejects is decided by F21; each rejection it keeps needs a case that reaches the driver's check, that is, a value the server accepts for the column. If F21 is deferred, defer this with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateObject(2, 23);\nrs.updateRow(); // at base and head: server error, SQLState 42804; the new driver check never runs"
+   },
+   "suggestion": null,
+   "retest": "Every rejection the driver keeps has a test that fails when that rejection is removed, for each column type it applies to (`date`, `time`, `timestamp`); if none is kept, no test claims to check one.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F5",
+   "title": "The tests re-query the table and never read the updated ResultSet, so a wrong value written to the row buffer passes",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 87,
+    "end_line": 92,
+    "symbol": "UpdateObject310Test.test",
+    "in_diff": true
+   },
+   "problem": "Encoding java.time values into the current row is what the change adds; the database write goes through `setObject`, which the change does not touch.",
+   "evidence": [
+    {
+     "text": "With the four new `toString(...)` calls in `updateRowBuffer` replaced by `\"garbage\"`, all 8 cases of `UpdateObject310Test` still pass (JDK 8, PostgreSQL 9.6).",
+     "basis": "fact"
+    },
+    {
+     "text": "The test closes `rs` right after `updateRow()` (line 88) and asserts on a new query (lines 90-92).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Also assert the value read from the updated ResultSet after `updateRow()`, for each of the four types.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateObject(2, newValue);\nrs.updateRow();\nassertEquals(newValue, rs.getObject(2, newValue.getClass())); // missing"
+   },
+   "suggestion": null,
+   "retest": "Corrupting the value that `updateRowBuffer` caches for any one of the four java.time types makes at least one test fail.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F6",
+   "title": "`updateObject` and `setObject` move a `LocalDateTime` that falls in a gap of the JVM zone later by the size of the gap",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,result-fidelity",
+   "class": null,
+   "family": "fam-3",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java",
+    "side": "new",
+    "start_line": 776,
+    "end_line": 778,
+    "symbol": "TimestampUtils.toString(LocalDateTime)",
+    "in_diff": false
+   },
+   "problem": "A `timestamp without time zone` column has no daylight saving, yet the value is moved.",
+   "evidence": [
+    {
+     "text": "TimestampUtils.java:777 does `localDateTime.atZone(getDefaultTz().toZoneId())`, which moves a skipped time forward.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with JVM zone Europe/Berlin: `LocalDateTime.of(2020,3,29,2,30)` is stored as `2020-03-29 03:30:00`, at head and at 0d51370b.",
+     "basis": "fact"
+    },
+    {
+     "text": "By reading, 2020-03-08T02:30 in America/New_York is moved the same way.",
+     "basis": "inference"
+    },
+    {
+     "text": "Run with JVM zone Pacific/Apia: `setObject(LocalDateTime.of(2011,12,30,12,0))` into a `timestamp` column stores `2011-12-31 12:00:00`, a day later. The Berlin gap value sent through `createArrayOf(\"timestamp\", ...)` or `setObject(.., Types.OTHER)` is stored unchanged.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Format a `LocalDateTime` bound for a `timestamp without time zone` column from its own fields, without passing it through the JVM zone.",
+   "reproducer": {
+    "language": "java",
+    "code": "// JVM zone Europe/Berlin, column c timestamp\nrs.updateObject(2, LocalDateTime.of(2020, 3, 29, 2, 30));\nrs.updateRow();\n// stored: 2020-03-29 03:30:00, expected: 2020-03-29 02:30:00"
+   },
+   "suggestion": null,
+   "retest": "2020-03-29T02:30 in Europe/Berlin and 2020-03-08T02:30 in America/New_York, written by `updateObject` and by `setObject` to a `timestamp` column, read back unchanged. 2011-12-30T12:00 in Pacific/Apia reads back unchanged too.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F7",
+   "title": "`updateObject` and `setObject` store a BC `LocalDate` or `OffsetDateTime` one year off, and reject ISO year 0 for `LocalDate`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "class": null,
+   "family": "fam-3",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java",
+    "side": "new",
+    "start_line": 781,
+    "end_line": 786,
+    "symbol": "TimestampUtils.appendDate",
+    "in_diff": false
+   },
+   "problem": "ISO year -5 is 6 BC, but 5 BC is stored; year 0 (1 BC) is sent as `0000-01-01 BC`.",
+   "evidence": [
+    {
+     "text": "TimestampUtils.java:782 is `int year = Math.abs(localDate.getYear()); // year is negative for BC dates`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head: `LocalDate.of(-5,1,1)` is stored as `0005-01-01 BC`; `LocalDate.of(0,1,1)` fails with `date/time field value out of range: \"0000-01-01 BC\"`. 0d51370b stores and rejects the same.",
+     "basis": "fact"
+    },
+    {
+     "text": "`getObject(col, LocalDate.class)` on the stored BC date returns `0005-01-01`, losing the era.",
+     "basis": "fact"
+    },
+    {
+     "text": "`toString(OffsetDateTime)` calls the same `appendDate` (TimestampUtils.java:756). Run at head, JVM and session zone Europe/Berlin: `OffsetDateTime.of(-5,1,1,1,0,0,0,UTC)` into `timestamptz` reads as `0005-01-01 01:53:28+00:53:28 BC`, expected year 6 BC.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Format BC years as year of era (`1 - year`), and keep the era when reading a `LocalDate`.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateObject(2, LocalDate.of(-5, 1, 1));\nrs.updateRow(); // stored now: 0005-01-01 BC, expected: 0006-01-01 BC"
+   },
+   "suggestion": null,
+   "retest": "`LocalDate.of(-5,1,1)`, `LocalDate.of(0,1,1)` and `LocalDateTime.of(-5,1,1,1,0)` round-trip unchanged through `updateObject` and `getObject`. `OffsetDateTime.of(-5,1,1,1,0,0,0,ZoneOffset.UTC)` in a `timestamptz` column denotes the same instant.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F8",
+   "title": "A time whose fraction is 1 to 999 ns is sent with a bare decimal point, such as `10:00:00.`, which the server rejects",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "fam-3",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java",
+    "side": "new",
+    "start_line": 662,
+    "end_line": 678,
+    "symbol": "TimestampUtils.appendTime",
+    "in_diff": false
+   },
+   "problem": "`updateRow()` and `setObject` fail with a syntax error for a valid value.",
+   "evidence": [
+    {
+     "text": "`appendTime` returns early only when `nanos == 0` (TimestampUtils.java:662); otherwise it appends `.` and `nanos / 1000`, then strips the trailing zeros, leaving a bare `.`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run: `LocalTime.of(10,0,0,500)` gives `invalid input syntax for type time: \"10:00:00.\"`, and `LocalDateTime.of(2020,1,1,10,0,0,999)` gives the same error for `timestamp`, at head and at 0d51370b.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head and at 0d51370b: `OffsetDateTime.of(2020,1,1,10,0,0,500,UTC)` and `Timestamp.valueOf(\"2020-01-01 10:00:00.000000500\")` fail the same way, through the same `appendTime` (TimestampUtils.java:648-678).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Emit no decimal point when the fraction is below one microsecond.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateObject(2, LocalTime.of(10, 0, 0, 500));\nrs.updateRow(); // now: invalid input syntax; expected: success"
+   },
+   "suggestion": null,
+   "retest": "`LocalTime.of(10,0,0,500)`, `LocalDateTime.of(2020,1,1,10,0,0,999)`, `OffsetDateTime.of(2020,1,1,10,0,0,500,ZoneOffset.UTC)` and a `Timestamp` with 500 nanos can be written without a server error.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "title": "`updateRowBuffer` rebuilds the cached row from the caller's object in 14 branches after the write, so it throws for stored values and caches text the server does not hold; fill the row cache from the row the server returns",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "family": "fam-1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1389,
+    "end_line": 1393,
+    "symbol": "PgResultSet.updateRow",
+    "in_diff": false
+   },
+   "problem": "The client cannot predict from the Java class what the server accepted or how it stored it: that depends on the column type, the session time zone, and server-side conversion. Callers get an exception for a write that happened, and getters on the same ResultSet return wrong values.",
+   "evidence": [
+    {
+     "text": "`updateRowBuffer()` runs after `executeUpdate()` (PgResultSet.java:1389 and 1393, 1001 and 1013), and fills the cache from `updateValues` alone (PgResultSet.java:1702-1802).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through `updateRow()` and `insertRow()`: `OffsetDateTime` into `date` or `time`, `LocalDateTime` or `Timestamp` into `time`, and, with `stringtype=unspecified`, a `String` into `date`, `time`, `timestamp` or `bytea` throw although the value is stored.",
+     "basis": "fact"
+    },
+    {
+     "text": "Same runs: `bool`, `timetz`, `time`, `timestamp`, `timestamptz`, `bytea`, `jsonb`, `interval`, `hstore`, `xml`, `int4[]`, `numeric(10,2)` and `text` columns gave `getString` text different from a new query.",
+     "basis": "fact"
+    },
+    {
+     "text": "`updateDate` on a `date` column, with the DATE branch testing `instanceof Date`, caches `2020-05-05 +00` where a query returns `2020-05-05`, because `toString(Calendar, Date)` appends the zone (PgResultSet.java:1721-1724).",
+     "basis": "fact"
+    },
+    {
+     "text": "At 0d51370b the `java.time` inputs threw `ClassCastException` after the write; this change sets out to make `updateObject` accept them.",
+     "basis": "fact"
+    },
+    {
+     "text": "Reading the row back with `RETURNING` was not prototyped.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Take the cached row from the server instead of rebuilding it from the caller's object: run `updateRow()` and `insertRow()` as `UPDATE ... RETURNING` and `INSERT ... RETURNING` of the result set's base columns, in text format, and copy the returned row into `rowBuffer`, as `refreshRow()` already does with a `SELECT`. `updateRowBuffer` and its per-type branches then go away. Servers without `RETURNING` (before 8.2) need a re-read by key. A trigger that suppresses the write returns no row, which has to be handled. Sites this replaces or keeps: `PgResultSet.java:1309` (`refreshRow`, right), `PgResultSet.java:1708` (`PGobject`), `PgResultSet.java:1720` (`java.sql` date branch), `PgResultSet.java:1727` (`LocalDate`, right), `PgResultSet.java:1731` (date rejection), `PgResultSet.java:1739` (`Time`), `PgResultSet.java:1746` (`LocalTime`), `PgResultSet.java:1750` (time rejection), `PgResultSet.java:1758` (`Timestamp`), `PgResultSet.java:1764` (`LocalDateTime`), `PgResultSet.java:1767` (`OffsetDateTime`), `PgResultSet.java:1771` (timestamp rejection), `PgResultSet.java:1778` (`Types.NULL`, right), `PgResultSet.java:1782` (binary types), `PgResultSet.java:1799` (default). Triggers and column defaults are then reflected too.",
+   "reproducer": {
+    "language": "java",
+    "code": "// column c time\nrs.updateObject(2, OffsetDateTime.parse(\"2020-05-05T10:11:12+05:00\"));\nrs.updateRow(); // now: 42804, but c is already stored; expected: success\n\n// column c bool\nrs.updateBoolean(2, true);\nrs.updateRow();\nrs.getBoolean(2); // now false, expected true"
+   },
+   "suggestion": null,
+   "retest": "Every value the server accepts for a `date`, `time`, `timestamp` or `bytea` column, including `OffsetDateTime` into `time` and a `String` with `stringtype=unspecified` into `bytea`, goes through `updateRow()` and `insertRow()` without an exception. For those columns and for `bool`, `timetz`, `timestamptz`, `numeric(10,2)`, `int4[]` and `text` (written with `OffsetDateTime`) columns, `getString` and `getObject` right after the write equal those of a new query; so does `getString` after `updateDate`.",
+   "prior_thread": null,
+   "id": "F21",
+   "origin": "change",
+   "introduced_by": null,
+   "class": "C1"
+  },
+  {
+   "title": "Writing a `String` to a `bytea` column with `stringtype=unspecified` throws `ClassCastException` after the row has been written",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "fam-1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1782,
+    "end_line": 1790,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": false
+   },
+   "problem": "The binary branch casts every non-`PGobject` value to `byte[]`, so the caller is told the write failed although it happened.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1786 and 1790 cast `(byte[]) valueObject`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through both `updateRow()` and `insertRow()`: with `stringtype=unspecified`, `updateString(2, \"\\\\x0102\")` throws `java.lang.String cannot be cast to [B` and the column holds `\\x0102`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input gives the same result as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache the row the server returns. If the branch stays, it must not fail for a value the server has accepted.",
+   "reproducer": {
+    "language": "java",
+    "code": "// stringtype=unspecified, column c bytea\nrs.updateString(2, \"\\\\x0102\");\nrs.updateRow(); // now: ClassCastException, row already updated"
+   },
+   "suggestion": null,
+   "retest": "With `stringtype=unspecified`, `updateString` on a `bytea` column through `updateRow()` and `insertRow()` succeeds and `getBytes` returns the stored bytes.",
+   "prior_thread": null,
+   "id": "F22",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "title": "After `updateRow()`, the same ResultSet returns wrong values for `bool`, array, `xml`, `hstore` and other columns, because the cache holds `String.valueOf(value)`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1799,
+    "end_line": 1801,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": false
+   },
+   "problem": "`getBoolean` returns `false` after writing `true`; `getArray().getArray()` throws for `int4[]` and `getObject` throws for `hstore`; `getString` returns a Java object identity for `SQLXML`. The same branch caches `java.time` values written to `text` columns in ISO form, not as stored.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1800 is `rowBuffer[columnIndex] = connection.encodeString(String.valueOf(valueObject));`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through `updateRow()` and `insertRow()`: `updateBoolean(true)` caches `true` (stored `t`) and `getBoolean` returns `false`; `int[]` caches `[I@...`; a `Map` into `hstore` caches `{a=b}` and `getObject` throws; `updateSQLXML` and `updateObject` with a `Blob` into `oid` cache the object's identity.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run through `updateRow()`: `getArray(2).getArray()` after writing `new int[]{1, 2}` throws `ArrayIndexOutOfBoundsException`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Same run: `OffsetDateTime` into `text` caches `2020-05-05T10:11:12+05:00` and the server holds `2020-05-05 05:11:12+00`; `1.5` into `numeric(10,2)` caches `1.5`, stored `1.50`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`getBoolean` on a `bool` column tests the cached bytes for `t` (`(1 == v.length) && (116 == v[0])`).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the `bool`, `int4[]`, `hstore`, `numeric` and `text` inputs give the same results as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache the row the server returns; a list of formats per Java class would still miss server-side conversion by column type.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateBoolean(2, true); // column c bool\nrs.updateRow();\nrs.getBoolean(2); // now false, expected true"
+   },
+   "suggestion": null,
+   "retest": "`getBoolean` after `updateBoolean(true)`, `getArray().getArray()` after `updateObject(new int[]{1, 2})`, and `getString` after writing an `OffsetDateTime` to a `text` column agree with a new query, through `updateRow()` and `insertRow()`.",
+   "prior_thread": null,
+   "id": "F23",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "title": "After writing a `LocalTime` to a `timetz` column, `getTime` on the same ResultSet can return a different instant from a new query",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1746,
+    "end_line": 1748,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "The server adds the session zone's current offset, the cache holds no offset, and `getTime` then applies the offset of 1970-01-01. The two differ in zones whose offset has changed since 1970, or by daylight saving.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1747-1748 caches `TimestampUtils.toString(LocalTime)`, which has no offset.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through both `updateRow()` and `insertRow()`: JVM zone Asia/Singapore, `LocalTime.of(10, 11, 12)`: `getString` returns `10:11:12`, a new query returns `10:11:12+08`, and `getTime().getTime()` is 9672000 on the updated ResultSet and 7872000 on the new query (30 minutes apart).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input throws `ClassCastException` after the write, so no wrong text was cached; the change adds the branch that caches it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Covered by the change F21 asks for: cache the row the server returns, which carries the offset the server stored. If F21 is deferred, defer this with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "// JVM zone Asia/Singapore, column c timetz\nrs.updateObject(2, LocalTime.of(10, 11, 12));\nrs.updateRow();\nrs.getString(2); // now \"10:11:12\", expected \"10:11:12+08\"\nrs.getTime(2);   // now 30 minutes off the value a new query returns"
+   },
+   "suggestion": null,
+   "retest": "With JVM zones Asia/Singapore and UTC, `getString` and `getTime` on a `timetz` column right after `updateRow()` and `insertRow()` of a `LocalTime` equal those of a new query.",
+   "prior_thread": null,
+   "id": "F24",
+   "origin": "change",
+   "introduced_by": null,
+   "class": "C1"
+  },
+  {
+   "title": "After writing a `PGobject`, the ResultSet returns the caller's text, not the stored value, and `getDate` or `getObject` can fail on it",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1708,
+    "end_line": 1710,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": false
+   },
+   "problem": "The server normalizes input text, and the driver's getters parse only the server's output form.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1710 caches `((PGobject) valueObject).getValue()` for any column type.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through `updateRow()` and `insertRow()`: a `PGobject` of type `date` with value `May 5 2020` is stored as `2020-05-05`, and `getObject` on the updated ResultSet throws `Bad value for type timestamp/date/time`. `jsonb` `{\"b\":1,\"a\":2}` reads back unchanged, stored `{\"a\": 2, \"b\": 1}`; `new PGInterval(\"1 day\")` gives `getString` `0 years 0 mons 1 days 0 hours 0 mins 0.00 secs`, a new query `1 day`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input gives the same result as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache what the server returns for the column.",
+   "reproducer": {
+    "language": "java",
+    "code": "PGobject o = new PGobject();\no.setType(\"date\");\no.setValue(\"May 5 2020\");\nrs.updateObject(2, o); // column c date\nrs.updateRow();\nrs.getDate(2); // now: PSQLException, expected 2020-05-05"
+   },
+   "suggestion": null,
+   "retest": "After writing a `PGobject` date `May 5 2020` and a `jsonb` with unordered keys, the getters on the updated ResultSet equal those of a new query.",
+   "prior_thread": null,
+   "id": "F25",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "fam-3",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "`createArrayOf` sends `java.time` elements as their `toString()`, so the server rejects arrays holding a BC date, a year above 9999 or an infinity value",
+   "severity": "major",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java",
+    "side": "new",
+    "start_line": 1165,
+    "end_line": 1167,
+    "symbol": "PgConnection.appendArray",
+    "in_diff": false
+   },
+   "problem": "`setArray`, and `updateObject` followed by `updateRow()` with such an array, fail for values that the same driver accepts as scalars (year 10000, `MAX`/`MIN` as `infinity`). ISO-8601 writes a BC year with a minus sign, a year above 9999 with a plus sign, and `MAX` as `+999999999-12-31`, none of which the server reads.",
+   "evidence": [
+    {
+     "text": "PgConnection.java:1166-1167 does `String s = o.toString(); PgArray.escapeArrayElement(sb, s);` for every element that is not an array.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head on PostgreSQL 14: `LocalDate.of(-5,1,1)` in a `date[]` gives `invalid input syntax for type date: \"-0005-01-01\"`; `LocalDate.of(10000,1,1)` and `LocalDate.MAX` give `time zone displacement out of range`; `LocalDateTime.MAX` in `timestamp[]` and `OffsetDateTime.of(-5,1,1,1,0,0,0,UTC)` in `timestamptz[]` are rejected too.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run: `rs.updateObject(2, con.createArrayOf(\"date\", new Object[]{LocalDate.of(-5,1,1)}))` then `updateRow()` on a `date[]` column fails with the same error.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PgConnection.java` is unchanged by this change, and the direct inserts fail the same way at 0d51370b.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Format `java.time` array elements the way the scalar setters do, through `TimestampUtils`, with BC years written correctly.",
+   "reproducer": {
+    "language": "java",
+    "code": "ps.setArray(1, con.createArrayOf(\"date\", new Object[] {LocalDate.MAX}));\nps.executeUpdate(); // now: time zone displacement out of range: \"+999999999-12-31\"; expected: {infinity}"
+   },
+   "retest": "`date[]` elements `LocalDate.MAX`, `LocalDate.of(10000,1,1)` and `LocalDate.of(-5,1,1)` are stored as `infinity`, `10000-01-01` and `0006-01-01 BC`; `OffsetDateTime.of(-5,1,1,1,0,0,0,ZoneOffset.UTC)` in a `timestamptz[]` denotes the same instant.",
+   "id": "F26",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "fam-3",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "`setObject` with `Types.OTHER` sends a `java.time` value as its `toString()`, so the server rejects a BC date, a year above 9999 or `LocalDate.MAX`",
+   "severity": "major",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java",
+    "side": "new",
+    "start_line": 672,
+    "end_line": 678,
+    "symbol": "PgPreparedStatement.setObject",
+    "in_diff": false
+   },
+   "problem": "The same values go through `setObject` without a target type (year 10000 and `MAX` as `infinity`). `Types.DISTINCT` takes the same `toString()` path.",
+   "evidence": [
+    {
+     "text": "PgPreparedStatement.java:678 is `bindString(parameterIndex, in.toString(), Oid.UNSPECIFIED);`; line 670 is the same call for `Types.DISTINCT`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at head on PostgreSQL 14, `setObject(1, v, Types.OTHER)` into a `date` column: `LocalDate.of(-5,1,1)` gives `invalid input syntax for type timestamp: \"-0005-01-01\"`; `LocalDate.of(10000,1,1)` and `LocalDate.MAX` give `time zone displacement out of range`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same errors.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Route `java.time` instances in these branches to the same formatting as `setObject` without a target type, keeping the parameter type unspecified.",
+   "reproducer": {
+    "language": "java",
+    "code": "ps.setObject(1, LocalDate.MAX, Types.OTHER);\nps.executeUpdate(); // now: time zone displacement out of range; expected: infinity"
+   },
+   "retest": "`setObject(i, v, Types.OTHER)` into a `date` column stores `infinity` for `LocalDate.MAX` and `0006-01-01 BC` for `LocalDate.of(-5,1,1)`; `LocalDateTime.MAX` into a `timestamp` column stores `infinity`.",
+   "id": "F27",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "fam-3",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "The text sent for a `java.time` value is built in six places (four `TimestampUtils` formatters and two `toString()` pass-throughs), and each gets some value wrong",
+   "severity": "major",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java",
+    "side": "new",
+    "start_line": 716,
+    "end_line": 716,
+    "symbol": "TimestampUtils",
+    "in_diff": false
+   },
+   "problem": "Each place handles era, infinity, fraction and offset on its own, so a fix in one leaves the same value wrong in another.",
+   "evidence": [
+    {
+     "text": "`TimestampUtils.toString(LocalDate)`, `toString(LocalTime)`, `toString(OffsetDateTime)` and `toString(LocalDateTime)` (TimestampUtils.java:716, 731, 745, 769) get BC years, sub-microsecond fractions, large offsets or a daylight-saving gap wrong; run at head.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PgPreparedStatement.setObject` (lines 670, 678) and `PgConnection.appendArray` (line 1166) send `toString()`, which fails for BC, five-digit years and `MAX`; run at head for `Types.OTHER` and arrays, by reading for `Types.DISTINCT`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the `setObject` and `createArrayOf` inputs behave as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Make `TimestampUtils` the one place that turns a `java.time` value into server text, from the value's own fields: year of era with ` BC`, no decimal point below one microsecond, `infinity`/`-infinity` for the `MAX`/`MIN` sentinels, no JVM zone for `LocalDateTime`, and UTC for offsets the server cannot read. Have `appendArray` and the `Types.OTHER`/`Types.DISTINCT` branches call it (`CHAR`/`VARCHAR` targets are character data and can keep `toString()`). Sites: TimestampUtils.java:648 (`appendTime`, wrong), :624 (`appendDate` by fields, right), :686 (`appendTimeZone`, right), :716 (wrong), :731 (wrong), :745 (wrong), :769 (wrong), :781 (`appendDate(LocalDate)`, wrong), :802 (`appendEra`, right); PgPreparedStatement.java:542-552 (`CHAR`/`VARCHAR`, right), :555-625 (date and time targets, right), :950-957 (dispatch, right), :670 and :678 (wrong), :1374, :1379, :1384, :1389 (typed setters, right); PgConnection.java:1166 (wrong); util/HStoreConverter.java:65 (hstore text, right); core/v3/SimpleParameterList.java:214-246 (simple query mode, right).",
+   "reproducer": null,
+   "retest": "Through `setObject` with and without `Types.OTHER`, `updateRow()` and `createArrayOf`: a BC date, a year above 9999, the `MAX` sentinel and a 500 ns fraction are each stored as the value given, and 2020-03-29T02:30 in Europe/Berlin is stored unchanged.",
+   "id": "F28",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "id": "F9",
+   "title": "After `updateRow()` with a `LocalDateTime`, `getString` on a `timestamp without time zone` column returns a `+00` offset the column does not have",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C2",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1764,
+    "end_line": 1766,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "The new branch caches the output of `toString(LocalDateTime)`, whose doc comment says not to use it for `getString`.",
+   "evidence": [
+    {
+     "text": "TimestampUtils.java:766-767: `Formats {@link LocalDateTime} to be sent to the backend, thus it adds time zone.` / `Do not use this method in {@link java.sql.ResultSet#getString(int)}`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with JVM zone UTC: `getString` returns `2020-01-02 03:04:05+00` after `updateRow()` and after `insertRow()`; the stored value is `2020-01-02 03:04:05`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The existing `Timestamp` path also caches a zone suffix.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Covered by the change F21 asks for: cache what the server stored. If F21 is deferred, defer this with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateObject(2, LocalDateTime.parse(\"2020-01-02T03:04:05\")); // column timestamp\nrs.updateRow();\nrs.getString(2); // now \"2020-01-02 03:04:05+00\", expected \"2020-01-02 03:04:05\""
+   },
+   "suggestion": null,
+   "retest": "`getString` right after `updateRow()` and after `insertRow()` equals `getString` after a re-query, for `LocalDateTime` values with and without a fraction on a `timestamp` column.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F10",
+   "title": "The new conversion errors name the column type by its `java.sql.Types` number: \"conversion to 91 from java.sql.Date not supported\"",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,naive-reader,telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1772,
+    "end_line": 1774,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "A user cannot tell that 91 is DATE, 92 TIME, and 93 TIMESTAMP.",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1732-1733, 1751-1752 and 1772-1773 pass the ints `Types.DATE`, `Types.TIME` and `Types.TIMESTAMP` as `{0}`.",
+     "basis": "fact"
+    },
+    {
+     "text": "A run printed `conversion to 93 from java.time.LocalDate not supported`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Pass the column's type name, `getPGType(columnIndex + 1)`, at all three throws. For a `LocalDate` sent to a `timestamp` column the message then reads `conversion to timestamp from java.time.LocalDate not supported`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Each of the three messages that the driver keeps names the column type in words and contains no `Types` number.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F11",
+   "title": "`testWrongClass` carries the same comment as `test()`, which says nothing about the wrong class and names only timestamp columns",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments,tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 101,
+    "end_line": 105,
+    "symbol": "UpdateObject310Test.testWrongClass",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Lines 75 and 102 both read `Test the behavior of updateObject for timestamp columns.`; the parameters at lines 41-44 include `date_column` and `time_without_time_zone_column`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Correct the comment on `test()` (line 75) too: it covers date, time, and timestamp columns.",
+   "reproducer": null,
+   "suggestion": "  /**\n   * updateObject with an Integer on a date, time, or timestamp column fails with DATATYPE_MISMATCH.\n   */\n  @Test\n  public void testWrongClass() throws SQLException {",
+   "retest": "Both test comments name the column types the tests run over, and the one on `testWrongClass` names the wrong-class failure.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "9c089c156801fc2465240b0762cc29fda0820b76"
+   }
+  },
+  {
+   "id": "F12",
+   "title": "The Java 8 date and time page shows writing these values only through `PreparedStatement.setObject`, so readers do not learn that `ResultSet.updateObject` accepts them",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/documentation/head/java8-date-time.md",
+    "side": "new",
+    "start_line": 71,
+    "end_line": 79,
+    "symbol": null,
+    "in_diff": false
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The writing example (docs/documentation/head/java8-date-time.md:71-79) uses only `st.setObject(1, localDate)`; a search of `docs/` finds no `updateObject`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add that `ResultSet.updateObject` with `updateRow()`/`insertRow()` accepts `LocalDate`, `LocalTime`, `LocalDateTime`, and `OffsetDateTime` for the matching column types.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The page names `updateObject` and the class accepted for each column type, matching what the driver accepts.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F13",
+   "title": "`insertRow()` with java.time values has no test",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1727,
+    "end_line": 1730,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "`insertRow()` is the second caller of `updateRowBuffer`, and only `updateRow()` is exercised.",
+   "evidence": [
+    {
+     "text": "`UpdateObject310Test` calls only `updateRow()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.moveToInsertRow();\nrs.updateObject(\"date_column\", LocalDate.of(2018, 1, 2));\nrs.insertRow();"
+   },
+   "suggestion": null,
+   "retest": "A test inserts a row with each supported java.time type through `insertRow()` and reads it back from the same ResultSet; it fails at 0d51370b.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F14",
+   "title": "The infinity values (`MAX`/`MIN`) and `LocalTime.MAX` are not tested through `updateObject`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 38,
+    "end_line": 46,
+    "symbol": "UpdateObject310Test.data",
+    "in_diff": true
+   },
+   "problem": "`TimestampUtils` formats them by separate branches, and the cached row has to parse each one back.",
+   "evidence": [
+    {
+     "text": "All four rows of `data()` are derived from `now()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "A probe at head round-trips `MAX` and `MIN` of `LocalDate`, `LocalDateTime` and `OffsetDateTime`, and `LocalTime.MAX`; no test holds that.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Tests write `MAX` and `MIN` of `LocalDate`, `LocalDateTime` and `OffsetDateTime`, and `LocalTime.MAX`, with `updateRow()` and read them back from the same ResultSet and from a new query.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F15",
+   "title": "Squash the eleven commits into one `feat:` commit: most are fixups of earlier ones, and each subject would be listed in the release notes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "Subjects such as `fixed checkstyle again` would reach users, and none follows the `<type>: <subject>` format of CONTRIBUTING.md. `truncate resolution of time objects to microseconds, ...` reads as driver behavior, but that commit changes only the test.",
+   "evidence": [
+    {
+     "text": "`34f7ebf fixed checkstyle again`, `ee6eabe fiddled with the order of the importstatements until checkstyle became happy`, `ac2d7ce`, `6a22775`, `c08ec83` and `11e8350` revise earlier commits of the branch.",
+     "basis": "fact"
+    },
+    {
+     "text": "`git show --stat 5df5847` lists only `UpdateObject310Test.java`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`release_notes.sh` builds `Commits by author` from `git shortlog --no-merges` over commit subjects.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "For example `feat: support java.time values in ResultSet.updateObject`, with a body that names the four classes and the error for other values.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The branch has no fixup commits, and every remaining subject has a type prefix and describes its own commit.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "title": "After `updateTime`, `getString` on a `time without time zone` column returns a zone offset such as `+00`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1739,
+    "end_line": 1744,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1741-1743 caches `toString(getDefaultCalendar(), (Time) valueObject)`, which appends the zone.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through both `updateRow()` and `insertRow()`: JVM zone UTC, `updateTime` of 10:11:12: `getString` returns `10:11:12+00`; a new query returns `10:11:12`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input gives the same result as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache what the server returns for the column.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateTime(2, Time.valueOf(\"10:11:12\")); // column c time\nrs.updateRow();\nrs.getString(2); // now \"10:11:12+00\", expected \"10:11:12\""
+   },
+   "suggestion": null,
+   "retest": "`getString` after `updateTime` on `time` and `timetz` columns equals `getString` of a new query, in UTC and in a non-UTC JVM zone.",
+   "prior_thread": null,
+   "id": "F29",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "title": "After `updateTimestamp`, `getString` on a `timestamp without time zone` column returns a zone offset such as `+00`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1758,
+    "end_line": 1762,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1759-1761 caches `toString(getDefaultCalendar(), (Timestamp) valueObject)`, which appends the zone.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through both `updateRow()` and `insertRow()`: JVM zone UTC: `getString` returns `2020-05-05 10:11:12+00`; a new query returns `2020-05-05 10:11:12`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input gives the same result as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache what the server returns for the column.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateTimestamp(2, Timestamp.valueOf(\"2020-05-05 10:11:12\")); // column c timestamp\nrs.updateRow();\nrs.getString(2); // now \"2020-05-05 10:11:12+00\", expected without \"+00\""
+   },
+   "suggestion": null,
+   "retest": "`getString` after `updateTimestamp` on `timestamp` and `timestamptz` columns equals `getString` of a new query, in UTC and in a non-UTC JVM zone.",
+   "prior_thread": null,
+   "id": "F30",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "title": "After `updateBytes`, `getString` on a `bytea` column returns the escape format, while a query returns the server's hex format",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "result-fidelity",
+   "family": "fam-2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1788,
+    "end_line": 1790,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": false
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "PgResultSet.java:1789-1790 caches `PGbytea.toPGString((byte[]) valueObject)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run on PostgreSQL 9.6 with JDK 8 at head, through both `updateRow()` and `insertRow()`: bytes `{1, 2, 65}` give `getString` `\\001\\002A`; a new query gives `\\x010241`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same input gives the same result as at head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Cache what the server returns for the column.",
+   "reproducer": {
+    "language": "java",
+    "code": "rs.updateBytes(2, new byte[] {1, 2, 65}); // column c bytea\nrs.updateRow();\nrs.getString(2); // now \"\\\\001\\\\002A\", a new query returns \"\\\\x010241\""
+   },
+   "suggestion": null,
+   "retest": "`getString` after `updateBytes` equals `getString` of a new query on a server with `bytea_output=hex`.",
+   "prior_thread": null,
+   "id": "F31",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "id": "F16",
+   "title": "The `valueObject == null ||` test in the three new conditions can never be true",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1758,
+    "end_line": 1758,
+    "symbol": "PgResultSet.updateRowBuffer",
+    "in_diff": true
+   },
+   "problem": "The same applies at lines 1720 and 1739.",
+   "evidence": [
+    {
+     "text": "`updateValue` turns `null` into `updateNull` (PgResultSet.java:3115-3116), which stores a `NullObject`, a `PGobject` handled before the `switch`; the only other `updateValues.put` (line 1008) stores a `long`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "None of the three conditions tests `valueObject` for null, and `updateNull` on date, time, and timestamp columns still succeeds.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ee6eabe0f44ae054323773d022c81a60cede0a2c"
+   }
+  },
+  {
+   "id": "F17",
+   "title": "The test inputs come from `now()`, so each run tests different values and a failure cannot be repeated",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 41,
+    "end_line": 44,
+    "symbol": "UpdateObject310Test.data",
+    "in_diff": true
+   },
+   "problem": "Whether a non-zero or trailing-zero fraction is exercised depends on when the suite runs.",
+   "evidence": [
+    {
+     "text": "All four rows of `data()` call `now()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Use fixed literals, including one with a non-zero microsecond part.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The rows of `data()` are literals.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F18",
+   "title": "The test names say neither the type nor the outcome: a failure reads `test[2]` or `testWrongClass[2]`",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 38,
+    "end_line": 39,
+    "symbol": "UpdateObject310Test.data",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`@Parameterized.Parameters` has no `name` pattern, and the methods are `test` (line 78) and `testWrongClass` (line 105).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a `name` pattern that prints the column or value type, and name the methods after the outcome.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A failing case's name states the java.time type and what was expected.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "51e4b6b5f409f9899dee4aba80f5d96e9bea44de"
+   }
+  },
+  {
+   "id": "F19",
+   "title": "`testWrongClass` drops the error text when the SQLState differs; pass `e.getMessage()` as the assertion message",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc42/UpdateObject310Test.java",
+    "side": "new",
+    "start_line": 117,
+    "end_line": 119,
+    "symbol": "UpdateObject310Test.testWrongClass",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Line 119 is `assertEquals(PSQLState.DATATYPE_MISMATCH.getState(), e.getSQLState());`, with no message.",
+     "basis": "fact"
+    },
+    {
+     "text": "CONTRIBUTING.md says a failing test should look like a good bug report.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With a different `PSQLException` thrown, the test report contains that error's message.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null
+  },
+  {
+   "id": "F20",
+   "title": "`createTableWithPrimaryKey` duplicates `TestUtil.createTable`, which can take the primary key in its `columns` argument",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "architecture,tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/TestUtil.java",
+    "side": "new",
+    "start_line": 396,
+    "end_line": 410,
+    "symbol": "TestUtil.createTableWithPrimaryKey",
+    "in_diff": true
+   },
+   "problem": "The helper also adds a `<table>_id` column that its comment does not mention, although the test selects `table1_id` by name.",
+   "evidence": [
+    {
+     "text": "`createTable(con, table, columns)` drops the table and runs `CREATE TABLE <table> (<columns>)`; the new helper differs only by prefixing `<table>_id SERIAL PRIMARY KEY, `.",
+     "basis": "fact"
+    },
+    {
+     "text": "`UpdateObject310Test.java:51` is its only caller.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Call `createTable` with `table1_id serial primary key, ...` and remove the helper.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`TestUtil` has one helper for this statement, or the new helper's comment states the column it adds.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "51e4b6b5f409f9899dee4aba80f5d96e9bea44de"
+   }
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "fam-3",
+   "gate": "none",
+   "suggestion": null,
+   "prior_thread": null,
+   "title": "An `OffsetDateTime` with an offset beyond \u00b115:59:59 is sent with that offset, which the server rejects",
+   "severity": "nit",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java",
+    "side": "new",
+    "start_line": 759,
+    "end_line": 759,
+    "symbol": "TimestampUtils.toString(OffsetDateTime)",
+    "in_diff": false
+   },
+   "problem": "`java.time` allows offsets up to \u00b118:00. No real time zone uses such an offset, but the instant itself is storable in `timestamptz`.",
+   "evidence": [
+    {
+     "text": "Run at head on PostgreSQL 14: `setObject(1, OffsetDateTime.of(2020,1,1,10,0,0,0,ZoneOffset.ofHours(18)))` gives `time zone displacement out of range: \"2020-01-01 10:00:00+18\"`; `ofHours(-16)` fails the same way.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at 0d51370b: the same errors.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Convert such a value to UTC before formatting it.",
+   "reproducer": {
+    "language": "java",
+    "code": "ps.setObject(1, OffsetDateTime.of(2020, 1, 1, 10, 0, 0, 0, ZoneOffset.ofHours(18)));\nps.executeUpdate(); // now: time zone displacement out of range; expected: 2019-12-31 16:00:00Z"
+   },
+   "retest": "Offsets +18:00 and -16:00 are stored in a `timestamptz` column as the same instant.",
+   "id": "F32",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The row cache is rebuilt on the client after the write",
+   "root_cause": "`updateRowBuffer` derives the cached row from the caller's Java object after the statement has run, instead of reading what the server stored (F21)."
+  }
+ ],
+ "families": [
+  {
+   "id": "fam-1",
+   "name": "accepted value classes",
+   "property": "Which values updateRowBuffer can cache for a column type without failing after the write.",
+   "sites": [
+    "PgResultSet.updateRowBuffer",
+    "PgResultSet.refreshRow"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "d6d7e45f13cd5f11300758de4646fa6011aa4324",
+     "members": [
+      "F1",
+      "F2",
+      "F21",
+      "F22"
+     ],
+     "swept": true,
+     "root_cause": "F21",
+     "site_verdicts": [
+      {
+       "symbol": "PgResultSet.refreshRow",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1309",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (PGobject)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1708",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (DATE, Timestamp test)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1720",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (DATE, LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1727",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (DATE, rejection)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1731",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIME, Time)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1739",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIME, LocalTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1746",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIME, rejection)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1750",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, Timestamp)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1758",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, LocalDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1764",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, OffsetDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1767",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, rejection)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1771",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (Types.NULL)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1778",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (binary types)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1782",
+       "verdict": "wrong",
+       "finding_id": "F22"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (default)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1799",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fam-2",
+   "name": "cached row text",
+   "property": "The text cached for an updated column equals what the server returns for the stored value.",
+   "sites": [
+    "PgResultSet.updateRowBuffer",
+    "PgResultSet.refreshRow"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "d6d7e45f13cd5f11300758de4646fa6011aa4324",
+     "members": [
+      "F3",
+      "F9",
+      "F21",
+      "F23",
+      "F24",
+      "F25",
+      "F29",
+      "F30",
+      "F31"
+     ],
+     "swept": true,
+     "root_cause": "F21",
+     "site_verdicts": [
+      {
+       "symbol": "PgResultSet.refreshRow",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1309",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (PGobject)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1708",
+       "verdict": "wrong",
+       "finding_id": "F25"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (DATE, java.sql date)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1720",
+       "verdict": "wrong",
+       "finding_id": "F21"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (DATE, LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1727",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIME, Time)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1739",
+       "verdict": "wrong",
+       "finding_id": "F29"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIME, LocalTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1746",
+       "verdict": "wrong",
+       "finding_id": "F24"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, Timestamp)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1758",
+       "verdict": "wrong",
+       "finding_id": "F30"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, LocalDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1764",
+       "verdict": "wrong",
+       "finding_id": "F9"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (TIMESTAMP, OffsetDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1767",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (Types.NULL)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1778",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (binary types)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1782",
+       "verdict": "wrong",
+       "finding_id": "F31"
+      },
+      {
+       "symbol": "PgResultSet.updateRowBuffer (default)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1799",
+       "verdict": "wrong",
+       "finding_id": "F23"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fam-3",
+   "name": "java.time wire text",
+   "property": "The text sent to the server for a java.time value denotes that value.",
+   "sites": [
+    "TimestampUtils.toString(LocalDateTime)",
+    "TimestampUtils.appendDate",
+    "TimestampUtils.appendTime",
+    "TimestampUtils.toString(LocalDate)",
+    "TimestampUtils.toString(LocalTime)",
+    "TimestampUtils.toString(OffsetDateTime)",
+    "TimestampUtils.appendDate(LocalDate)",
+    "TimestampUtils.appendEra(LocalDate)",
+    "TimestampUtils.appendDate(int, int, int)",
+    "TimestampUtils.appendTime(int, int, int, int)",
+    "TimestampUtils.appendTimeZone(int)",
+    "PgPreparedStatement.setObject",
+    "PgPreparedStatement.setObject(int, Object)",
+    "PgPreparedStatement.setDate(LocalDate)",
+    "PgPreparedStatement.setTime(LocalTime)",
+    "PgPreparedStatement.setTimestamp(LocalDateTime)",
+    "PgPreparedStatement.setTimestamp(OffsetDateTime)",
+    "PgConnection.appendArray",
+    "HStoreConverter",
+    "SimpleParameterList"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "d6d7e45f13cd5f11300758de4646fa6011aa4324",
+     "members": [
+      "F6",
+      "F7",
+      "F8",
+      "F26",
+      "F27",
+      "F28",
+      "F32"
+     ],
+     "swept": true,
+     "root_cause": "F28",
+     "site_verdicts": [
+      {
+       "symbol": "TimestampUtils.toString(LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:716",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "TimestampUtils.toString(LocalTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:731",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "TimestampUtils.toString(OffsetDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:745",
+       "verdict": "wrong",
+       "finding_id": "F32"
+      },
+      {
+       "symbol": "TimestampUtils.toString(LocalDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:769",
+       "verdict": "wrong",
+       "finding_id": "F6"
+      },
+      {
+       "symbol": "TimestampUtils.appendDate(LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:781",
+       "verdict": "wrong",
+       "finding_id": "F7"
+      },
+      {
+       "symbol": "TimestampUtils.appendEra(LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:802",
+       "verdict": "right"
+      },
+      {
+       "symbol": "TimestampUtils.appendDate(int, int, int)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:624",
+       "verdict": "right"
+      },
+      {
+       "symbol": "TimestampUtils.appendTime(int, int, int, int)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:648",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "TimestampUtils.appendTimeZone(int)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/TimestampUtils.java:686",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setObject (date and time targets)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:555",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setObject (character targets)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:542",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setObject (DISTINCT)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:669",
+       "verdict": "wrong",
+       "finding_id": "F27"
+      },
+      {
+       "symbol": "PgPreparedStatement.setObject (OTHER)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:672",
+       "verdict": "wrong",
+       "finding_id": "F27"
+      },
+      {
+       "symbol": "PgPreparedStatement.setObject(int, Object)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:950",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setDate(LocalDate)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:1374",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setTime(LocalTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:1379",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setTimestamp(LocalDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:1384",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgPreparedStatement.setTimestamp(OffsetDateTime)",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgPreparedStatement.java:1389",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgConnection.appendArray",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:1165",
+       "verdict": "wrong",
+       "finding_id": "F26"
+      },
+      {
+       "symbol": "HStoreConverter",
+       "location": "pgjdbc/src/main/java/org/postgresql/util/HStoreConverter.java:56",
+       "verdict": "right"
+      },
+      {
+       "symbol": "SimpleParameterList",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/SimpleParameterList.java:214",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": []
+}

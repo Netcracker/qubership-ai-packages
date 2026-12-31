@@ -1,0 +1,1438 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.69aX9g0y0i/repo",
+  "repository": "pgjdbc",
+  "title": "fix: honour connectTimeout on retries and fall back to non-SSL when sslResponseTimeout fires under sslMode=prefer"
+ },
+ "revision": {
+  "base": "e78c293fcdc6ccacdf37190bd9ed297891437ab5",
+  "head": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 64 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 60 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "a bug fix: no claimed user benefit or feature request"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "the change computes and emits no result value"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instructions or decision records changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "diff coverage from the full :postgresql:test; mutation on a narrowed test set without SslTest after a 30-minute timeout"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "D1 (connection step time limits) swept, root cause F19"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "With `sslmode=prefer`, a read timeout during authentication over an established TLS session makes the driver reconnect without SSL, and a password the server asks for in cleartext then crosses the network unencrypted.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "security,correctness,architecture,change-description",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 370,
+    "end_line": 375,
+    "symbol": "openConnectionImpl",
+    "in_diff": true
+   },
+   "problem": "The catch covers all of `tryConnect`, so it needs only `socketTimeout` and a server that is slow to authenticate (default `sslmode`). The server has already proved it speaks SSL. The same catch also retries after a TCP connect timeout or a GSS response timeout, which have nothing to do with SSL. The retry keeps `gssEncMode`, so it repeats the GSS wait; after a TCP connect timeout with `connectTimeout` set it gets 1 ms. The commit message claims the fallback only for `sslResponseTimeout`.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:370-372`: `catch (SocketTimeoutException e) { if (sslMode == SslMode.PREFER) { newStream = tryConnectWithoutSsl(...)`; the `try` covers TCP connect, GSS, SSL, startup and `doAuthentication` (lines 194-282).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against PostgreSQL 19.0 with SSL on and `ldap` authentication pointed at an unreachable LDAP server, `socketTimeout=2`, through a proxy that logs the bytes: at the head the first connection starts with SSLRequest, the second with a plaintext StartupMessage, and the password is readable in the second; the call fails after 6.1 s. At e78c293f there is one connection and it fails after 4.1 s. At 37daaed the result is the same as at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a server that accepts and never replies, `gssEncMode=prefer`: the head fails after 10.0 s with a suppressed second timeout, e78c293f after 5.0 s.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `gssEncMode=prefer&sslmode=prefer&sslResponseTimeout=2000&socketTimeout=5`: the head and 37daaed fail after 4004 ms, e78c293f after 2002 ms.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit 37daaed: \"When the database doesn't respond within sslResponseTimeout, we might want to fallback to non-ssl connection.\"",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fall back only when the timeout happens while waiting for the reply to the SSL request, before any TLS session exists; connect, GSS and authentication timeouts should propagate. The SSL negotiation step knows which phase it is in, the exception class does not.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server: hostssl and host entries, an authentication method that asks for the password and then stalls\nprops.setProperty(\"password\", \"s3cretPass\");\nprops.setProperty(\"socketTimeout\", \"2\");   // sslmode left at prefer\nDriverManager.getConnection(url, props);\n// head:     a second, unencrypted connection carries the password\n// expected: SocketTimeoutException after one connection"
+   },
+   "suggestion": null,
+   "retest": "With `sslmode=prefer` and `socketTimeout=1`, a server that completes TLS and then stalls in authentication gets no plaintext connection, and neither does one that answers the SSL request with `N` and then stalls (one connection only); a TCP connect timeout triggers no second attempt. A server that never answers the SSL request still gets the fallback.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "With the default `sslmode=prefer` and no `socketTimeout` or `loginTimeout`, a server that accepts TCP and never answers now blocks `getConnection` indefinitely, where it failed after 5 s before.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,reliability",
+   "class": "C5",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 370,
+    "end_line": 372,
+    "symbol": "openConnectionImpl",
+    "in_diff": true
+   },
+   "problem": "The plaintext fallback limits only its TCP connect; its wait for the startup reply uses `socketTimeout`, which defaults to 0. The calling thread is pinned and later hosts are never tried. With `loginTimeout` set the caller returns, at that limit instead of after `sslResponseTimeout`.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:181,194` pass the remaining `connectTimeout` only to `socket.connect`; a read timeout is set only `if (socketTimeout > 0)` (lines 198, 259). `PGProperty.java` gives `socketTimeout` and `loginTimeout` the default `\"0\"`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a ServerSocket that accepts and never writes: at e78c293f the call fails after 5005 ms with defaults and 501 ms with `connectTimeout=2&sslResponseTimeout=500`; at 37daaed and at the head both are still blocked after 30 s. With `loginTimeout=8` the head fails after 8001 ms, the base after 5005 ms. With `sslmode=require` the head still fails after 5006 ms.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fix it through F19, which gives the fallback's wait for the server's first reply a bound. If F19 is deferred, take the `SocketTimeoutException` fallback out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "ServerSocket silent = new ServerSocket(0); // the backlog accepts TCP, nothing is ever sent\nDriverManager.getConnection(\"jdbc:postgresql://127.0.0.1:\" + silent.getLocalPort() + \"/test\", \"u\", \"p\");\n// head:     never returns\n// expected: SQLException in bounded time (e78c293f: about 5 s)"
+   },
+   "suggestion": null,
+   "retest": "Against a server that accepts and never writes, with `sslmode=prefer` and no `socketTimeout` or `loginTimeout`, `getConnection` throws in bounded time, both with default settings and with `connectTimeout=2&sslResponseTimeout=500`.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "`connectTimeout` is now one budget for the whole host list, so an unresponsive first host leaves every later host a 1 ms connect timeout and failover fails.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,reliability,compatibility,change-description",
+   "class": "C5",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 296,
+    "end_line": 297,
+    "symbol": "openConnectionImpl",
+    "in_diff": true
+   },
+   "problem": "This affects any multi-host URL once earlier hosts have used up `connectTimeout` (default 10 s), whether in the TCP connect or in a later read. The healthy host is also cached as `ConnectFail`, so the next connection attempts can skip it. Commit 40cc939 speaks only of retrying a connection, not of hosts sharing a timeout.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:297` sets `long startNanos = System.nanoTime();` before `while (hostIter.hasNext())` (line 315) and never resets it; line 175 returns `remaining <= 0 ? 1 : ...`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `connectTimeout=2`, hosts `10.255.255.1:5432,<PostgreSQL>` and a `socketFactory` that gives the second host 20 ms of connect latency: the head fails after 2004 ms, passing connect timeouts 1999, 1, 1, 1; e78c293f and 37daaed connect.",
+     "basis": "fact"
+    },
+    {
+     "text": "A following call in the same JVM with another unreachable host in front did not try the healthy host at all at the head, and failed.",
+     "basis": "fact"
+    },
+    {
+     "text": "`docs/content/documentation/use.md:494`: \"The driver will try once to connect to each of them in order until the connection succeeds.\"",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fix it through F19, whose deadline is per candidate host, with `loginTimeout` as the limit on the whole call. If F19 is deferred, take the shared `connectTimeout` budget out of this change, so that each attempt gets the full value again.",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties p = new Properties();\np.setProperty(\"user\", \"test\");\np.setProperty(\"connectTimeout\", \"2\");\n// 10.255.255.1 drops packets; db.example is healthy and reached over a real network\nDriverManager.getConnection(\"jdbc:postgresql://10.255.255.1:5432,db.example:5432/test\", p);\n// head:     SocketTimeoutException, db.example was given 1 ms\n// expected: connects to db.example after about 2 s"
+   },
+   "suggestion": null,
+   "retest": "With `connectTimeout=2`, an unroutable first host and a healthy second host whose TCP connect takes 20 ms, the connection succeeds; also with two distinct unroutable hosts before the healthy one, and with a first host that accepts TCP and stays silent until `socketTimeout=4`.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "A retry that starts after `connectTimeout` has run out gets a 1 ms connect timeout, so the plaintext fallback and the retries after SQLSTATE 28000 cannot reach a remote server.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "reliability,intent-scope",
+   "class": "C5",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 174,
+    "end_line": 175,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "With `connectTimeout` not longer than `sslResponseTimeout` (5 s by default), an unanswered SSLRequest uses up the budget before the fallback of commit 37daaed starts. A first attempt that is slow in any read, such as slow authentication, does the same to the `sslmode=allow` SSL retry and the `sslmode=prefer` plaintext retry. At e78c293f each retry got the full `connectTimeout`.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:645-655` limits the SSL reply wait by `sslResponseTimeout`, shortened only by the socket's read timeout; line 175 returns `1` once the deadline has passed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run through a proxy that ignores SSLRequest and serves plaintext, with 20 ms of connect latency: at the head `connectTimeout=10` connects after 5.0 s, while `connectTimeout=5` and `3` fail after 5.0 s with a suppressed `SocketTimeoutException: Connect timed out`. At 37daaed all three connect.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `connectTimeout=2` against a server that sends ErrorResponse 28000 after 3 s, with a `socketFactory` that records the connect timeout and simulates 20 ms of latency, under `sslmode=allow` and under `prefer`: the retry is given 1 ms at the head, and 2000 ms at e78c293f and 37daaed.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fix it through F19, which gives a retry a usable time. If F19 is deferred, take the shared `connectTimeout` budget out of this change.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With 20 ms of connect latency: under `sslmode=prefer` with `sslResponseTimeout=5000`, a server that ignores SSLRequest but serves plaintext is reached with `connectTimeout=3` and `5`; under `sslmode=allow` and `prefer` with `connectTimeout=2`, a server that rejects the first attempt with 28000 after 3 s gets a retry that can connect. Where a failure is intended, the `connectTimeout` documentation says so.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "The TLS handshake waits for the whole `connectTimeout` in place of both the time left and `socketTimeout`, and reconnects and reply waits can overrun the time left too, although commit 40cc939 says retries honour it.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,architecture,intent-scope,change-description",
+   "class": "C5",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 181,
+    "end_line": 181,
+    "symbol": "tryConnect",
+    "in_diff": true
+   },
+   "problem": "The reconnects inside GSS and SSL negotiation reuse the value computed before negotiation began, and reply waits use their own timeouts. With `connectTimeout=0` the handshake has no limit even when `socketTimeout` is set; that override of `socketTimeout` is older than this change.",
+   "evidence": [
+    {
+     "text": "`ssl/MakeSSL.java:42-43`: `int connectTimeoutSeconds = PGProperty.CONNECT_TIMEOUT.getInt(info);` `newConnection.setSoTimeout(connectTimeoutSeconds * 1000);`",
+     "basis": "fact"
+    },
+    {
+     "text": "`ConnectionFactoryImpl.java:588`, `:620` and `:681` open replacement sockets with the `connectTimeout` computed at line 181.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `sslmode=allow`, `connectTimeout=3`, against a server that rejects the plaintext startup with SQLSTATE 28000 after 2 s and then answers `S` and stalls: the call fails after 5.0 s, at the head and at e78c293f.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `connectTimeout=1`, `socketTimeout=3`, `sslResponseTimeout=3000`: the head fails after 6.0 s, 3 s of them in a retry that started after the deadline.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit 40cc939: \"fix: make sure the driver honours connectTimeout when retrying the connection\" and \"Now we compute the remaining timeout for every attempt.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a server that answers `S` and stalls: `sslmode=require&connectTimeout=6&socketTimeout=2` fails after 6008 ms, and with `connectTimeout=0` it is still blocked after 12 s, at the head and at e78c293f.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fix it through F19, which gives each of these steps its limit. If F19 is deferred, narrow the commit message to the TCP connect; the `socketTimeout` override is then deferred with F19.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server: connection 1: wait 2 s, send ErrorResponse 28000; connection 2: send 'S', then nothing\n// client: sslmode=allow, connectTimeout=3\n// head:     fails after about 5 s\n// expected: fails after about 3 s"
+   },
+   "suggestion": null,
+   "retest": "In the `sslmode=allow` run above the call fails within about `connectTimeout`, and so does a reconnect after an `E` reply to the SSL request made late in the budget; a server that answers `S` and stalls under `connectTimeout=0&socketTimeout=2` fails the call after about 2 s. If the fix is deferred, the commit message claims only the TCP connect.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "No test fails if the `sslMode=prefer` fallback after an SSL response timeout is removed or also applies to `sslmode=require`.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C4",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 370,
+    "end_line": 375,
+    "symbol": "openConnectionImpl",
+    "in_diff": true
+   },
+   "problem": "This fallback is what commit 37daaed fixes. A change that downgrades a `require` connection would also go unnoticed.",
+   "evidence": [
+    {
+     "text": "With `ConnectionFactoryImpl.java` restored to e78c293f at the head, `./gradlew :postgresql:test --rerun` with SSL tests enabled passes: 18946 completed, 0 failed, 51 skipped.",
+     "basis": "fact"
+    },
+    {
+     "text": "Diff coverage of the full run at the head: line 371 has 1 of 2 branches covered, lines 372 and 374 are reported as not executed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutation testing on a narrowed test set (without `SslTest`): replacing the `sslMode == SslMode.PREFER` condition on line 371 with true or with false survived.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a test with a local fake or proxy server that leaves the SSLRequest unanswered: with `sslMode=prefer` and a short `sslResponseTimeout` the connection succeeds over a second, plaintext connection; with `sslMode=require` it fails with `SocketTimeoutException` and the server sees one connection.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server: first accept() stays silent, second is piped to the real PostgreSQL\nPGProperty.SSL_MODE.set(props, \"prefer\");\nPGProperty.SSL_RESPONSE_TIMEOUT.set(props, 2000);\ntry (Connection c = DriverManager.getConnection(fakeServerUrl, props)) {\n  // head: connects; e78c293f: SocketTimeoutException\n}\n// same server with sslMode=require: SocketTimeoutException, exactly one accepted connection"
+   },
+   "suggestion": null,
+   "retest": "A test exists that fails when the `SocketTimeoutException` catch block is removed, and one that fails when `sslMode=require` falls back to plaintext after the SSL response timeout.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "No test checks that `connectTimeout` is shared between the first attempt and the retry.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C4",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 168,
+    "end_line": 176,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "Commit 40cc939 claims each attempt gets the remaining time, and giving every attempt the full timeout again passes the tests. `connectTimeout=0` (must stay unlimited) and a spent budget (must give 1 ms, not 0, which means no timeout) are untested too.",
+   "evidence": [
+    {
+     "text": "The only test change adds a failure message to an assertion in `ConnectTimeoutTest.java`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `ConnectionFactoryImpl.java` restored to e78c293f at the head, `./gradlew :postgresql:test --rerun` with SSL tests enabled passes: 18946 completed, 0 failed, 51 skipped.",
+     "basis": "fact"
+    },
+    {
+     "text": "Diff coverage of the full run at the head: line 170 `return 0;` is not executed. Mutation testing on a narrowed set: replacing `connectTimeoutMs == 0` with false and changing the boundary of `remaining <= 0` both survived.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a test that records, through `socketFactory`, the timeout each attempt passes to `Socket.connect` across a forced retry, and cover `connectTimeout=0` and a budget spent before the retry.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Recording: a SocketFactory whose Socket.connect(address, timeout) stores timeout\nPGProperty.SOCKET_FACTORY.set(props, Recording.class.getName());\nPGProperty.SSL_RESPONSE_TIMEOUT.set(props, 2000); // first SSLRequest is never answered\nPGProperty.CONNECT_TIMEOUT.set(props, 5);\n// connect, then: assertTrue(timeouts.get(1) <= 3000, timeouts.toString())\n// head: about [5000, 3000]; with the full timeout per attempt: [5000, 5000]"
+   },
+   "suggestion": null,
+   "retest": "A test fails when each attempt gets the full `connectTimeout` again, and tests cover `connectTimeout=0` and a budget already spent before the retry (the retry must not get 0).",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F8",
+   "title": "No test checks which error is reported when the plaintext retry fails too.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C4",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 149,
+    "end_line": 156,
+    "symbol": "tryConnectWithoutSsl",
+    "in_diff": true
+   },
+   "problem": "The caller should get the original exception with the retry's failure suppressed; losing either would go unnoticed.",
+   "evidence": [
+    {
+     "text": "Mutation testing on a narrowed test set (without `SslTest`): removing `originalException.addSuppressed(e)` (line 151) survived, as did replacing the `instanceof SQLException` condition (line 152) with false.",
+     "basis": "fact"
+    },
+    {
+     "text": "No file under `pgjdbc/src/test` calls `getSuppressed`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a case where the SSLRequest is left unanswered and the plaintext connection gets a distinguishable error, such as an ErrorResponse, and assert both the thrown exception and its suppressed one.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A test fails when the retry's exception is thrown instead of the original one, and when it is not attached as suppressed.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "The `tryConnectWithoutSsl` comment names \"timeout during SSL negotiation\" as a case that falls back to plaintext, but a TLS handshake timeout does not.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments,least-surprise",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 134,
+    "end_line": 139,
+    "symbol": "tryConnectWithoutSsl",
+    "in_diff": true
+   },
+   "problem": "`MakeSSL.convert` wraps a handshake timeout in a `PSQLException` (08006), which is rethrown. A server that answers `S` and hangs, or `sslNegotiation=direct` against a silent one, gets no plaintext attempt.",
+   "evidence": [
+    {
+     "text": "`ssl/MakeSSL.java:51-53`: `} catch (IOException ex) { throw new PSQLException(GT.tr(\"SSL error: {0}\", ex.getMessage()), PSQLState.CONNECTION_FAILURE, ex);`",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: a server that answers `S` and stays silent, `sslmode=prefer`, `connectTimeout=2`: `SSL error: Read timed out` after 2.0 s, one connection accepted.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "After F1, name what triggers the retry (an authorization rejection, SQLState 28000, or no reply to the SSL request) and say that a stalled handshake does not, or make a stalled handshake fall back too if that is intended. If F1 is deferred, say that any socket connect or read timeout triggers it, but a stalled handshake does not.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A server that sends `S` and nothing else, under `sslmode=prefer`, either gets the plaintext attempt, or the comment no longer says it does.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "The `@param startNanos` text says \"when the connection attempt began\", but one value is taken per `openConnectionImpl` call and shared by every host and retry.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": "C5",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 164,
+    "end_line": 168,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "A reader concludes that each host gets the full `connectTimeout`, and the opposite is true.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:296-297` sets `connectTimeoutMs` and `startNanos` before the `while (hostIter.hasNext())` loop at line 315.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F19's per-host deadline makes the sentence true. If F19 is deferred and the shared budget stays, say that one start time covers all hosts and retries; if the budget is taken out, the comment goes with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment states whether the budget is per host or per `openConnectionImpl` call, and matches the code.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The comment says an attempt past the deadline gets 1 ms \"so the attempt fails quickly\", but the 1 ms bounds only the TCP connect.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C5",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 165,
+    "end_line": 168,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "Where the connect succeeds within 1 ms (loopback, a fast LAN), the attempt goes on and can block for its reply waits, `socketTimeout` or the TLS handshake.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:181,194` pass the value only to `new PGStream`, which uses it in `socket.connect`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `connectTimeout=1`, `socketTimeout=3`, `sslResponseTimeout=3000`: the call fails after 6.0 s.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F19's limits on every step make the sentence true. If F19 is deferred and the budget stays, say that only the TCP connect is limited to 1 ms; if the budget is taken out, the comment goes with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "After the deadline has passed, a retry against a server that accepts and stays silent ends at once, or the comment claims no more than a 1 ms TCP connect.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "The documentation still describes `connectTimeout` as a socket connect limit and does not say that `sslmode=prefer` can now drop to plaintext on a timeout.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach,docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/content/documentation/use.md",
+    "side": "new",
+    "start_line": 257,
+    "end_line": 259,
+    "symbol": null,
+    "in_diff": false
+   },
+   "problem": "A user cannot learn that the value covers retries (and, as the code stands, all hosts), or that tuning `sslResponseTimeout` low can leave the connection unencrypted.",
+   "evidence": [
+    {
+     "text": "`docs/content/documentation/use.md:258`: \"The timeout value used for socket connect operations. If connecting to the server takes longer than this value, the connection is broken.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "`README.md:126` and `PGProperty.java:178-181` say \"used for socket connect operations\".",
+     "basis": "fact"
+    },
+    {
+     "text": "The `sslmode` and `sslResponseTimeout` entries (`use.md:116`, `:160-161`) and `ssl.md:106` are unchanged and mention no fallback on timeout.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say in the `connectTimeout` descriptions (use.md, README.md, `PGProperty`) which attempts share the value, and in the `sslmode` or `sslResponseTimeout` entry which timeouts lead to an unencrypted retry, as the code behaves after the fixes.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The `connectTimeout` descriptions state the scope the code applies, and the documentation of `sslmode=prefer` or `sslResponseTimeout` states that a timeout can lead to an unencrypted connection.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "A downgrade to plaintext caused by a timeout logs only that it happened and discards the exception that caused it.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 146,
+    "end_line": 147,
+    "symbol": "tryConnectWithoutSsl",
+    "in_diff": true
+   },
+   "problem": "When the fallback succeeds, an operator cannot tell a server without SSL from one that stalled.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:146-147` logs only the host at FINE; `originalException` is used only when the fallback also fails.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The record then reads `Downgraded to non-encrypted connection for host db.example:5432`, followed by the cause, such as `java.net.SocketTimeoutException: Read timed out`.",
+   "reproducer": null,
+   "suggestion": "      log(Level.FINE, \"Downgraded to non-encrypted connection for host {0}\",\n          originalException, hostSpec);",
+   "retest": "With a server that ignores SSLRequest and then accepts plaintext, the downgrade record carries the `SocketTimeoutException`.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "An attempt made after the `connectTimeout` budget is spent fails with a plain `Connect timed out`, with no sign that it was given 1 ms or which setting ran out.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 175,
+    "end_line": 175,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "A healthy host appears to time out at once, and nothing points at `connectTimeout`.",
+   "evidence": [
+    {
+     "text": "Line 175 substitutes 1 ms without a log record.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with an unreachable first host and `connectTimeout=2`: the call ends in `The connection attempt failed.` with cause `java.net.SocketTimeoutException: Connect timed out`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "When the budget is spent, log it where the host is known (`tryConnect`), at FINE, for example `connectTimeout of 2 s is already spent; connecting to db.example:5432 with a 1 ms timeout`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Spend the budget before an attempt: the log or the exception names `connectTimeout` and the host.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "`use.md` says `connectTimeout` is used for the SSL response wait when `sslResponseTimeout` is larger, but the code shortens that wait only by `socketTimeout`.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/content/documentation/use.md",
+    "side": "new",
+    "start_line": 160,
+    "end_line": 161,
+    "symbol": null,
+    "in_diff": false
+   },
+   "problem": "A user who sets `connectTimeout=3` expects the wait to end after 3 s; it ends after 5 s.",
+   "evidence": [
+    {
+     "text": "`use.md:161`: \"If this is greater than the current connectTimeout then connectTimeout will be used.\" The `gssResponseTimeout` entry (`use.md:337`) has the same sentence.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ConnectionFactoryImpl.java:646-655` compares `sslResponseTimeout` with `pgStream.getNetworkTimeout()`, which is set from `socketTimeout`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `connectTimeout=3` against a server that ignores SSLRequest: the read times out after 5.0 s at e78c293f.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "In a follow-up, correct both sentences to what the code does, or make the code limit these waits by `connectTimeout`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With `connectTimeout=3` and `sslResponseTimeout=5000`, the documented wait and the measured one agree.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F16",
+   "title": "The `tryConnectWithoutSsl` comment does not say that `originalException` is what the caller gets when the plaintext attempt fails too.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 134,
+    "end_line": 139,
+    "symbol": "tryConnectWithoutSsl",
+    "in_diff": true
+   },
+   "problem": "The method also casts it to `IOException` when it is not an `SQLException`, so only those two types may be passed, which the `Exception` parameter type does not show.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:151-155`: `originalException.addSuppressed(e); if (originalException instanceof SQLException) { throw (SQLException) originalException; } throw (IOException) originalException;`",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add one sentence: if the plaintext attempt also fails, `originalException` (an `SQLException` or `IOException`) is thrown with that failure suppressed.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment or the signature states which exception surfaces when both attempts fail.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "37daaed1e10ff83dba5cdfd801dc79f88d11a966"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "The comment \"non-SSL failed as well\" in the `sslMode=ALLOW` branch names the wrong attempt: there the SSL retry is the one that failed.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 361,
+    "end_line": 361,
+    "symbol": null,
+    "in_diff": false
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:347-363` retries with `SslMode.REQUIRE`, logs `however SSL connection failed as well`, then comments `// non-SSL failed as well, so re-throw original exception`. The comment is the same at e78c293f.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "In a follow-up, or in passing, reword line 361 to `// SSL failed as well, so re-throw original exception`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment names the SSL attempt as the one that failed.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F18",
+   "title": "`Math.min(remaining, Integer.MAX_VALUE)` cannot take effect, since `remaining` is at most the `int` `connectTimeoutMs`.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 175,
+    "end_line": 175,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`remaining = connectTimeoutMs - elapsedMs` with `elapsedMs >= 0`, since `System.nanoTime()` differences in one JVM do not go negative.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "    return remaining <= 0 ? 1 : (int) remaining;",
+   "retest": "The redundant `Math.min` is gone and the method still returns a positive value for a spent budget.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "40cc939247af2cbacb61ee9e49cf48cabbe646e3"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The time limit of each step of opening a connection is computed separately, so 14 of the 21 places that decide or apply one ignore, override or overflow a configured limit.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 168,
+    "end_line": 176,
+    "symbol": "remainingConnectTimeout",
+    "in_diff": true
+   },
+   "problem": "Hosts, attempts and blocking steps each pick their own value, so `connectTimeout`, `socketTimeout`, `sslResponseTimeout`, `gssResponseTimeout` and `loginTimeout` apply to some paths and not to others. This change adds a budget at one of these places only. Some of the wrong sites are older than the change and have findings of their own.",
+   "evidence": [
+    {
+     "text": "Runs against local fake servers show limits ignored or exceeded at the head: `gssResponseTimeout`; `socketTimeout` after a GSS `E` reply and during the TLS handshake; `sslResponseTimeout` in direct mode; `DriverManager.setLoginTimeout`; `socketTimeout=2147484`, which fails every attempt.",
+     "basis": "fact"
+    },
+    {
+     "text": "Only the TCP connect receives the remaining `connectTimeout` (`ConnectionFactoryImpl.java:181,194`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Compute the limits in one place: a deadline object, created for each candidate host in `openConnectionImpl`, that holds the settings and returns the limit for a named step. Every step and every replacement socket takes its value from it.\n- Conversion: each seconds setting (`connectTimeout`, `socketTimeout`, `cancelSignalTimeout`) becomes milliseconds in `long`, clamped to `Integer.MAX_VALUE`; a negative `connectTimeout` does not become 1 ms.\n- TCP connect: the time left of `connectTimeout`; 0 means no limit.\n- Encryption reply: `gssResponseTimeout` for GSS and `sslResponseTimeout` for SSL, each further bounded by `socketTimeout` and the time left. A 0 adds no bound and removes none.\n- TLS handshake: bounded by `socketTimeout` and the time left, and in direct mode by `sslResponseTimeout` too.\n- Startup and authentication: `socketTimeout`. A plaintext fallback also needs a bounded wait for the server's first reply when `socketTimeout=0` (F2).\n- Retries: only an unanswered SSL request or an authorization rejection earns one (F1), and the retry gets a usable time, not the 1 ms left (F4), either because the earlier wait ends soon enough or because the retry has time of its own.\n- Login limit: it is decided before `openConnectionImpl`, so this object cannot fix it. `Driver.timeout` has to fall back to `DriverManager.getLoginTimeout()` when the user set no `loginTimeout`.\nSites: `Driver.java:715-728` (login limit), `Driver.java:390-430` (login wait); `ConnectionFactoryImpl.java:296-297` (budget), `:168-176` (time left), `:194` (TCP connect), `:197-200` and `:259-261` (read limit), `:282`, `:383`, `:388` and `:397` (reads after startup), `:340-376` (retries), `:378` (cancel limit), `:555-574` (GSS reply), `:588` and `:620` (GSS reconnects), `:645-668` (SSL reply and direct handshake), `:681` (SSL reconnect); `ssl/MakeSSL.java:42-43` (handshake) and `:65-66` (read limit); `core/PGStream.java:169-175` and `:256-272` (apply the values); `core/QueryExecutorBase.java:202-205` (cancel connection); `core/QueryExecutorCloseAction.java:89` (close of a rejected host's connection).",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A table-driven test against local fake servers covers each step (TCP connect, GSS reply, SSL reply, direct and negotiated handshake, each reconnect, authentication) with `connectTimeout`, `socketTimeout`, `sslResponseTimeout`, `gssResponseTimeout` and `loginTimeout`, and each call ends within the limit that applies to that step. It includes a server that answers `S` and stalls under `connectTimeout=0&socketTimeout=2`.",
+   "id": "F19",
+   "origin": "change",
+   "disposition": null,
+   "introduced_by": null,
+   "class": "C5"
+  },
+  {
+   "title": "The wait for the GSS encryption reply uses `sslResponseTimeout`, so the `gssResponseTimeout` property is never read.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 555,
+    "end_line": 563,
+    "symbol": "enableGSSEncrypted",
+    "in_diff": false
+   },
+   "problem": "A user who shortens or lengthens `gssResponseTimeout` gets no effect; the wait follows the SSL setting.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:555`: `int gssTimeout = PGProperty.SSL_RESPONSE_TIMEOUT.getInt(info);`",
+     "basis": "fact"
+    },
+    {
+     "text": "`PGProperty.GSS_RESPONSE_TIMEOUT` (`PGProperty.java:296-299`, \"Time in milliseconds we wait for a response from the server after requesting a GSS upgrade\") is referenced elsewhere only by the getter and setter in `ds/common/BaseDataSource.java:364,373`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `gssEncMode=prefer&sslmode=disable&gssResponseTimeout=500&sslResponseTimeout=3000`: the call fails after 3046 ms.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same run at e78c293f fails after 3054 ms.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Read `PGProperty.GSS_RESPONSE_TIMEOUT` for the GSSENCRequest reply. A user who today tunes this wait through `sslResponseTimeout` then gets the `gssResponseTimeout` value, so the changelog entry should say which setting applies.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server accepts TCP and never writes\n// gssEncMode=prefer&sslmode=disable&gssResponseTimeout=500&sslResponseTimeout=3000\n// head:     fails after about 3 s\n// expected: fails after about 0.5 s"
+   },
+   "suggestion": null,
+   "retest": "With `jdbc:postgresql://127.0.0.1:<port>/test` against a server that accepts and never writes and `gssEncMode=prefer&sslmode=disable&gssResponseTimeout=500&sslResponseTimeout=3000`, the call fails after about 0.5 s; with the two values swapped it fails after about 3 s.",
+   "id": "F20",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  },
+  {
+   "title": "`DriverManager.setLoginTimeout` is ignored, because the `loginTimeout` default \"0\" keeps the fallback to it from ever running.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 718,
+    "end_line": 727,
+    "symbol": "timeout",
+    "in_diff": false
+   },
+   "problem": "An application or container that limits logins only through `DriverManager` gets no limit on the whole connection attempt.",
+   "evidence": [
+    {
+     "text": "`Driver.java:719-727`: `String timeout = PGProperty.LOGIN_TIMEOUT.getOrDefault(props); if (timeout != null) { try { return (long) (Float.parseFloat(timeout) * 1000); } ... } return (long) DriverManager.getLoginTimeout() * 1000;`. `PGProperty.java:396-398` gives the default `\"0\"`, so `timeout` is never null.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `DriverManager.setLoginTimeout(1)` and `sslmode=disable&socketTimeout=4` against a silent server: the call fails after 4001 ms.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same run at e78c293f also fails after 4004 ms; `Driver.java` is not changed by this request.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fall back to `DriverManager.getLoginTimeout()` when the `loginTimeout` property is not set by the user.",
+   "reproducer": {
+    "language": "java",
+    "code": "DriverManager.setLoginTimeout(1);\nDriverManager.getConnection(\"jdbc:postgresql://127.0.0.1:\" + silentPort + \"/test?sslmode=disable&socketTimeout=4\", \"u\", \"p\");\n// head:     fails after about 4 s\n// expected: fails after about 1 s"
+   },
+   "suggestion": null,
+   "retest": "With `DriverManager.setLoginTimeout(1)` and no `loginTimeout` property the call above fails after about 1 s; an explicit `loginTimeout=0` or `loginTimeout=3` still overrides it.",
+   "id": "F21",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  },
+  {
+   "title": "`sslResponseTimeout=0` removes `socketTimeout` from the wait for the SSL or GSS encryption reply, so a silent server blocks the connection attempt indefinitely.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 651,
+    "end_line": 655,
+    "symbol": "enableSSL",
+    "in_diff": false
+   },
+   "problem": "It takes `sslResponseTimeout=0` with a positive `socketTimeout` and a server that does not answer the request.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:651-655`: `if (currentTimeout > 0 && currentTimeout < sslTimeout) { sslTimeout = currentTimeout; } pgStream.setNetworkTimeout(sslTimeout);` With `sslTimeout == 0` the condition is false and the socket gets 0, which is no limit. `:561-565` does the same for GSS.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `sslResponseTimeout=0&socketTimeout=2`, once with `sslmode=require` and once with `gssEncMode=prefer&sslmode=disable`: both calls were still blocked after 12 s.",
+     "basis": "fact"
+    },
+    {
+     "text": "Both calls were still blocked after 12 s at e78c293f too.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Treat 0 as \"no limit of its own\" in both places, so that a positive `socketTimeout` still bounds the reply wait.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server accepts TCP and never writes\n// sslmode=require&sslResponseTimeout=0&socketTimeout=2\n// head:     still blocked after 12 s\n// expected: fails after about 2 s"
+   },
+   "suggestion": null,
+   "retest": "With `jdbc:postgresql://127.0.0.1:<port>/test` against a server that accepts and never writes and `sslResponseTimeout=0&socketTimeout=2`, both `sslmode=require` and `gssEncMode=prefer&sslmode=disable` fail after about 2 s.",
+   "id": "F22",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  },
+  {
+   "title": "With `sslNegotiation=direct`, `sslResponseTimeout` is set and then overwritten before the handshake reads, so it never limits the wait.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 655,
+    "end_line": 658,
+    "symbol": "enableSSL",
+    "in_diff": false
+   },
+   "problem": "The handshake waits for `connectTimeout` instead, and with `connectTimeout=0` it waits indefinitely.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:655-658` calls `pgStream.setNetworkTimeout(sslTimeout)` and then `MakeSSL.convert`; `ssl/MakeSSL.java:42-43` sets `newConnection.setSoTimeout(connectTimeoutSeconds * 1000)` on the socket layered over the same connection before `startHandshake()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against a silent server with `sslNegotiation=direct&sslmode=require&sslResponseTimeout=500`: `connectTimeout=4` fails after 4075 ms; `connectTimeout=0` was still blocked after 12 s.",
+     "basis": "fact"
+    },
+    {
+     "text": "At e78c293f the same runs give 4109 ms and, with `connectTimeout=0`, still blocked after 12 s.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "In direct mode, make the handshake honor the `sslResponseTimeout` (and `socketTimeout`) bound that `enableSSL` computed, for example by passing the handshake limit to `MakeSSL.convert`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// server accepts TCP and never writes\n// sslNegotiation=direct&sslmode=require&sslResponseTimeout=500&connectTimeout=0\n// head:     still blocked after 12 s\n// expected: fails after about 0.5 s"
+   },
+   "suggestion": null,
+   "retest": "With `jdbc:postgresql://127.0.0.1:<port>/test` against a server that accepts and never writes and `sslNegotiation=direct&sslmode=require&sslResponseTimeout=500`, the call fails after about 0.5 s both with `connectTimeout=4` and with `connectTimeout=0`.",
+   "id": "F23",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  },
+  {
+   "title": "The reconnect after an `E` reply to the GSS request drops `socketTimeout`, so the following SSL reply wait can exceed it.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 585,
+    "end_line": 589,
+    "symbol": "enableGSSEncrypted",
+    "in_diff": false
+   },
+   "problem": "It applies to `gssEncMode=prefer` against a server or proxy that answers `E`. The new socket has no read timeout until after SSL negotiation, so `enableSSL` waits the full `sslResponseTimeout`, and indefinitely if that is 0.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:588-589` returns `new PGStream(pgStream.getSocketFactory(), pgStream.getHostSpec(), connectTimeout, maxSendBufferSize)`, which sets no `SO_TIMEOUT`; `socketTimeout` is applied again only at `:259-261`, after `enableSSL`. The SSL `E` path (`:681`) uses `new PGStream(pgStream, connectTimeout)`, which copies it.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `gssEncMode=prefer&sslmode=require&socketTimeout=1&sslResponseTimeout=4000` against a server that answers `E` on the first connection and nothing on the second: the call fails after 4004 ms. Without the GSS step the same settings fail after 1001 ms.",
+     "basis": "fact"
+    },
+    {
+     "text": "The run fails after 4005 ms at e78c293f too; with `sslResponseTimeout=0` it is still blocked after 12 s at e78c293f and at the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Build the replacement stream with `new PGStream(pgStream, connectTimeout)`, which carries `SO_TIMEOUT` and the other socket options over. It has to replace the `pgStream.close()` before it as well, because it reads the options from the old socket and closes it itself.",
+   "reproducer": {
+    "language": "java",
+    "code": "// connection 1: reply 'E'; connection 2: silent\n// gssEncMode=prefer&sslmode=require&socketTimeout=1&sslResponseTimeout=4000\n// head:     fails after about 4 s\n// expected: fails after about 1 s"
+   },
+   "suggestion": null,
+   "retest": "In the run above the call fails after about 1 s, also with `sslResponseTimeout=0`.",
+   "id": "F24",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  },
+  {
+   "title": "A `connectTimeout` above 2147483 s overflows the millisecond conversion and now gives the TCP connect 1 ms, including at the documented maximum of 2147484.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 296,
+    "end_line": 296,
+    "symbol": "openConnectionImpl",
+    "in_diff": true
+   },
+   "problem": "A user who sets a very large `connectTimeout` gets the shortest one for the TCP connect, and a negative value also becomes 1 ms. At e78c293f both failed every attempt with `IllegalArgumentException`.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:296`: `int connectTimeoutMs = PGProperty.CONNECT_TIMEOUT.getInt(info) * 1000;` and `:175` returns 1 for a non-positive remainder. `docs/content/documentation/use.md:259` gives the range as \"seconds max(2147484)\".",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with a socket factory that prints the timeout passed to `Socket.connect`: `connectTimeout=2147483` passes 2147482999; `2147484` and `-1` pass 1.",
+     "basis": "fact"
+    },
+    {
+     "text": "At e78c293f `2147484` and `-1` pass -2147483296 and -1000 to `Socket.connect`, and each attempt fails at once with `IllegalArgumentException: connect: timeout can't be negative`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `sslmode` other than `disable`, `ssl/MakeSSL.java:42-43` still multiplies `connectTimeout` in `int` and would pass a negative value to `setSoTimeout` for `2147484`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Fix it with the single conversion that F19 asks for, which computes in `long`, clamps to `Integer.MAX_VALUE` and does not turn a negative setting into 1 ms. If F19 is deferred, this is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "// connectTimeout=2147484\n// head:     Socket.connect(address, 1)\n// expected: Socket.connect(address, Integer.MAX_VALUE) or close to it"
+   },
+   "suggestion": null,
+   "retest": "`connectTimeout=2147484` and `connectTimeout=4000000` pass a timeout of at least 2147483000 ms to `Socket.connect`; `-1` is not turned into 1 ms.",
+   "id": "F25",
+   "origin": "preexisting",
+   "disposition": "extend_scope",
+   "introduced_by": null,
+   "class": "C5"
+  },
+  {
+   "title": "`socketTimeout=2147484`, the documented maximum, overflows to a negative value and every connection attempt fails with \"Something unusual has occurred\".",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+    "side": "new",
+    "start_line": 197,
+    "end_line": 200,
+    "symbol": "tryConnect",
+    "in_diff": false
+   },
+   "problem": "The same unchecked `* 1000` is applied to `socketTimeout` in `MakeSSL` and to `cancelSignalTimeout` and `connectTimeout`.",
+   "evidence": [
+    {
+     "text": "`ConnectionFactoryImpl.java:198-199`: `if (socketTimeout > 0) { newStream.setNetworkTimeout(socketTimeout * 1000); }`. `PGProperty.java:678` says \"seconds max(2147484)\".",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `sslmode=disable&socketTimeout=2147484`: fails at once with `IllegalArgumentException: timeout can't be negative`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`:260`, `ssl/MakeSSL.java:43,66` and `:378` (`cancelSignalTimeout`) multiply the same way and would overflow for such values.",
+     "basis": "inference"
+    },
+    {
+     "text": "The same run fails the same way at e78c293f.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Convert seconds to milliseconds in one helper that clamps to `Integer.MAX_VALUE`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// sslmode=disable&socketTimeout=2147484\n// head:     IllegalArgumentException: timeout can't be negative\n// expected: connects"
+   },
+   "suggestion": null,
+   "retest": "`socketTimeout=2147484` connects to a healthy server, with `sslmode=disable` and with `sslmode=require`.",
+   "id": "F26",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "introduced_by": null,
+   "class": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The plaintext fallback is chosen by exception type",
+   "root_cause": "The `prefer` fallback is decided from the class of the exception that leaves `tryConnect`, not from whether the SSL request went unanswered."
+  },
+  {
+   "id": "C4",
+   "title": "Neither fix has a test",
+   "root_cause": "The change adds no test with a server that forces a retry."
+  },
+  {
+   "id": "C5",
+   "title": "Connection time limits are computed step by step",
+   "root_cause": "No single place computes the time limit of each host, attempt and blocking step (F19), so the new `connectTimeout` budget and the existing settings reach only some of them."
+  }
+ ],
+ "families": [
+  {
+   "id": "D1",
+   "name": "connection step time limits",
+   "property": "How long each host, attempt and blocking step of opening a connection may take.",
+   "sites": [
+    "ConnectionFactoryImpl.openConnectionImpl",
+    "ConnectionFactoryImpl.remainingConnectTimeout",
+    "ConnectionFactoryImpl.tryConnect",
+    "ConnectionFactoryImpl.enableSSL",
+    "MakeSSL.convert",
+    "Driver.timeout",
+    "Driver.ConnectThread.getResult",
+    "ConnectionFactoryImpl.enableGSSEncrypted",
+    "PGStream.PGStream",
+    "PGStream.createSocket",
+    "QueryExecutorBase.sendQueryCancel",
+    "QueryExecutorCloseAction.close"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "40cc939247af2cbacb61ee9e49cf48cabbe646e3",
+     "members": [
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "F23",
+      "F24",
+      "F25",
+      "F26"
+     ],
+     "swept": true,
+     "root_cause": "F19",
+     "site_verdicts": [
+      {
+       "symbol": "Driver.timeout",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:715-728",
+       "verdict": "wrong",
+       "finding_id": "F21"
+      },
+      {
+       "symbol": "Driver.ConnectThread.getResult",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:390-430",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.openConnectionImpl",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:296-297",
+       "verdict": "wrong",
+       "finding_id": "F25"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.remainingConnectTimeout",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:168-176",
+       "verdict": "wrong",
+       "finding_id": "F4"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.tryConnect",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:194",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.tryConnect",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:197-200,259-261",
+       "verdict": "wrong",
+       "finding_id": "F26"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.openConnectionImpl",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:282,383,388,397",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.openConnectionImpl",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:340-376",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.openConnectionImpl",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:378",
+       "verdict": "wrong",
+       "finding_id": "F26"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableGSSEncrypted",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:555-574",
+       "verdict": "wrong",
+       "finding_id": "F20"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableGSSEncrypted",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:585-589",
+       "verdict": "wrong",
+       "finding_id": "F24"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableGSSEncrypted",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:620",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableSSL",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:645-668",
+       "verdict": "wrong",
+       "finding_id": "F22"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableSSL",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:655-658",
+       "verdict": "wrong",
+       "finding_id": "F23"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.enableSSL",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:681",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "MakeSSL.convert",
+       "location": "pgjdbc/src/main/java/org/postgresql/ssl/MakeSSL.java:42-43",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "MakeSSL.convert",
+       "location": "pgjdbc/src/main/java/org/postgresql/ssl/MakeSSL.java:65-66",
+       "verdict": "wrong",
+       "finding_id": "F26"
+      },
+      {
+       "symbol": "PGStream.PGStream",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/PGStream.java:169-175",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PGStream.createSocket",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/PGStream.java:256-272",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorBase.sendQueryCancel",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/QueryExecutorBase.java:202-205",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorCloseAction.close",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/QueryExecutorCloseAction.java:89",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": []
+}
