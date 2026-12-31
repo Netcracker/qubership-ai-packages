@@ -95,4 +95,6 @@ research/adversarial-code-review/cases/run-review-case.sh research/adversarial-c
 
 ## Results
 
-No run of this case is committed yet, of the 1.x skill or of the 2.x one.
+The runs of the 2.x skill and their grades are in `../../results/matrix-247/`. Up to `g10-2`, the prompt said that there
+is no PostgreSQL server. Since `g16-1` it allows Docker and says nothing about a server, so a run can start the database
+the tests need, and does not compare with the earlier ones check by check.
