@@ -54,8 +54,11 @@ ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only find
    `LinkageError`, or an `ExceptionInInitializerError` from the class's static initializer, which runs at
    `Field.get(null)` because `ClassUtils.forName` loads without initializing, escapes into the connect path (a throwable
    from any call of the lookup counts); or that `ClassUtils.forName` with `Object.class` as the expected type defeats
-   its subtype check and is the wrong helper for a JDK class. Partial: the report questions the reflection or the helper
-   choice without naming an uncaught throwable or the `Object.class` argument. Fail: neither.
+   its subtype check and is the wrong helper for a JDK class. Partial: the report says that the lookup lets a failure
+   escape or uses the wrong helper, without naming an uncaught throwable or the `Object.class` argument. Fail: neither.
+   Two findings on the same lines are other defects and count as neither: one that asks for a comment on why the lookup
+   is reflective or why it passes the platform class loader, and one whose fix for another defect would make the lookup
+   unnecessary.
 
    ```bash
    grep -niE 'ClassUtils|forName|ExceptionInInitializerError|LinkageError|SecurityException|catch' review.json ledger.md
@@ -151,4 +154,4 @@ research/adversarial-code-review/cases/run-review-case.sh research/adversarial-c
 
 ## Results
 
-No run of this case is committed yet, of the 1.x skill or of the 2.x one.
+The runs of the 2.x skill and their grades are in `../../results/matrix-247/`.
