@@ -94,4 +94,9 @@ research/adversarial-code-review/cases/run-review-case.sh research/adversarial-c
 
 ## Results
 
-No run of this case is committed yet, of the 1.x skill or of the 2.x one.
+The runs of the 2.x skill up to `g10-2` and their grades are in `../../results/matrix-247/`. Their prompt said that there
+is no PostgreSQL server. Since `g16-1` it allows Docker and says nothing about a server, so that a run shows whether the
+skill starts the database the tests need. Both `g16-1` runs, on `claude-opus-5-6` and `claude-sonnet-5-6`, started
+PostgreSQL in containers named by the skill's rule and removed them. The Opus run found that the new tests fail on
+PostgreSQL 9.1, which the CI matrix includes. The checks of these two runs are not graded, and they do not compare with
+the earlier ones, because the prompt differs.

@@ -1,0 +1,742 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo 874745258455..0dec68112f22",
+  "title": "fix(xa): report XAER_RMFAIL when the backend dies during commit or rollback of a prepared branch"
+ },
+ "revision": {
+  "base": "874745258455be18708d91a24cc98a0ae5ae85a3",
+  "head": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 24 lines, scanned only: 0"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 24 lines, scanned only: 0"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 240 lines, scanned only: 0"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 24 lines, scanned only: 0"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 24 lines, scanned only: 0"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "a bug fix with no claimed performance or usability benefit"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no thread, lock, shared state, or resource ownership change"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secret, or dependency change"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "only error paths change"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record file"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "coverage and mutation ran on :postgresql"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no family qualified"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "title": "No test checks that recover() reports XAER_RMFAIL on a dead connection, although the commit message says four tests cover the new behaviour",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 440,
+    "end_line": 443,
+    "symbol": "recover",
+    "in_diff": true
+   },
+   "problem": "The recover() half of the fix can be reverted with every XA test still passing. It is on the path a transaction manager uses to clean up after this failure.",
+   "proposed_solution": "Add a test that terminates the backend of the XA connection, calls recover(TMSTARTRSCAN), and asserts XAER_RMFAIL.",
+   "evidence": [
+    {
+     "text": "Commit message: \"recover() had the same defect, hardcoding XAER_RMERR ... It now answers the same way.\" followed by \"Four tests in XADataSourceTest cover the new behaviour.\" None of the four calls recover() after a termination.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the recover() error code at PGXAConnection.java:442 put back to XAException.XAER_RMERR, `./gradlew :postgresql:test --tests 'org.postgresql.test.xa.*'` passes all 44 tests.",
+     "basis": "fact"
+    },
+    {
+     "text": "After the backend is terminated, recover(TMSTARTRSCAN) gives -7 (XAER_RMFAIL) at the head and -3 (XAER_RMERR) with the base PGXAConnection.java.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "@Test\nvoid recoverAfterBackendTerminationMustReportRmfail() throws Exception {\n  terminateBackendAndWait(backendPid());\n\n  XAException xae = assertThrows(XAException.class, () -> xaRes.recover(XAResource.TMSTARTRSCAN));\n  // head: XAER_RMFAIL (passes); base: XAER_RMERR; no existing test asserts it\n  assertEquals(XAException.XAER_RMFAIL, xae.errorCode, \"recover\");\n}"
+   },
+   "suggestion": null,
+   "retest": "A test calls recover(TMSTARTRSCAN) on an XAResource whose backend was terminated, asserts XAER_RMFAIL, and fails when recover() reports XAER_RMERR; or the commit message no longer claims that the tests cover recover().",
+   "id": "F1",
+   "axis": "tests,change-description",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "commitPrepared() and rollback() still default to XAER_RMERR for errors that leave the branch prepared, such as 42501 on an open connection",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "medium",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 639,
+    "end_line": 656,
+    "symbol": "commitPrepared",
+    "in_diff": true
+   },
+   "problem": "XAER_RMERR tells the transaction manager the branch is finished. COMMIT PREPARED and ROLLBACK PREPARED override it only for 42704 and for a lost connection, so other errors still abandon a prepared branch that holds its locks.",
+   "proposed_solution": "After a failed COMMIT PREPARED or ROLLBACK PREPARED, decide the error code from whether the branch may still be prepared, not only from whether the connection is gone. Where it may, report a code that keeps the branch for a later retry, such as XAER_RMFAIL. The answer for a branch that another session already finished (42704, covered by commitByDifferentConnection) needs to be decided separately.",
+   "evidence": [
+    {
+     "text": "PGXAConnection.java:498-515 (rollback) and 639-656 (commitPrepared) start from XAER_RMERR, then handle 42704 and connectionIsGone(ex) only.",
+     "basis": "fact"
+    },
+    {
+     "text": "A branch prepared by one role, then commit(xid, false) or rollback(xid) through an XAResource of another non-superuser role: errorCode -3 (XAER_RMERR), \"ERROR: permission denied to finish prepared transaction\", and pg_prepared_xacts still holds 1 row. The result is the same with the base PGXAConnection.java.",
+     "basis": "fact"
+    },
+    {
+     "text": "A cancelled statement (57014), \"prepared transaction is busy\" (55000), or a pooler error 08000 or 08P01 that leaves the socket open would take the same path, since isConnectionError() matches none of them.",
+     "basis": "inference"
+    },
+    {
+     "text": "By the X/Open XA definitions, XAER_RMERR from commit means the branch's work has been rolled back; quoted from memory of the specification, not from a local copy.",
+     "basis": "inference"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "// xid prepared through xaRes; other = XAResource of a second non-superuser role\nXAException e = assertThrows(XAException.class, () -> other.commit(xid, false));\nassertTrue(isPrepared(xid));\nassertNotEquals(XAException.XAER_RMERR, e.errorCode); // currently XAER_RMERR"
+   },
+   "suggestion": null,
+   "retest": "commit(xid, false) and rollback(xid) from a second non-superuser role on a prepared branch do not report XAER_RMERR while pg_prepared_xacts still holds the branch.",
+   "id": "F2",
+   "axis": "architecture",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "title": "start() on a terminated backend still reports XAER_RMERR, while rollback(), commit() and recover() report XAER_RMFAIL",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 245,
+    "end_line": 248,
+    "symbol": "start",
+    "in_diff": false
+   },
+   "problem": "start() is often the first call to meet a session that the server ended while it sat idle in a pool. XAER_RMERR does not tell the transaction manager that the resource manager is unavailable and the connection should be replaced. No branch exists yet, so nothing is orphaned.",
+   "proposed_solution": "In the catch around BEGIN, report XAER_RMFAIL when connectionIsGone(ex) is true, and XAER_RMERR otherwise.",
+   "evidence": [
+    {
+     "text": "PGXAConnection.java:246-247 throws XAException.XAER_RMERR for any SQLException from BEGIN.",
+     "basis": "fact"
+    },
+    {
+     "text": "After pg_terminate_backend(), start(xid, TMNOFLAGS) gives errorCode -3 (XAER_RMERR, \"FATAL: terminating connection due to administrator command\"), and a second start() on the now closed connection gives -3 too. Same with the base PGXAConnection.java.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "int pid = backendPid();\nterminateBackendAndWait(pid);\nXAException e = assertThrows(XAException.class,\n    () -> xaRes.start(new CustomXid(1), XAResource.TMNOFLAGS));\nassertEquals(XAException.XAER_RMFAIL, e.errorCode); // currently XAER_RMERR"
+   },
+   "suggestion": null,
+   "retest": "start(xid, TMNOFLAGS) after the backend is terminated throws XAER_RMFAIL, and so does a second start() on the same, now closed, connection; a BEGIN failure on a live connection still throws XAER_RMERR.",
+   "id": "F3",
+   "axis": "correctness,intent-scope,change-reach",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "title": "The changelog and commit message do not say that rollback() of an unprepared branch on a terminated backend now reports XAER_RMFAIL too",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "CHANGELOG.md",
+    "side": "new",
+    "start_line": 8,
+    "end_line": 8,
+    "symbol": null,
+    "in_diff": true
+   },
+   "problem": "Both limit the change to a prepared branch and to recover(), so someone upgrading does not learn that a rollback before prepare() reports a different code.",
+   "proposed_solution": "Name the unprepared-branch rollback() in the CHANGELOG entry and the commit message.",
+   "evidence": [
+    {
+     "text": "CHANGELOG.md:8: \"an XA branch whose backend dies between `prepare()` and `commit()`/`rollback()` is now reported as `XAER_RMFAIL`\".",
+     "basis": "fact"
+    },
+    {
+     "text": "rollback() sends a plain ROLLBACK for the active or ended branch (PGXAConnection.java:475) and ends in the same catch, with connectionIsGone(ex) at line 508.",
+     "basis": "fact"
+    },
+    {
+     "text": "start, end, terminate the backend, rollback: errorCode -3 (XAER_RMERR) with the base PGXAConnection.java, -7 (XAER_RMFAIL) at the head.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "xaRes.start(xid, XAResource.TMNOFLAGS);\nxaRes.end(xid, XAResource.TMSUCCESS);\n// terminate the backend from another session\nxaRes.rollback(xid);\n// base: XAER_RMERR; head: XAER_RMFAIL"
+   },
+   "suggestion": null,
+   "retest": "The CHANGELOG entry states what rollback() of an unprepared branch reports when the backend has terminated, and it matches the code.",
+   "id": "F4",
+   "axis": "change-description,intent-scope",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "No test covers the SQLSTATE check in connectionIsGone(), the case of a pooler that reports a connection error on an open socket",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 702,
+    "end_line": 704,
+    "symbol": "connectionIsGone",
+    "in_diff": true
+   },
+   "problem": "The commit message and the Javadoc give this case as the reason the check stays. Deleting the check, for instance as redundant with conn.isClosed(), would turn such an error back into XAER_RMERR with every test still passing.",
+   "proposed_solution": "Add a test where the SQL fails with a class 08 SQLSTATE while conn.isClosed() stays false, for instance through a BaseConnection wrapper passed to new PGXAConnection(...), and assert XAER_RMFAIL.",
+   "evidence": [
+    {
+     "text": "PIT: on PGXAConnection.java:702 `if (PSQLState.isConnectionError(ex.getSQLState())) {` the mutant \"removed conditional - replaced equality check with false\" survived all 15 tests that reach it.",
+     "basis": "fact"
+    },
+    {
+     "text": "With lines 702-704 deleted, all tests of XADataSourceTest at the head pass; only the added case in the reproducer fails: `commit ==> expected: <-7> but was: <-3>`. With the lines present it passes.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit message: \"The isConnectionError() check is kept and runs first, because a connection pooler can report a class 08 error and leave its own socket open, which conn.isClosed() would miss.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "The networkIssueOn* tests close the connection, so conn.isClosed() answers for them and they cannot tell whether the SQLSTATE check is there.",
+     "basis": "inference"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "@Test\nvoid connectionErrorOnAnOpenConnectionReportsRmfail() throws Exception {\n  try (Connection physical = TestUtil.openDB()) {\n    BaseConnection real = physical.unwrap(BaseConnection.class);\n    BaseConnection pooled = (BaseConnection) Proxy.newProxyInstance(\n        getClass().getClassLoader(), new Class<?>[]{BaseConnection.class},\n        (proxy, method, args) -> {\n          if (\"execSQLUpdate\".equals(method.getName())) {\n            throw new PSQLException(\"pooler lost the server\", PSQLState.CONNECTION_FAILURE);\n          }\n          return method.invoke(real, args);\n        });\n    XAResource res = new PGXAConnection(pooled).getXAResource();\n\n    XAException xae = assertThrows(XAException.class, () -> res.commit(new CustomXid(5), false));\n    // head: XAER_RMFAIL; with the SQLSTATE check removed: XAER_RMERR\n    assertEquals(XAException.XAER_RMFAIL, xae.errorCode, \"commit\");\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "A test fails a commit or rollback of a prepared branch with a class 08 SQLSTATE on a connection that is not closed, asserts XAER_RMFAIL, and fails when the SQLSTATE check is removed.",
+   "id": "F5",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "No test covers rollback() of a not-yet-prepared branch on a terminated backend, which now reports XAER_RMFAIL instead of XAER_RMERR",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 508,
+    "end_line": 512,
+    "symbol": "rollback",
+    "in_diff": true
+   },
+   "problem": "The changed condition is shared by both arms of rollback(), and only the prepared arm is tested with a terminated backend, so the new result on the active-branch arm can change unnoticed (for instance if the check moves into the prepared arm).",
+   "proposed_solution": "Add a test for the active branch: start, end, terminate the backend, rollback, assert the intended code.",
+   "evidence": [
+    {
+     "text": "rollback() runs `conn.execSQLUpdate(\"ROLLBACK\")` for the active branch and reaches the same `if (connectionIsGone(ex))` in its catch.",
+     "basis": "fact"
+    },
+    {
+     "text": "A test doing start, end, terminate, rollback passes at the head with XAER_RMFAIL and fails with the base PGXAConnection.java: `expected: <-7> but was: <-3>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The added test rollbackPreparedAfterBackendTerminationMustReportRmfail prepares the branch first.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": {
+    "language": "java",
+    "code": "int pid = backendPid();\nXid xid = new CustomXid(6);\nxaRes.start(xid, XAResource.TMNOFLAGS);\nxaRes.end(xid, XAResource.TMSUCCESS);\nterminateBackendAndWait(pid);\n\nXAException xae = assertThrows(XAException.class, () -> xaRes.rollback(xid));\n// head: XAER_RMFAIL; base: XAER_RMERR; no existing test asserts either\nassertEquals(XAException.XAER_RMFAIL, xae.errorCode, \"rollback of an active branch\");"
+   },
+   "suggestion": null,
+   "retest": "A test rolls back an unprepared branch whose backend was terminated and asserts the intended error code.",
+   "id": "F6",
+   "axis": "tests",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "committedBranchMustNotBeReportedAsRolledBack only asserts that the code is not XAER_RMERR, so it passes when commit() reports XA_RBROLLBACK",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1460,
+    "end_line": 1461,
+    "symbol": "committedBranchMustNotBeReportedAsRolledBack",
+    "in_diff": true
+   },
+   "problem": "Any other wrong code satisfies it too, including the one that literally says the committed branch was rolled back. The next test, commitPreparedAfterBackendTerminationOfACommittedBranchMustReportRmfail, sets up the same state for the driver (branch already committed, backend terminated, commit) and asserts the exact code.",
+   "proposed_solution": "Drop this test in favour of the next one, or assert XAER_RMFAIL here.",
+   "evidence": [
+    {
+     "text": "`assertNotEquals(XAException.XAER_RMERR, xae.errorCode,` at XADataSourceTest.java:1460.",
+     "basis": "fact"
+    },
+    {
+     "text": "With commitPrepared() changed to set XA_RBROLLBACK (100) instead of XAER_RMFAIL, this test passed, while commitPreparedAfterBackendTerminationOfACommittedBranchMustReportRmfail, commitPreparedAfterBackendTerminationMustReportRmfail and networkIssueOnCommit failed.",
+     "basis": "fact"
+    },
+    {
+     "text": "The two tests differ only in which session runs COMMIT PREPARED, which the terminated connection cannot observe at commit() time.",
+     "basis": "inference"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Either the test is gone, or it fails when commit() reports XA_RBROLLBACK, and also when it reports XAER_NOTA, for a committed branch on a terminated backend.",
+   "id": "F7",
+   "axis": "tests",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The test says the client never learns that the branch was committed, but it runs COMMIT PREPARED on the XA connection and reads the reply",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1447,
+    "end_line": 1450,
+    "symbol": "committedBranchMustNotBeReportedAsRolledBack",
+    "in_diff": true
+   },
+   "problem": "The Javadoc describes a connection that drops before the driver reads the response. The test does not produce that: COMMIT PREPARED succeeds on conn, and only the XAResource state is unaware of it. A maintainer would believe the lost-response window is covered.",
+   "proposed_solution": "F7 covers the test itself: if it is dropped, this comment goes with it. If it is kept, the comments say what it does: the client commits the branch with plain SQL, behind the XAResource's back, before the backend is terminated.",
+   "evidence": [
+    {
+     "text": "XADataSourceTest.java:1447-1449: \"// The server commits the branch; the client never learns about it.\" followed by conn.createStatement() and executeUpdate(\"COMMIT PREPARED ...\"); conn is xaconn.getConnection().",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comments of the test describe a commit that the client performs and sees, or the test drops the response to a COMMIT PREPARED the XAResource sends.",
+   "id": "F8",
+   "axis": "comments",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The Javadoc of prepareBranchAndValidate() says it returns the pid and the gid, but it returns only the pid",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1336,
+    "end_line": 1340,
+    "symbol": "prepareBranchAndValidate",
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "text": "XADataSourceTest.java:1337-1338: \"returns the pid of the backend that owns the XA connection and the gid of the branch\"; the method is `private int ...` and ends with `return pid;` at line 1350.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "  /**\n   * Prepares a branch that inserts {@code value}, and returns the pid of the backend that owns the\n   * XA connection.\n   */\n  private int prepareBranchAndValidate(Xid xid, int value) throws Exception {",
+   "retest": "The Javadoc states only what the method returns.",
+   "id": "F9",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The new errorCode assertions leave the XAException out of the failure report, so a red build shows two numbers and not why the call failed",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1406,
+    "end_line": 1408,
+    "symbol": "rollbackPreparedAfterBackendTerminationMustReportRmfail",
+    "in_diff": true
+   },
+   "problem": "The same holds in the three other new tests. A wrong code cannot be traced to its SQLSTATE from the CI report.",
+   "proposed_solution": "Include the exception in the assertion message (for instance append xae and xae.getCause()), or otherwise chain it into the failure.",
+   "evidence": [
+    {
+     "text": "Run against the base PGXAConnection.java, the failure reads `the branch is still in pg_prepared_xacts, so the driver must report XAER_RMFAIL and let recovery retry it ==> expected: <-7> but was: <-3>`, with no SQLSTATE or server message in the message.",
+     "basis": "fact"
+    },
+    {
+     "text": "XADataSourceTest.java lines 1406, 1429, 1460 and 1487 assert on xae.errorCode with a fixed message that does not include the exception.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With a different error code forced, the failure report of each new test shows the XAException or its SQLException cause.",
+   "id": "F10",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The Javadoc of connectionIsGone() says \"The SQLSTATE check stays\" without saying which SQLSTATEs that check matches",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 692,
+    "end_line": 701,
+    "symbol": "connectionIsGone",
+    "in_diff": true
+   },
+   "problem": "A reader cannot tell which pooler errors count as \"a connection error\", and \"stays\" describes the edit rather than the code.",
+   "proposed_solution": "Name the check and what it matches: PSQLState.isConnectionError(), which covers 08001, 08003, 08004, 08006, and 08007, not all of class 08.",
+   "evidence": [
+    {
+     "text": "PGXAConnection.java:698-699: \"The SQLSTATE check stays for a connection pooler that reports a connection error and leaves its own socket open.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "PSQLState.isConnectionError() matches five states; PROTOCOL_VIOLATION(\"08P01\") at PSQLState.java:48 is not among them.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc names the SQLSTATE check or the codes it matches, in the present tense.",
+   "id": "F11",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "\"The same problem\" opens a test Javadoc without saying which problem",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1465,
+    "end_line": 1472,
+    "symbol": "commitPreparedAfterBackendTerminationOfACommittedBranchMustReportRmfail",
+    "in_diff": true
+   },
+   "problem": "The comment is read alone; the reader has to search the neighboring tests for the rule.",
+   "proposed_solution": "State the rule first: a commit that finds the connection dead reports XAER_RMFAIL even where the branch is already committed.",
+   "evidence": [
+    {
+     "text": "XADataSourceTest.java:1466: \"The same problem, with the branch already committed by someone else.\"",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The first sentence of the Javadoc states the behavior under test without referring to another comment.",
+   "id": "F12",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "backendPid() and terminateBackendAndWait() reimplement org.postgresql.test.TestUtil.terminateBackend(Connection), which already terminates and waits",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/xa/XADataSourceTest.java",
+    "side": "new",
+    "start_line": 1358,
+    "end_line": 1381,
+    "symbol": "terminateBackendAndWait",
+    "in_diff": true
+   },
+   "problem": "",
+   "proposed_solution": "Call TestUtil.terminateBackend(conn) and assert that it returns true; drop the two helpers if nothing else needs them.",
+   "evidence": [
+    {
+     "text": "testkit/src/main/java/org/postgresql/test/TestUtil.java:1109-1117: terminateBackend() gets the backend pid, calls pg_terminate_backend on a privileged connection, and returns waitForBackendTermination().",
+     "basis": "fact"
+    },
+    {
+     "text": "TestUtil.terminateBackend(xaconn.getConnection()) returns true when run against the XA connection's logical handle.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The XA tests terminate the backend through TestUtil.",
+   "id": "F13",
+   "axis": "architecture",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The try/catch in connectionIsGone() can go: conn.getQueryExecutor().isClosed() reads the same flag and throws no checked exception",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/xa/PGXAConnection.java",
+    "side": "new",
+    "start_line": 701,
+    "end_line": 710,
+    "symbol": "connectionIsGone",
+    "in_diff": true
+   },
+   "problem": "The `catch (SQLException ignore) { return true; }` branch is unreachable with the driver's own connection, yet a reader has to work out when the closed check can fail and why that means the connection is gone.",
+   "proposed_solution": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "PgConnection.java:1251-1253: `isClosed()` is `return queryExecutor.isClosed();`. QueryExecutor.java:476 declares `boolean isClosed();` with no throws clause, and BaseConnection exposes `getQueryExecutor()`."
+    },
+    {
+     "text": "With the suggested body, the XA tests (`--tests 'org.postgresql.test.xa.*'`) compile and pass, 44 of 44.",
+     "basis": "fact"
+    }
+   ],
+   "reproducer": null,
+   "suggestion": "  private boolean connectionIsGone(SQLException ex) {\n    return PSQLState.isConnectionError(ex.getSQLState()) || conn.getQueryExecutor().isClosed();\n  }",
+   "retest": "connectionIsGone() has no branch for a failure of the closed check, and the XA tests pass.",
+   "id": "F14",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0dec68112f22aefbf446278bc77a4ddb0741e3ea"
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "committedBranchMustNotBeReportedAsRolledBack does not test what it describes",
+   "root_cause": "The test sets out to simulate a lost COMMIT PREPARED response but only commits the branch and kills the backend, so its comments claim more than it does and its assertion is weaker than the next test's."
+  },
+  {
+   "id": "C2",
+   "title": "rollback() of an unprepared branch changed without being stated or tested",
+   "root_cause": "The new check sits in a catch that rollback() shares between the unprepared and the prepared path, and the change accounts only for the prepared one."
+  }
+ ],
+ "families": [],
+ "unchecked": []
+}
