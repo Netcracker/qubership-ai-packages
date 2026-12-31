@@ -1,0 +1,380 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local-repo-158d0ff2",
+  "repository": "uber/NullAway",
+  "title": "Check method references and result expressions consistently across target contexts (issue-2063, PR #2080)"
+ },
+ "revision": {
+  "base": "26e047d6d0c6cf408b2c898dcbc03b7f964ea5a8",
+  "head": "158d0ff2e717c5866808d123e1b6851a9e16d2cc"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; 475 of 498 added lines read, 23 scanned, 0 unread"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; no coverage or mutation reports (measurement failed); most test lines scanned only"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "measurements",
+   "status": "failed",
+   "reason": "pitest 1.30.1 not in offline Gradle cache; build stopped at :buildSrc:compileJava; no tests ran"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary touched"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts/retries"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads or resources"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "no user-benefit claim"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "not a computed result value"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "skipped",
+   "reason": "no docs changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no format"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": null
+ },
+ "result": "request_changes",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The method-reference inference cache has no test that shows it hits",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "medium",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3283,
+    "end_line": 3290,
+    "symbol": "inferMethodReferenceTypeArguments",
+    "in_diff": true
+   },
+   "problem": "The repository's performance rule requires a new cache to come with a test that shows it hits, because javac creates new Type objects and TreePath has no equals. Removing the early return, or the put, still prints each failure once and leaves every test result unchanged, so a regression that solves the same reference twice is invisible. The case the early return was written for, a cached success with non-empty nullability for this reference, has no test that observes a second solve.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3285-3289: `CallInferenceResult result = inferredTypeVarNullabilityForGenericCalls.get(tree); if (result != null && (...)) { return result; }`; the result is stored again at line 3302. Blame: the early return is from 1a8eddab and 2566c1e4, both in this change.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4350-4354: reportInferenceFailure returns early when `!callsWithReportedInferenceFailures.add(callTree)`, so a repeated solve of the same reference prints nothing extra.",
+     "basis": "fact"
+    },
+    {
+     "text": "GenericInferenceErrorReportingTests.java:301 (methodReferenceInferenceFailuresAreReportedOnce) and the `cached(...)` case around line 632 assert only printed diagnostics. The counting tests in the change (ResultExpressionTargetTests CountingPath, SwitchExpressionWorkTests) count parent-path reads and case-list reads, not solver runs for a method reference.",
+     "basis": "fact"
+    },
+    {
+     "text": "Reading only: no coverage or mutation report exists for this round, and no test was run, so that the tests still pass without the early return is an inference from the assertions.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Add a counting test, in the style of ResultExpressionTargetTests, that fails if the same generic method reference is solved twice: one reference whose inference succeeds with non-empty nullability and one whose inference fails. Show too that the getMethodReferenceType lookup in inferredPolyExpressionTypes hits for a plain argument or assignment reference, not only for returned references.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Needed: a NullAway subclass that counts ConstraintSolver runs (or inferMethodReferenceTypeArguments solves) per MemberReferenceTree,\n// compiling a generic method reference visited after enclosing-call inference already cached its result.\n// Expected: one solve per reference. Today: deleting `return result;` at GenericsChecks.java:3288 changes no test result."
+   },
+   "suggestion": null,
+   "retest": "A test counts solver runs (or parent-path reads) per generic method reference, once for a success with non-empty nullability and once for a failure, and fails when the early return at GenericsChecks.java:3288 or the inferredPolyExpressionTypes lookup in getMethodReferenceType is removed.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": null,
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "A conditional or switch expression in the condition position of a conditional inherits the outer conditional's target and is checked against it",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2991,
+    "end_line": 2992,
+    "symbol": "getEnclosingResultExpressionPath",
+    "in_diff": true
+   },
+   "problem": "getEnclosingResultExpressionPath climbs whenever the parent is a ConditionalExpressionTree, without asking whether the child is the true or false arm. A boxed-Boolean conditional or switch used as the condition therefore takes the outer target type, and checkConditionalOrSwitchResults reports a false mismatch at its results.",
+   "evidence": [
+    {
+     "text": "Probe in a worktree at head, JSpecify mode: `Comparable<@Nullable Boolean> r1 = (b ? b1 : b2) ? nb : nb;` reports 'Conditional expression must have type Comparable<@Nullable Boolean> but the sub-expression has type Boolean' twice, on b1 and b2. `Comparable<@Nullable Boolean> r2 = (switch (k) { default -> b1; }) ? nb : nb;` reports 'Switch expression must have type Comparable<@Nullable Boolean> but the sub-expression has type Boolean' on b1. nb and nb match the target; the inner expressions are conditions, not results.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2991-2992: `if (parent instanceof ConditionalExpressionTree) { expressionPath = parentPath; }` has no check of which child of the parent the expression is; the switch branch below it compares with the case body by identity.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2875-2884: the Javadoc of getTargetTypeFromParentContext lists 'the arms and condition of a conditional expression' as inheriting the target, and says switch selectors, labels, and guards do not.",
+     "basis": "fact"
+    },
+    {
+     "text": "At base, getOutermostConditionalExpressionPath (26e047d GenericsChecks.java:2944) also climbed for any conditional parent, so the conditional-in-condition form was likely already reported; the switch-in-condition form and the Javadoc claim of this behavior come from this change (55eb54d). Not run at base.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Decide 'is a result of the enclosing conditional' by identity with its parenthesis-stripped true or false expression, as the switch case compares with the case body, so that the condition position does not climb. Update the Javadoc of getTargetTypeFromParentContext to say that only the arms inherit.",
+   "reproducer": {
+    "language": "java",
+    "code": "static void f(boolean b, int k, Boolean b1, Boolean b2, Comparable<@Nullable Boolean> nb) {\n  Comparable<@Nullable Boolean> r1 = (b ? b1 : b2) ? nb : nb;                  // current: 2 'Conditional expression must have type' errors; expected: none\n  Comparable<@Nullable Boolean> r2 = (switch (k) { default -> b1; }) ? nb : nb; // current: 'Switch expression must have type' error; expected: none\n}"
+   },
+   "suggestion": null,
+   "retest": "The two statements above give no 'Conditional expression must have type' or 'Switch expression must have type' diagnostic; a neighbor, a boxed-Boolean conditional nested one level deeper in the condition ((b ? (b ? b1 : b2) : b2) ? nb : nb), also gives none; arms such as `flag ? x : y` still inherit the target.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "55eb54d1ba38e6404859b6097c706c409998d5fc",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "Each switch result gets its path from a fresh TreePath.getPath search, so a switch with N arms does quadratic work where pathWithLeaf was constant",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "performance",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2774,
+    "end_line": 2776,
+    "symbol": "checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "TreePath.getPath(state.getPath(), result) walks the switch subtree from its root until it meets result, so the loop over N results costs the sum over arms of the size of the preceding arms. It runs for every switch expression with a target type in JSpecify mode, and again in generateConstraintsForPseudoAssignment for each inference run the switch takes part in. A generated switch with thousands of arms allocates millions of TreePath nodes per visit.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2775 in checkConditionalOrSwitchResults: `TreePath resultPath = castToNonNull(TreePath.getPath(state.getPath(), result));` inside `for (ExpressionTree result : results)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1860 in generateConstraintsForPseudoAssignment: the same call inside `for (ExpressionTree result : NullabilityUtil.getSwitchExpressionResults(...))`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The conditional code this replaces used NullabilityUtil.pathWithLeaf(state.getPath(), part) (26e047d GenericsChecks.java:2720-2721), a single `new TreePath(path, leaf)`. TreePath.getPath(TreePath, Tree) scans the subtree with a TreePathScanner until it meets the target.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Build each result's path once from the switch path: pathWithLeaf(switchPath, body) for an arrow body, and for a yield value the path collected while the results are gathered, so no result triggers a search from the switch root.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A JSpecify-mode test with `return switch (k) { case 0 -> a0; ... }`, and one with yield blocks, shows by a counting hook that the number of TreePath nodes created for result paths grows linearly with the number of arms (2N arms at most about twice N); a generic-call argument switch of the same size also stays linear.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "c3e0bb092f7de732d01a0cf7d8cc906d02a0b830",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "Do generic and PolyNull-modeled calls that are switch results get the switch's target in the call-inference paths that still climb only conditionals?",
+   "kind": "question",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "correctness",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2980,
+    "end_line": 2981,
+    "symbol": "getEnclosingResultExpressionPath",
+    "in_diff": true
+   },
+   "problem": "The change makes switch results share the target of the enclosing expression, but the conditional-only helpers remain beside their shared twins, and three callers still recognise only a conditional parent: getDirectCallContextForInference (a CaseTree or YieldTree parent falls to the unhandled case), the PolyNull result-constraint gate, and getTypeForRhsOfAssignment and the return check, which handle a conditional but not a switch. The checker path passes the switch's target explicitly, so a visible check works when the switch is visited first; an inference not preceded by that check, or not cached (dataflow, calledFromDataflow=true), runs without the target, unlike the same call as a conditional arm. The same climb and cache-and-fallback logic also exists twice, so the two copies can drift.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4084-4094 handles `exprParent instanceof ConditionalExpressionTree` through getOutermostConditionalExpressionPath (line 3039); no branch exists for CaseTree or YieldTree parents.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4309-4312: the PolyNull gate lists AssignmentTree, VariableTree, ReturnTree and ConditionalExpressionTree only.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1377 and :2571 call inferConditionalExpressionType (line 2830), which duplicates the cache lookup, parent-context target recovery, caching and fallback of getConditionalOrSwitchExpressionType (line 2795); getTargetTypeForConditionalExpression (line 2865) only forwards to getTargetTypeFromParentContext.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1855-1870 (generateConstraintsForPseudoAssignment) does pass the target to switch results, so the argument-of-generic-call path is covered; only the standalone paths are not.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Answer whether a test infers a generic call, and a PolyNull-modeled call, as a switch result outside checkConditionalOrSwitchResults, for example in a dataflow-dependent position. If not, make the three remaining conditional-only callers use getEnclosingResultExpressionPath and getConditionalOrSwitchExpressionType, then delete getOutermostConditionalExpressionPath, inferConditionalExpressionType and getTargetTypeForConditionalExpression if nothing else uses them. If a caller must stay conditional-only, say why in its Javadoc.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Answer that settles it: with `static <T extends @Nullable Object> List<T> make()`, `List<@Nullable String> l = flag ? make() : make();`, the same with `switch (k) { default -> make(); }` and with `yield make();`, and the dataflow-dependent form `switch (k) { default -> make(); }.get(0).length()`, give identical diagnostics; and one climb helper and one cache-and-fallback type helper exist for conditional and switch expressions.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": null,
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "The step comments in getTargetTypeFromParentContext start at '2.' and say 'Three cases' after the code grew a lambda-parent case",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2899,
+    "end_line": 2900,
+    "symbol": "getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "The change deleted step '1. Climb up to corresponding assignment-like context'; the climb now happens in getEnclosingResultExpressionPath, so the numbering begins at 2 with no 1. An unnumbered lambda-parent case now sits between 2b and 2c, so 'Three cases' and the labels no longer match the code.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2899: `// 2. We are at the right point in the tree now. Three cases:`; the code then handles assignment/variable (2a), return (2b), `parent instanceof LambdaExpressionTree` (no label), method call (2c), constructor ('Also 2c'). Step 1 existed at 26e047d and was removed by 55eb54d.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say that the climb to the result expression is done by getEnclosingResultExpressionPath, drop or renumber the steps, and label the lambda-parent case.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": null,
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "55eb54d1ba38e6404859b6097c706c409998d5fc",
+    "request": null
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [],
+ "families": [],
+ "unchecked": [
+  "Nothing was run: line and mutation coverage of the changed code could not be measured because the build dependencies were unavailable offline, so the tests were judged by reading only.",
+  "The pull request description and discussion were not available, so the claims the change makes about new warnings and fixed issues were checked against commit messages only."
+ ]
+}

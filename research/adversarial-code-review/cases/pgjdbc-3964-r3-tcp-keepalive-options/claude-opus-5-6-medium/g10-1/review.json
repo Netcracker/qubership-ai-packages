@@ -1,0 +1,1151 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "local-repo-1d9b3a8f",
+    "repository": "pgjdbc",
+    "title": "Allow setting of KeepAlive options in JDBC driver"
+  },
+  "revision": {
+    "base": "29bbe0268c1e55cc2037fa171d61dcdafca39a7a",
+    "head": "1d9b3a8f38533a1e9b82ce59939d9c6728a8079a"
+  },
+  "result": "request_changes",
+  "scope_exclusions": [],
+  "axes": [
+    {
+      "axis": "correctness",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "compatibility",
+      "status": "ran",
+      "reason": "single, profile medium"
+    },
+    {
+      "axis": "tests",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 of 461 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "naive-reader",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-description",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "comments",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-reach",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "reliability",
+      "status": "ran",
+      "reason": "group-1, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "formats",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "architecture",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "docs-pages",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "intent-scope",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "vocabulary",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "telemetry",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "security",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "least-surprise",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "performance",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "simplicity",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "problem-fit",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "concurrency-lifecycle",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 of 405 lines (0%), scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "result-fidelity",
+      "status": "skipped",
+      "reason": "no code computes or emits a value users read as a result"
+    },
+    {
+      "axis": "helm-charts",
+      "status": "skipped",
+      "reason": "no Helm chart changed"
+    },
+    {
+      "axis": "agent-instructions",
+      "status": "skipped",
+      "reason": "no agent instruction or decision record changed"
+    },
+    {
+      "axis": "measurements",
+      "status": "ran",
+      "reason": "diff coverage 17/49 lines, 35 mutants (3 killed, 11 survived, 21 not reached); without a PostgreSQL server ConnectionTest failed, and the java11 source set is outside the tool"
+    },
+    {
+      "axis": "family-sweep",
+      "status": "ran",
+      "reason": "FAM1 (keep-alive option support), root-cause finding F20, profile medium"
+    }
+  ],
+  "open_questions": [
+    "Do the keep-alive tests in ConnectionTest and the OSGi tests pass with keep_alive=yes on every CI platform? No PostgreSQL server was available, so none of them ran here; a failure would be a further defect of the change."
+  ],
+  "previous_findings": [],
+  "reviewer": {
+    "model": "claude-opus-5-6"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Reconnecting after a refused SSL or GSS negotiation can now fail even when no `tcpKeepAlive*` property is set, because `PGStream(PGStream, int)` reads and writes back the three options for every socket",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness, compatibility, reliability, intent-scope",
+      "class": "C1",
+      "family": "FAM1",
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/PGStream.java",
+        "side": "new",
+        "start_line": 159,
+        "end_line": 164,
+        "symbol": "PGStream(PGStream, int)",
+        "in_diff": true
+      },
+      "problem": "The plaintext fallback of the default `sslmode=prefer` (the server answers `E` to SSLRequest), and the fallback after a failed GSS authentication with `gssEncMode=prefer`, stop working in two cases. The socket may not support the options, as with a custom `socketFactory`, or where the running JDK does not implement them for the operating system. The JDK sources and runs with `os.name` set indicate that for JDK 11 on Windows and for JDK 11 and 17 on AIX. Or the operating system's default may be a value that it refuses to set, such as a Linux `tcp_keepalive_time` above 32767.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:122` returns `null` only when the JDK lacks the constant. Otherwise `Socket.getOption` runs and throws `UnsupportedOperationException` for a socket without the option, and `pgjdbc/src/main/java/org/postgresql/core/PGStream.java:164` catches only `SocketException`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on JDK 25 with the reproducer. Merge base 29bbe026: the driver reconnects and sends the startup packet. Head: SQLState 99999, `Something unusual has occurred to cause the driver to fail. Please report this exception.`, cause `UnsupportedOperationException: 'TCP_KEEPCOUNT' not supported`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on Temurin 11.0.33 on Linux with `-Dos.name=\"Windows Server 2022\"` and an ordinary socket: the merge base reconnects, the head fails with `UnsupportedOperationException: unsupported option`. `jdk.net.ExtendedSocketOptions.PlatformSocketOptions.create()` in that JDK has implementations for `SunOS`, `Linux` and `Mac` only.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on Temurin 11.0.33 and 17.0.21 on Linux with `-Dos.name=AIX` and an ordinary socket: on both, the merge base reconnects and sends the startup packet, and the head fails with `UnsupportedOperationException`. `PlatformSocketOptions.create()` has implementations for Linux, macOS, and Windows only in 17.0.21; 21.0.13 and 25.0.5 add AIX.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on Linux with JDK 25, an ordinary socket, and `net.ipv4.tcp_keepalive_time=40000`: the merge base reconnects, the head fails with `The connection attempt failed.`, cause `SocketException: Invalid argument`. It still fails if `getValue` catches `UnsupportedOperationException`.",
+          "basis": "fact"
+        },
+        {
+          "text": "On JDK 11, `Socket.supportedOptions()` keeps its result in a static field: after a call on a plain socket, it also reports `TCP_KEEPCOUNT` for a socket whose `SocketImpl` lacks it. On JDK 25 it does not.",
+          "basis": "fact"
+        },
+        {
+          "text": "Neither real Windows nor real AIX was run; the results there follow from the JDK sources and the runs with `os.name` set.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "The change proposed in F20 covers this: the reconnect no longer reads the options from the old socket. If F20 is deferred, the three properties have to wait with it, because removing only the copy would lose the configured values on every reconnect.",
+      "reproducer": {
+        "language": "java",
+        "code": "// The configured socketFactory returns this socket\nclass NoTuning extends Socket {\n  @Override public <T> T getOption(SocketOption<T> o) throws IOException {\n    if (o.name().startsWith(\"TCP_KEEP\")) {\n      throw new UnsupportedOperationException(\"'\" + o + \"' not supported\");\n    }\n    return super.getOption(o);\n  }\n}\n// The server answers 'E' to SSLRequest; no tcpKeepAlive* property is set\nDriverManager.getConnection(\"jdbc:postgresql://localhost:\" + port\n    + \"/d?user=u&sslmode=prefer&gssEncMode=disable&socketFactory=NoTuningFactory\");\n// current:  PSQLException \"Something unusual has occurred...\", cause UnsupportedOperationException\n// expected: the driver reconnects without SSL and sends the startup packet"
+      },
+      "suggestion": null,
+      "retest": "With no `tcpKeepAlive*` property set and a server that answers `E` to SSLRequest, the driver reconnects and sends the startup packet (1) with a socket whose `getOption` throws `UnsupportedOperationException` for the three options, (2) with an ordinary socket on JDK 11 with `-Dos.name=\"Windows Server 2022\"` and on JDK 17 with `-Dos.name=AIX`, and (3) with an ordinary socket on Linux where `net.ipv4.tcp_keepalive_time` is 40000. With the properties set on Linux, the reconnected socket has the configured values.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F2",
+      "title": "With `gssEncMode=prefer`, a server that answers `E` to the GSS request gets a connection without any of the configured `tcpKeepAlive*` settings",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness, change-reach, intent-scope",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 616,
+        "end_line": 620,
+        "symbol": "enableGSSEncrypted",
+        "in_diff": false
+      },
+      "problem": "This is what a server that does not know the GSS request does, such as PostgreSQL 11 or older. The connection succeeds, and nothing reports that keep-alive is off.",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:235-250` sets the options on the first socket. Line 619 then opens a new one with `new PGStream(pgStream.getSocketFactory(), pgStream.getHostSpec(), connectTimeout, ...)`, which copies nothing, and `tryConnect` afterwards sets only the network timeout again. The reconnects at lines 651 and 712 use the copying constructor.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on JDK 25 with the reproducer. Merge base: `keepAlive=false`, so `tcpKeepAlive` was already lost here. Head: `keepAlive=false count=9 idle=7200 interval=75`, so the three new properties are lost as well. After `E` to SSLRequest instead, the head gives `keepAlive=true count=5 idle=33 interval=7`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Line 617 closes the old stream before line 619, and `PGStream(PGStream, int)` ignores the `SocketException` that a closed socket throws. Replacing only the constructor call would therefore still lose the settings.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The change proposed in F20 covers this reconnect, which needs the flag `tcpKeepAlive` applied as well as the three options. If F20 is deferred, this finding is deferred with it.",
+      "reproducer": {
+        "language": "java",
+        "code": "// The server answers 'E' to GSSENCRequest and accepts the reconnect\nDriverManager.getConnection(\"jdbc:postgresql://localhost:\" + port\n    + \"/d?user=u&sslmode=disable&gssEncMode=prefer&tcpKeepAlive=true\"\n    + \"&tcpKeepAliveCount=5&tcpKeepAliveIdle=33&tcpKeepAliveInterval=7\");\n// options of the socket that sends the startup packet\n// current:  keepAlive=false count=9 idle=7200 interval=75\n// expected: keepAlive=true  count=5 idle=33   interval=7"
+      },
+      "suggestion": null,
+      "retest": "With `gssEncMode=prefer` and a server that answers `E` to the GSS request, the socket that sends the startup packet has the configured keep-alive flag, count, idle time, and interval. The same holds with `sslmode=prefer` when the second connection then gets `E` for its SSL request.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F3",
+      "title": "The keep-alive assertions in `socketSettings` and `pGStreamSettings` are skipped when the option lookup fails, so the tests pass with the feature broken",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/ConnectionTest.java",
+        "side": "new",
+        "start_line": 598,
+        "end_line": 607,
+        "symbol": "socketSettings",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "`pgjdbc/src/test/java/org/postgresql/test/jdbc2/ConnectionTest.java:599`, `if (ExtendedSocketOptionAccessorImpl.INSTANCE.isTcpKeepCountSupported()) {`, guards the assertion. The other assertions (602, 605, 563, 566, 569) and the lines that set the values (547-555, 580-588) have the same guard.",
+          "basis": "fact"
+        },
+        {
+          "text": "`isSupported()` returns `socketOption != null`, and `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:99-100` turns `ClassNotFoundException`, `NoSuchFieldException`, and `IllegalAccessException` into a null option.",
+          "basis": "fact"
+        },
+        {
+          "text": "The guards and assertions of `pGStreamSettings`, copied into a small program that opens `PGStream` on a local `ServerSocket` (JDK 25, Linux), passed with 3 keep-alive assertions executed at the head, and with 0 executed after the class name was changed to `jdk.net.ExtendedSocketOptionsX`. `ConnectionTest` itself was not run, because it needs a PostgreSQL server.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The test should decide from the JVM's version and operating system whether the options must work, not from the code under test. Where they must, set the properties and assert the values unconditionally; elsewhere, skip with a visible assumption.",
+      "reproducer": {
+        "language": "java",
+        "code": "// Break the lookup in the Java 11 ExtendedSocketOptionAccessorImpl\nprivate static final String EXTENDED_SOCKET_OPTIONS_CLASS_NAME = \"jdk.net.ExtendedSocketOptionsX\";\n\n// ConnectionTest.socketSettings and pGStreamSettings on JDK 11+, Linux\n// current:  both pass, no keep-alive value is asserted\n// expected: both fail"
+      },
+      "suggestion": null,
+      "retest": "On JDK 11 or later on Linux, every test that asserts a keep-alive value fails when the lookup of `jdk.net.ExtendedSocketOptions` fails, and also when only one of the three field names, such as `TCP_KEEPIDLE`, is wrong.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F20",
+      "title": "Whether a socket supports a `TCP_KEEP*` option is decided without looking at the socket in `getValue`, `isSupported`, and the CI matrix, which check only whether the JDK has the constant, or only the Java version",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness",
+      "class": "C1",
+      "family": "FAM1",
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java",
+        "side": "new",
+        "start_line": 121,
+        "end_line": 126,
+        "symbol": "SocketOptionReference.getValue",
+        "in_diff": true
+      },
+      "problem": "The JDK defines the constants on every operating system, but a socket can still reject the options: on an operating system for which that JDK does not implement them, or with a custom `socketFactory`. There, `getValue` throws where its callers expect `null`, so a reconnect fails even with no `tcpKeepAlive*` property set (F1), and `isSupported` answers `true` (F5).",
+      "evidence": [
+        {
+          "basis": "fact",
+          "text": "`pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:122` and `:147` test only `socketOption` for `null`; `.github/workflows/matrix.mjs:535` tests only `v.java_version >= 11`."
+        },
+        {
+          "text": "Run with Temurin 11.0.33 and 17.0.21 on Linux with `-Dos.name=AIX`, on an ordinary socket: `isTcpKeepCountSupported()` is `true`, while `getTcpKeepCount` and `setTcpKeepCount` throw `UnsupportedOperationException`. A socket with a custom `SocketImpl` gives the same contradiction on JDK 11, 17, 21, 25, and 27 without changing `os.name`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with the same two JDKs and `-Dos.name=AIX`, no `tcpKeepAlive*` property, and a server that answers `E` to SSLRequest: the head fails with `UnsupportedOperationException` from `pgjdbc/src/main/java/org/postgresql/core/PGStream.java:159`. The merge base 29bbe026 reconnects and sends the startup packet on both.",
+          "basis": "fact"
+        },
+        {
+          "text": "`jdk.net.ExtendedSocketOptions.PlatformSocketOptions.create()` has implementations for Linux, macOS, and Windows only in Temurin 17.0.21, and for Solaris, Linux, and macOS only in 11.0.33.",
+          "basis": "fact"
+        },
+        {
+          "text": "Reading the option is no reliable support check either. On a closed socket, JDK 11, 17, 21, and 25 throw `SocketException`, which says nothing about support. A wrapper that forwards only its streams accepts and returns the value 5, while the connected socket behind it keeps 9.",
+          "basis": "fact"
+        },
+        {
+          "text": "The driver part of the proposed solution was tried as one change, together with the errors of F4 and one accessor method per operation as in F17. With no property set, the driver reconnected on JDK 11 and 17 with `-Dos.name=AIX`, on JDK 11 with `-Dos.name=\"Windows Server 2022\"`, with a socket that rejects the options on JDK 11, 17, 21, and 25, and with `net.ipv4.tcp_keepalive_time=40000`. With the properties set on Linux, the configured values reached the socket after `E` to the GSS request, to SSLRequest, and to both. The reconnect after a failed GSS authentication, `ConnectionTest`, and the matrix were not run.",
+          "basis": "fact"
+        },
+        {
+          "text": "Neither real AIX nor real Windows was run; the results there follow from the JDK sources and the runs with `os.name` set.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "In the driver, let `SocketOptionReference.setValue` be the only place that decides, by applying the option to the given socket: it already fails for every socket that rejects it. The other places then need no answer:\n\n- Apply the keep-alive properties the user configured to every socket the connection attempt opens, in one method that `tryConnect` and the three reconnects in `enableGSSEncrypted` and `enableSSL` call. Stop copying the three options in `PGStream(PGStream, int)`. A connection without the properties then never touches the options. The assertions of `pGStreamSettings` that expect the copy move to a test of the reconnect.\n- Remove `isTcpKeep*Supported`; the tests decide from the JVM and the operating system, as F3 proposes. If the tests keep the getters, `getValue` returns `null` where the socket throws `UnsupportedOperationException`, as it does where the JDK lacks the constant.\n- In the matrix, pass the three tuning flags only to jobs whose JDK implements the options on that operating system, which excludes Java 11 on Windows.\n\nChanging only `getValue`, by catching the exception or checking `supportedOptions()`, is not enough: the reconnect would still write back system defaults that can be refused, and `supportedOptions()` can be wrong on JDK 11 (see F1). An extra check for one JDK and operating system in the driver would still miss the others, and custom sockets.\n\nThe places:\n\n- `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:90` (constant lookup): right\n- `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:121` (`getValue`): wrong\n- `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:128` (`setValue`): right\n- `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:146` (`isSupported`): wrong\n- `pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:23` (`is…Supported`; also 38, 53): right\n- `pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:28` (setters; also 43, 58): right\n- `pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:33` (getters; also 48, 63): right\n- `.github/workflows/matrix.mjs:535`: wrong",
+      "reproducer": {
+        "language": "java",
+        "code": "// JDK 11 or 17 on Linux with -Dos.name=AIX\nSocket socket = new Socket(\"localhost\", port);\nExtendedSocketOptionAccessorImpl accessor = ExtendedSocketOptionAccessorImpl.INSTANCE;\naccessor.isTcpKeepCountSupported(); // current: true; expected: false, or no such method\naccessor.getTcpKeepCount(socket);   // current: UnsupportedOperationException; expected: null, or no such method\naccessor.setTcpKeepCount(socket, 5); // UnsupportedOperationException, as expected"
+      },
+      "suggestion": null,
+      "retest": "With no `tcpKeepAlive*` property set and a server that answers `E` to SSLRequest, the driver reconnects and sends the startup packet on JDK 11 and on JDK 17 with `-Dos.name=AIX`, and with a custom `SocketImpl` that lacks the options. In those environments, setting one of the properties still fails the connection, and no remaining method reports the option as supported. With the properties set on Linux, every socket that sends a startup packet has the configured values. The matrix passes none of the three tuning flags to Java 11 on Windows.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F4",
+      "title": "A `tcpKeepAlive*` value that cannot be applied fails the connection with a message that names neither the property nor the value",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "telemetry, correctness, reliability",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java",
+        "side": "new",
+        "start_line": 237,
+        "end_line": 250,
+        "symbol": "tryConnect",
+        "in_diff": true
+      },
+      "problem": "An out-of-range value looks like a network failure, and an unsupported option asks the user to report a driver bug, although the documentation presents a missing option as an expected condition.",
+      "evidence": [
+        {
+          "text": "Run on Linux with JDK 25: `tcpKeepAliveCount=0`, `tcpKeepAliveCount=128`, `tcpKeepAliveIdle=86400`, and `tcpKeepAliveInterval=0` each give SQLState 08001, `The connection attempt failed.`, cause `SocketException: Invalid argument`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with the Java 8 implementation and `tcpKeepAliveIdle=30`: SQLState 99999, `Something unusual has occurred to cause the driver to fail. Please report this exception.`, cause `UnsupportedOperationException: Tuning TCP_KEEPIDLE is only supported from JDK 11 onwards`. A runtime without the `jdk.net` module gives the same message.",
+          "basis": "fact"
+        },
+        {
+          "text": "A value that is not an integer does name the property: `tcpKeepAliveIdle parameter value must be an integer but was: abc` (SQLState 22023).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Where the driver applies each option, turn `UnsupportedOperationException` and `SocketException` into a `PSQLException` with `PSQLState.INVALID_PARAMETER_VALUE` that keeps the cause. For `tcpKeepAliveCount=128` on Linux the user would see:\n\n`Could not set the connection property tcpKeepAliveCount to 128. Remove the property, or use a value that this Java runtime and operating system support. Cause: Invalid argument`\n\nFor `tcpKeepAliveIdle=30` on Java 8:\n\n`Could not set the connection property tcpKeepAliveIdle to 30. Remove the property, or use a value that this Java runtime and operating system support. Cause: Tuning TCP_KEEPIDLE is only supported from JDK 11 onwards`",
+      "reproducer": {
+        "language": "java",
+        "code": "DriverManager.getConnection(\"jdbc:postgresql://localhost:\" + port + \"/d?user=u&tcpKeepAliveCount=128\");\n// current:  \"The connection attempt failed.\", cause SocketException: Invalid argument\n// expected: a message that names tcpKeepAliveCount and 128"
+      },
+      "suggestion": null,
+      "retest": "On Linux, `tcpKeepAliveCount=128` and `tcpKeepAliveInterval=0` each fail with a top-level message that names the property and the value. So does `tcpKeepAliveIdle=30` on Java 8 and on a socket that does not support the option.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F5",
+      "title": "`isTcpKeepCountSupported()` and its two siblings return `true` for sockets that reject the option, and the CI matrix sets the options for Java 11 on Windows, where that JDK does not implement them",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "medium",
+      "axis": "correctness",
+      "class": "C1",
+      "family": "FAM1",
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java",
+        "side": "new",
+        "start_line": 146,
+        "end_line": 148,
+        "symbol": "SocketOptionReference.isSupported",
+        "in_diff": true
+      },
+      "problem": "The methods report that the JDK has the constant, not that the option works. `ConnectionTest` uses them to skip unsupported options, so it would set them there and fail. With `keep_alive=yes`, the matrix also passes the properties to every test connection of a Java 11 job on Windows.",
+      "evidence": [
+        {
+          "text": "Run on Temurin 11.0.33 with `-Dos.name=\"Windows Server 2022\"`: `isTcpKeepCountSupported()` is `true`, and a connection with `tcpKeepAliveCount=127` fails with `UnsupportedOperationException: unsupported option`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run on Temurin 11.0.33 and 17.0.21 with `-Dos.name=AIX`, and on JDK 11, 17, 21, 25, and 27 with a socket whose custom `SocketImpl` lacks the options: `isTcpKeepCountSupported()` is `true`, while `getTcpKeepCount` and `setTcpKeepCount` throw `UnsupportedOperationException`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`.github/workflows/matrix.mjs:535` guards the flags only with `v.keep_alive === 'yes' && v.java_version >= 11`. No constraint excludes `windows-latest` with Java 11.",
+          "basis": "fact"
+        },
+        {
+          "text": "The source of `jdk.net.ExtendedSocketOptions` in Temurin 17.0.21, 21.0.13, and 25.0.5 has a Windows implementation; the one in 11.0.33 has none.",
+          "basis": "fact"
+        },
+        {
+          "text": "The CI job was not run, and `matrix.mjs` was read, not run; that the job would fail follows from the runs and the source above. The matrix has no AIX jobs.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "The change proposed in F20 removes these methods and limits the matrix flags. If F20 is deferred, this finding is deferred with it.",
+      "reproducer": {
+        "language": "java",
+        "code": "// JDK 11 on Linux with -Dos.name=\"Windows Server 2022\", or JDK 11 or 17 with -Dos.name=AIX\nExtendedSocketOptionAccessorImpl.INSTANCE.isTcpKeepCountSupported();\n// current:  true, although setTcpKeepCount throws UnsupportedOperationException\n// expected: false, or no such method"
+      },
+      "suggestion": null,
+      "retest": "The matrix passes none of the three tuning properties to Java 11 on Windows. On JDK 11 with `-Dos.name=\"Windows Server 2022\"`, on JDK 17 with `-Dos.name=AIX`, and for a socket whose `SocketImpl` lacks the options, no test expects the options to work, and any remaining support check answers `false` for all three. On Linux with an ordinary socket, the tests still assert the values.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F6",
+      "title": "`getTcpKeepAliveCount()`, `getTcpKeepAliveIdle()`, and `getTcpKeepAliveInterval()` return `null` for an invalid value, as if the property were unset",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "least-surprise, comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 913,
+        "end_line": 919,
+        "symbol": "getTcpKeepAliveCount",
+        "in_diff": true
+      },
+      "problem": "The connection attempt then fails because of a property that the getter reported as unset.",
+      "evidence": [
+        {
+          "text": "Run: after `setProperty(PGProperty.TCP_KEEP_ALIVE_IDLE, \"30s\")`, `getTcpKeepAliveIdle()` returns `null`. After `setProperty(PGProperty.SEND_BUFFER_SIZE, \"30s\")`, `getSendBufferSize()` throws `NumberFormatException: For input string: \"30s\"`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The three new getters hold the only `catch (PSQLException e)` blocks in the class (lines 916, 937, and 958).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Throw an unchecked exception for a value that is not an integer, as the getters based on `getIntNoCheck` do, and keep `null` for an unset property.",
+      "reproducer": {
+        "language": "java",
+        "code": "PGSimpleDataSource ds = new PGSimpleDataSource();\nds.setProperty(PGProperty.TCP_KEEP_ALIVE_IDLE, \"30s\");\nds.getTcpKeepAliveIdle();\n// current:  null\n// expected: an exception, as getSendBufferSize() throws"
+      },
+      "suggestion": null,
+      "retest": "For the value `30s`, each of the three getters throws, and each returns `null` when its property is unset.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F7",
+      "title": "The documentation of the three new properties does not say that they have no effect unless `tcpKeepAlive=true`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, formats",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docs/content/documentation/use.md",
+        "side": "new",
+        "start_line": 328,
+        "end_line": 335,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "`tcpKeepAlive` defaults to `false`. A user who sets only `tcpKeepAliveIdle=30` gets no probes and no warning, and finds out when a dead connection is not detected.",
+      "evidence": [
+        {
+          "text": "The entries in `docs/content/documentation/use.md:328-335`, `README.md:131-133`, and `pgjdbc/src/main/java/org/postgresql/PGProperty.java:916-938` do not mention `tcpKeepAlive`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with `tcpKeepAliveIdle=30` alone: the connected socket has `TCP_KEEPIDLE=30` and `keepAlive=false`, and the driver reports nothing.",
+          "basis": "fact"
+        },
+        {
+          "text": "The JDK's Javadoc states the condition: `When the SO_KEEPALIVE option is enabled, TCP probes a connection that has been idle for some amount of time` (`jdk.net.ExtendedSocketOptions`, JDK 25).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State the condition in each of the three entries in `use.md`, `README.md`, and `PGProperty`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The entries for the three properties in `use.md`, `README.md`, and `PGProperty` each name `tcpKeepAlive=true` as a condition, or setting one of them alone enables keep-alive or logs a warning.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F8",
+      "title": "The documentation of the three new properties does not say that an unsupported property or an out-of-range value makes every connection attempt fail, or what applies when the property is unset",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "naive-reader, docs-pages, reliability",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "docs/content/documentation/use.md",
+        "side": "new",
+        "start_line": 328,
+        "end_line": 335,
+        "symbol": null,
+        "in_diff": true
+      },
+      "problem": "\"Only supported from JDK 11 onwards\" can be read as \"ignored elsewhere\", so a URL shared with a Java 8 application stops that application from connecting. So does `tcpKeepAliveIdle=86400` (one day), or a `0` meant as \"use the default\", on Linux.",
+      "evidence": [
+        {
+          "text": "Run with the Java 8 implementation, `tcpKeepAliveIdle=30` fails the connection. Run on Linux with JDK 25, `tcpKeepAliveIdle=86400` and `tcpKeepAliveCount=0` do too.",
+          "basis": "fact"
+        },
+        {
+          "text": "On Linux with JDK 25, `Socket.setOption` accepts 1 to 127 for `TCP_KEEPCOUNT` and 1 to 32767 for `TCP_KEEPIDLE` and `TCP_KEEPINTERVAL`; the next value on either side is rejected.",
+          "basis": "fact"
+        },
+        {
+          "text": "`docs/content/documentation/use.md` and `README.md` give `null` as the default with no meaning. Only `pgjdbc/src/main/java/org/postgresql/PGProperty.java:917, 925, 933` says that the default is system dependent.",
+          "basis": "fact"
+        },
+        {
+          "text": "The stated condition, that `jdk.net.ExtendedSocketOptions` is available, is not sufficient: in the source of Temurin 11.0.33 the class exists on every operating system, but implements the options only for Solaris, Linux, and macOS.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Say in `use.md`, `README.md`, and `PGProperty` that the connection attempt fails where the Java runtime, the operating system, or the socket does not support the option, and that the value must be positive, with an upper limit set by the operating system (on Linux, 127 for the count and 32767 seconds for the other two). In `use.md` and `README.md`, also say that an unset property leaves the operating system's setting in place.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "`use.md`, `README.md`, and `PGProperty` say what the driver does when a property is unsupported or its value is out of range, and that matches the code. `use.md` and `README.md` say what applies when the property is unset.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F9",
+      "title": "No test covers a socket or JDK without the `TCP_KEEP*` options, neither when a property is set nor when the stream is recreated with none set",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/PGStream.java",
+        "side": "new",
+        "start_line": 159,
+        "end_line": 161,
+        "symbol": "PGStream(PGStream, int)",
+        "in_diff": true
+      },
+      "problem": "The documentation presents these environments as expected, but no test says what the driver does there. The case with no property set is the regression that F1 reports.",
+      "evidence": [
+        {
+          "text": "`ConnectionTest` sets each property only where the accessor reports support (`pgjdbc/src/test/java/org/postgresql/test/jdbc2/ConnectionTest.java:580-588`), so no test sets one where it is unsupported.",
+          "basis": "fact"
+        },
+        {
+          "text": "No test source mentions `seems to be unsupported by the current JDK` or the messages of the Java 8 implementation, and none uses a socket that rejects the options.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Both cases can run without a PostgreSQL server, with a `SocketFactory` whose sockets reject the options and a local `ServerSocket`. The test for a property that is set asserts the error that F4 settles.",
+      "reproducer": {
+        "language": "java",
+        "code": "// UnsupportedKeepAliveSocket: getOption and setOption throw\n// UnsupportedOperationException for the TCP_KEEP* options\nPGStream stream = new PGStream(factoryOfUnsupportedKeepAliveSockets, hostSpec, 1000, 8192);\nnew PGStream(stream, 1000);\n// current:  UnsupportedOperationException: 'TCP_KEEPCOUNT' not supported\n// expected: the stream is recreated"
+      },
+      "suggestion": null,
+      "retest": "One test reconnects on a socket that rejects the `TCP_KEEP*` options with no property set, and succeeds; it fails at the reviewed head. Another sets one of the properties on such a socket and asserts the specified failure.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F10",
+      "title": "No test covers the lookup of `jdk.net.ExtendedSocketOptions` from a driver class loader that cannot see `jdk.net`, which commit 1d9b3a8f fixes for OSGi",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java",
+        "side": "new",
+        "start_line": 92,
+        "end_line": 97,
+        "symbol": "createIntegerSocketOption",
+        "in_diff": true
+      },
+      "problem": "Passing the driver's own class loader again would break the three properties in OSGi containers, and no test written for this change would fail. Only a CI job that happens to combine `keep_alive=yes` with Java 11 or later could reveal it, and the matrix does not require such a job.",
+      "evidence": [
+        {
+          "text": "Commit 1d9b3a8f replaces `ExtendedSocketOptionAccessorImpl.class.getClassLoader()` with `ClassLoader.getPlatformClassLoader()` and changes no test.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with the class loader of the reproducer: `isTcpKeepCountSupported()` is `false` with the accessor of dd8af967 and `true` at the head.",
+          "basis": "fact"
+        },
+        {
+          "text": "No source under `pgjdbc-osgi-test/src/test` mentions `tcpKeepAlive`, and the `require` list of `.github/workflows/matrix.mjs` has no entry for `keep_alive`.",
+          "basis": "fact"
+        },
+        {
+          "text": "An OSGi test run with `-DtcpKeepAliveCount=9` would have failed before the fix. The OSGi tests were not run.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "A test that loads the accessor through such a class loader needs no server. Setting the three properties in `DataSourceFactoryTest` would cover the real container as well.",
+      "reproducer": {
+        "language": "java",
+        "code": "ClassLoader parent = new ClassLoader(ClassLoader.getPlatformClassLoader()) {\n  @Override\n  protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {\n    if (name.startsWith(\"jdk.net.\")) {\n      throw new ClassNotFoundException(name);\n    }\n    return super.loadClass(name, resolve);\n  }\n};\n// driverUrls: the Java 11 classes, then the main classes\nClassLoader driver = new URLClassLoader(driverUrls, parent);\n// ExtendedSocketOptionAccessorImpl loaded through `driver` finds TCP_KEEPCOUNT:\n//   dd8af967: no\n//   1d9b3a8f: yes (expected)"
+      },
+      "suggestion": null,
+      "retest": "A test that always runs on JDK 11 or later loads the accessor through a class loader that cannot see `jdk.net` and shows that all three options can be used. It fails with the accessor of dd8af967.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F11",
+      "title": "No test checks that the new `BaseDataSource` keep-alive setters store a value or that the getters return it",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 905,
+        "end_line": 919,
+        "symbol": "setTcpKeepAliveCount",
+        "in_diff": true
+      },
+      "problem": "A setter that does nothing, or one that writes the property of another option, passes the suite. The three accessor pairs are near copies of each other, so a mix-up is a plausible mistake.",
+      "evidence": [
+        {
+          "text": "Mutation run without a PostgreSQL server: removing the `setInteger` call survived at `BaseDataSource.java:906`, `:927`, and `:948`, and changing the getter's result survived at `:915`, `:936`, and `:957`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The only passing test that reaches them, `PGPropertyTest.dataSourceProperties`, writes back the default it has just read, which is `null`.",
+          "basis": "fact"
+        },
+        {
+          "text": "No test source calls `setTcpKeepAliveCount`, `setTcpKeepAliveIdle`, or `setTcpKeepAliveInterval`; `ConnectionTest` sets the options through `PGProperty`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Also assert that setting `null` afterwards removes the value.",
+      "reproducer": {
+        "language": "java",
+        "code": "PGSimpleDataSource ds = new PGSimpleDataSource();\nds.setTcpKeepAliveCount(5);\nds.setTcpKeepAliveIdle(30);\nds.setTcpKeepAliveInterval(10);\nassertAll(\n    () -> assertEquals(5, ds.getTcpKeepAliveCount(), \"tcpKeepAliveCount\"),\n    () -> assertEquals(30, ds.getTcpKeepAliveIdle(), \"tcpKeepAliveIdle\"),\n    () -> assertEquals(10, ds.getTcpKeepAliveInterval(), \"tcpKeepAliveInterval\"));"
+      },
+      "suggestion": null,
+      "retest": "A test that needs no server fails when any one of the three setters does nothing, and when `setTcpKeepAliveIdle` writes `tcpKeepAliveInterval`.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F12",
+      "title": "`ExtendedSocketOptionAccessor` does not document when its getters return `null`, when its setters throw, or what `is…Supported()` checks",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessor.java",
+        "side": "new",
+        "start_line": 13,
+        "end_line": 19,
+        "symbol": "ExtendedSocketOptionAccessor",
+        "in_diff": true
+      },
+      "problem": "The two implementations have to agree on a contract that is written nowhere. `isTcpKeepCountSupported()` reads as \"this socket accepts the option\", but means only that the JDK has the constant.",
+      "evidence": [
+        {
+          "text": "The interface comment says only `Internal class, it is not a part of public API.` and `Needed until java 11 becomes the baseline.`; none of the nine methods has a comment.",
+          "basis": "fact"
+        },
+        {
+          "text": "In the Java 11 implementation, a getter returns `null` when the JDK lacks the constant (`pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:122`), but throws `UnsupportedOperationException` when the socket lacks the option.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State on the interface what it is for (access to the `TCP_KEEP*` options, which Java 8 does not have) and the contract of the methods that remain after F20: what a getter returns and what a setter throws where the JDK, or only the socket, lacks the option.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The interface's Javadoc states, for each kind of method it still declares, the result where the JDK lacks the option and where only the socket does, and both implementations match it.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F13",
+      "title": "Nothing in the code explains why the option is looked up by reflection, or why the platform class loader is passed where the driver's own loader is expected",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java",
+        "side": "new",
+        "start_line": 91,
+        "end_line": 98,
+        "symbol": "createIntegerSocketOption",
+        "in_diff": true
+      },
+      "problem": "The file is compiled only for Java 11, where `ExtendedSocketOptions.TCP_KEEPCOUNT` looks directly usable. A maintainer who \"corrects\" the loader to the class's own, as `ConnectionFactoryImpl.createSSPI` passes it, brings back the OSGi failure.",
+      "evidence": [
+        {
+          "text": "`ClassUtils.forName` documents the parameter as `driverClassLoader the driver's own classloader`; the call passes `ClassLoader.getPlatformClassLoader()`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Commit 1d9b3a8f, `Fix OSGI related class loader issue`, introduced that argument, and 577c8ec0, `Fix forbiddenApisJava11 error`, removed a direct reference to the class. Neither reason is in the code.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Give both reasons in a comment at the call: the build's forbidden-API check rejects a direct reference to `jdk.net`, and in OSGi the driver's bundle class loader does not see `jdk.net`, while the platform class loader does.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "A comment at the lookup says why it is reflective and why the platform class loader is used.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F14",
+      "title": "The Javadoc of the new `BaseDataSource` accessors does not say what `null` means",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+        "side": "new",
+        "start_line": 909,
+        "end_line": 913,
+        "symbol": "BaseDataSource.getTcpKeepAliveCount",
+        "in_diff": true
+      },
+      "problem": "`null` is the default, so it is the value most callers of the getters see.",
+      "evidence": [
+        {
+          "text": "The only description of `getTcpKeepAliveCount` is `@return the maximum number of keep-alive probes to be sent`. The getters for idle and interval have the same gap.",
+          "basis": "fact"
+        },
+        {
+          "text": "`setTcpKeepAliveCount(null)` removes the property through `PGProperty.setInteger`; the `@param` of the three setters does not say so.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "In all three pairs, say that `null` means the property is unset and the operating system's setting applies, and that passing `null` to the setter removes the property.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc of the count, idle, and interval setters and getters says what `null` means.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F15",
+      "title": "The branch carries fixup commits and merges, and no commit subject has the `<type>: <subject>` form that CONTRIBUTING.md requires; squash them into one `feat:` commit with a body",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": null,
+      "family": null,
+      "gate": "code_settled",
+      "location": null,
+      "problem": "If the commits land as they are, two commits called `Fix styleCheck issues`, an undo of README formatting, and a property rename become separate history, and none explains why the feature is needed.",
+      "evidence": [
+        {
+          "text": "`CONTRIBUTING.md`, Commit Message Format: `<type>: <subject>`, and for the body: `The body should include the motivation for the change and contrast this with previous behavior.`",
+          "basis": "fact"
+        },
+        {
+          "text": "The branch has 12 non-merge commits and 5 merges from the main branch. `d63aaf93` and `a09bb956` are both `Fix styleCheck issues`, `fc2f7970` is `Undo README.md formatting`, and `25a8c1bc` renames properties that `67030880` added. No non-merge commit has a body.",
+          "basis": "fact"
+        },
+        {
+          "text": "Of the last 40 first-parent commits on the base, none is a merge commit and most have no `(#n)` suffix, so branch commits probably reach the main branch.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "A separate commit for the CI axis is fine too. The body of the feature commit says why the operating system's defaults are not enough, that JDK 11 is required, and which issue it closes.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "Every commit that will land has a `<type>: <subject>` header, the feature commit has a body that states the motivation, and no commit only corrects an earlier commit of the branch.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F16",
+      "title": "The default probe count is given as \"typically 8\", but Linux uses 9",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "comments",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+        "side": "new",
+        "start_line": 916,
+        "end_line": 922,
+        "symbol": "PGProperty.TCP_KEEP_ALIVE_COUNT",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "On Linux, `cat /proc/sys/net/ipv4/tcp_keepalive_probes` prints `9`, and a new `Socket` returns `9` for `TCP_KEEPCOUNT`.",
+          "basis": "fact"
+        },
+        {
+          "text": "The Javadoc of `jdk.net.ExtendedSocketOptions.TCP_KEEPCOUNT` also says `typically 8`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Give the count for the system it applies to (`9 on Linux`), or say only that it depends on the operating system, in both the Javadoc and the description string.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc and the description of `TCP_KEEP_ALIVE_COUNT` do not give 8 as the default for Linux.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F17",
+      "title": "`ExtendedSocketOptionAccessor` repeats each operation for each of the three options, and the copies differ only in the option name",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "simplicity",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java",
+        "side": "new",
+        "start_line": 39,
+        "end_line": 57,
+        "symbol": "ExtendedSocketOptionAccessorImpl",
+        "in_diff": true
+      },
+      "problem": "The interface and both implementations each declare nine methods, so a further option adds nine more declarations.",
+      "evidence": [
+        {
+          "text": "Every method in `pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:39-82` forwards to `getIntegerSocketOption(<name>)`, where only the name changes. In `pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:22-65` only the option name in the message changes.",
+          "basis": "fact"
+        },
+        {
+          "text": "The `isTcpKeep*Supported` methods have no caller in `src/main`; only `ConnectionTest` calls them.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Declare one method per operation that takes the option name, such as `setOption(Socket, String, int)`, for the operations that remain after F20.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The interface and its two implementations contain no group of methods that differs only in the option name.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F18",
+      "title": "The first wrong keep-alive option hides the others, and the failure does not name the option; group the assertions with `assertAll` and give each a message",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/ConnectionTest.java",
+        "side": "new",
+        "start_line": 598,
+        "end_line": 607,
+        "symbol": "socketSettings",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "`socketSettings` (lines 598-607) and the additions to `pGStreamSettings` (lines 563-571) chain plain `assertEquals` calls without a message, so the first failure stops the test and prints only the values, such as `expected: <80> but was: <9>`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Other tests of the module use `assertAll`, such as `ObjectFactoryTest`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "With two of the options wrong, one run of the test reports both failures and names each option.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F19",
+      "title": "`socketSettings` does not name the behavior it checks; a name such as `keepAlivePropertiesAreAppliedToTheSocket` would",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/ConnectionTest.java",
+        "side": "new",
+        "start_line": 577,
+        "end_line": 577,
+        "symbol": "socketSettings",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "The test sets only the four `tcpKeepAlive*` properties and asserts only those on the socket (lines 578-607).",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "",
+      "reproducer": null,
+      "suggestion": "  void keepAlivePropertiesAreAppliedToTheSocket() throws Exception {",
+      "retest": "The name of the test states that the keep-alive properties reach the socket.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    }
+  ],
+  "classes": [
+    {
+      "id": "C1",
+      "title": "Keep-alive options on the sockets a connection attempt opens",
+      "root_cause": "Support for the options is assumed from the JDK alone, and a reconnect takes their values from the old socket or not at all, instead of applying the configured properties to each new socket and letting that socket accept or reject them; F20 carries the fix."
+    },
+    {
+      "id": "C2",
+      "title": "Documentation of the three keep-alive properties",
+      "root_cause": "The entries restate the JDK's description of the socket options and leave out how the driver applies them: together with `tcpKeepAlive`, with the operating system's defaults and limits, and with a failed connection where that is impossible."
+    }
+  ],
+  "families": [
+    {
+      "id": "FAM1",
+      "name": "keep-alive option support",
+      "property": "Whether a socket supports a `TCP_KEEP*` option.",
+      "sites": [
+        "ExtendedSocketOptionAccessorImpl.SocketOptionReference.getValue",
+        "ExtendedSocketOptionAccessorImpl.SocketOptionReference.isSupported",
+        "ExtendedSocketOptionAccessorImpl.createIntegerSocketOption",
+        "ExtendedSocketOptionAccessorImpl.SocketOptionReference.setValue",
+        "ExtendedSocketOptionAccessorImpl.isTcpKeepCountSupported (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.setTcpKeepCount (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.getTcpKeepCount (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.isTcpKeepIdleSupported (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.setTcpKeepIdle (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.getTcpKeepIdle (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.isTcpKeepIntervalSupported (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.setTcpKeepInterval (Java 8)",
+        "ExtendedSocketOptionAccessorImpl.getTcpKeepInterval (Java 8)",
+        "keep_alive test flags (matrix.mjs)"
+      ],
+      "recurring": false,
+      "rounds": [
+        {
+          "head": "1d9b3a8f38533a1e9b82ce59939d9c6728a8079a",
+          "members": [
+            "F1",
+            "F5",
+            "F20"
+          ],
+          "fixes": [],
+          "swept": true,
+          "root_cause": "F20",
+          "site_verdicts": [
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.createIntegerSocketOption",
+              "location": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:90",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.SocketOptionReference.getValue",
+              "location": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:121",
+              "verdict": "wrong",
+              "finding_id": "F1"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.SocketOptionReference.setValue",
+              "location": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:128",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.SocketOptionReference.isSupported",
+              "location": "pgjdbc/src/main/java11/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:146",
+              "verdict": "wrong",
+              "finding_id": "F5"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.isTcpKeepCountSupported (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:23",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.setTcpKeepCount (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:28",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.getTcpKeepCount (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:33",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.isTcpKeepIdleSupported (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:38",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.setTcpKeepIdle (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:43",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.getTcpKeepIdle (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:48",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.isTcpKeepIntervalSupported (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:53",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.setTcpKeepInterval (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:58",
+              "verdict": "right"
+            },
+            {
+              "symbol": "ExtendedSocketOptionAccessorImpl.getTcpKeepInterval (Java 8)",
+              "location": "pgjdbc/src/main/java/org/postgresql/core/ExtendedSocketOptionAccessorImpl.java:63",
+              "verdict": "right"
+            },
+            {
+              "symbol": "keep_alive test flags (matrix.mjs)",
+              "location": ".github/workflows/matrix.mjs:535",
+              "verdict": "wrong",
+              "finding_id": "F5"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unchecked": [
+    "The connection was exercised only against a scripted local server: ConnectionTest, the OSGi tests, and the reconnect after a failed GSS authentication did not run, because no PostgreSQL server was available.",
+    "Java 8, Windows, and AIX were not run: their behavior was derived from the JDK sources and simulated on Linux.",
+    "The CI matrix script was read but not run."
+  ]
+}

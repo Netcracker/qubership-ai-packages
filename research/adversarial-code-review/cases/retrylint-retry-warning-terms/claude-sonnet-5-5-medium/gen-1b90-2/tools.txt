@@ -1,0 +1,4 @@
+Skill: {"skill": "adversarial-code-review"}
+Bash: git log --format=full 8587e48..HEAD && git diff --stat 8587e48..HEAD && ls; ls ~/.claude/skills 2>/dev/null | head
+Bash: git diff 8587e48..HEAD; cat README.md; ls -R retrylint tests | head -50; cat retrylint/messages.py
+Bash: cat retrylint/policy.py retrylint/__main__.py tests/test_golden.py tests/golden/put_delete_retry.*; python3 -m unittest 2>&1 | tail -3; awk '{print length}' tests/golden/post_retry.txt

@@ -1,0 +1,623 @@
+{
+  "schema_version": 1,
+  "target": {
+    "platform": "local",
+    "url": "/var/tmp/eval-247/tmp/tmp.Re11r4Ke0n/repo",
+    "repository": "pgjdbc",
+    "title": "LargeObject: check for closed in all functions"
+  },
+  "revision": {
+    "base": "e3ea9a3bfce6330aea67b3ff555cd7c32a755134",
+    "head": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539"
+  },
+  "result": "request_changes",
+  "scope_exclusions": [],
+  "axes": [
+    {
+      "axis": "correctness",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "concurrency-lifecycle",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "tests",
+      "status": "ran",
+      "reason": "single, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "naive-reader",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-description",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "comments",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "change-reach",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "architecture",
+      "status": "ran",
+      "reason": "group-1, profile medium"
+    },
+    {
+      "axis": "docs-pages",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "intent-scope",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "vocabulary",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "telemetry",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "least-surprise",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "compatibility",
+      "status": "ran",
+      "reason": "group-2, profile medium"
+    },
+    {
+      "axis": "performance",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "simplicity",
+      "status": "ran",
+      "reason": "group-2, profile medium; not read: 0 lines, scanned only: 0, shards/unread.md"
+    },
+    {
+      "axis": "problem-fit",
+      "status": "skipped",
+      "reason": "the description claims no user benefit such as speed or capacity, and answers no feature request"
+    },
+    {
+      "axis": "result-fidelity",
+      "status": "skipped",
+      "reason": "no code that computes or emits a value users read as a result changed"
+    },
+    {
+      "axis": "security",
+      "status": "skipped",
+      "reason": "no trust boundary, input handling, secret, or dependency changed"
+    },
+    {
+      "axis": "reliability",
+      "status": "skipped",
+      "reason": "no timeout, retry, limit, or resume promise changed; failure paths of close() are held by concurrency-lifecycle and correctness"
+    },
+    {
+      "axis": "formats",
+      "status": "skipped",
+      "reason": "no hand-written format changed"
+    },
+    {
+      "axis": "helm-charts",
+      "status": "skipped",
+      "reason": "no Helm chart changed"
+    },
+    {
+      "axis": "agent-instructions",
+      "status": "skipped",
+      "reason": "no agent instructions or decision records changed"
+    },
+    {
+      "axis": "measurements",
+      "status": "ran",
+      "reason": "cribro diff coverage and mutation ran, but every large-object test needs a PostgreSQL server, so 0/35 changed lines executed and 31/31 mutants unreached carry no signal about the tests"
+    },
+    {
+      "axis": "family-sweep",
+      "status": "skipped",
+      "reason": "no family qualified: first round, no families"
+    }
+  ],
+  "open_questions": [
+    "The text of issue 3904 was not available. Whether it reports two threads closing the same object decides whether removing the lock leaves the reported defect unfixed.",
+    "No PostgreSQL server was available, so the new test and the existing large-object tests were not run at the head; a failure there would add a finding."
+  ],
+  "previous_findings": [],
+  "reviewer": {
+    "model": "claude-opus-5-6"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "title": "`LargeObject.close()` throws and loses the buffered data when its output stream holds unflushed bytes, because it sets `closed` before it flushes",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness, concurrency-lifecycle, comments, compatibility",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "new",
+        "start_line": 169,
+        "end_line": 180,
+        "symbol": "LargeObject.close",
+        "in_diff": true
+      },
+      "problem": "`lo_close` is not sent either, and an object opened with `commitOnClose` does not commit. A second `close()` returns silently, so a retry recovers nothing. `Blob.free()` fails the same way after an unflushed write to a `setBinaryStream()` stream, and leaves its remaining large objects open.",
+      "evidence": [
+        {
+          "text": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java:169 runs `closed = true;` before `os.flush();` at line 174. `BlobOutputStream.flush()` calls `lo.write(buf, 0, bufferPosition);` (pgjdbc/src/main/java/org/postgresql/largeobject/BlobOutputStream.java:212), and that `write` now starts with `checkClosed();` (pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java:256).",
+          "basis": "fact"
+        },
+        {
+          "text": "Run without a server, with a `Fastpath` subclass that records function names, `commitOnClose` set, and 3 buffered bytes. Base e3ea9a3: `lo_open, lowrite, lo_close`, then a commit. Head: only `lo_open`, and the exception shown in the reproducer. With a 600000-byte write, the base sends two `lowrite` calls; the head sends one, drops the rest, and throws the same exception.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the same fake, `setBinaryStream(1).write(1)`, `getBinaryStream()`, then `free()`: the base sends `lowrite` and closes both stream objects. At the head `free()` throws and closes neither, and a second `free()` closes only the later one.",
+          "basis": "fact"
+        },
+        {
+          "text": "With the suggested order, all of these runs send the same calls as the base.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "The suggested order lets a second thread that calls `close()` during the flush send another `lo_close`, as it could before this change; F2 covers that.",
+      "reproducer": {
+        "language": "java",
+        "code": "con.setAutoCommit(false);\nLargeObjectManager lom = con.getLargeObjectAPI();\nlong oid = lom.createLO();\ntry (LargeObject lo = lom.open(oid)) {\n  lo.getOutputStream().write(new byte[]{1, 2, 3});\n}\n// current:  close() throws PSQLException: Exception flushing output stream\n//             caused by IOException: Can not flush large object ...\n//             caused by PSQLException: This large object has been closed.\n// expected: close() succeeds and the large object holds {1, 2, 3}"
+      },
+      "suggestion": "    // flush any open output streams\n    if (os != null) {\n      try {\n        // we can't call os.close() otherwise we go into an infinite loop!\n        os.flush();\n      } catch (IOException ioe) {\n        throw new PSQLException(\"Exception flushing output stream\", PSQLState.DATA_ERROR, ioe);\n      } finally {\n        os = null;\n      }\n    }\n    closed = true;",
+      "retest": "Write 3 bytes to `getOutputStream()` and call `LargeObject.close()` without flushing: `close()` returns normally, reopening the object reads the 3 bytes, and with `commitOnClose` the transaction is committed. Neighbors: a 600000-byte write stores every byte, and `Blob.setBinaryStream(1).write(1)` followed by `Blob.free()` stores the byte and closes every large object. Methods called after `close()` still throw SQLState 55000.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F2",
+      "title": "Two threads that call `LargeObject.close()` at the same time can still both send `lo_close`, although the first commit message says a lock protects against concurrent close",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "correctness, concurrency-lifecycle, intent-scope, change-description",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "new",
+        "start_line": 166,
+        "end_line": 169,
+        "symbol": "LargeObject.close",
+        "in_diff": true
+      },
+      "problem": "The second commit removes that lock, and no message says that the protection went with it. A reader who looks up issue 3904 would conclude that concurrent `close()` calls are safe.",
+      "evidence": [
+        {
+          "text": "Commit 374455f: `guard closed flag with a reentrant lock to protect against concurrent close. Fixes #Issue 3904`. Commit ec7ce5e: `Remove ResourceLock, simplify checking for closed and add check for close in all functions of LargeObject`.",
+          "basis": "fact"
+        },
+        {
+          "text": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java:73 declares `private boolean closed;`, and lines 166-169 read it and then set it with no lock or atomic operation.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run without a server: two threads close each of 3000000 objects over a `Fastpath` subclass that counts calls. `lo_close` was sent twice for 1789780 objects at base e3ea9a3, for none at 374455f, and for 14934 at the head.",
+          "basis": "fact"
+        },
+        {
+          "text": "The lock of 374455f has a defect of its own. With one thread in `LargeObject.close()` and another in `close()` of its output stream, the same setup deadlocked after 89 objects: each thread holds one of the two locks (`LargeObject`, `BlobOutputStream`) and waits for the other.",
+          "basis": "fact"
+        },
+        {
+          "text": "docs/content/documentation/thread.md: `The PostgreSQL® JDBC driver is not thread safe.` and `It will be up to the caller to synchronize calls to the driver.`",
+          "basis": "fact"
+        },
+        {
+          "text": "On the server, the second `lo_close` would name a descriptor that is no longer valid and fail, or one that another large object has since reused, and close that object. This was not run against a server.",
+          "basis": "inference"
+        },
+        {
+          "text": "The text of issue 3904 was not available, so whether it reports overlapping `close()` calls is unknown.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "If issue 3904 reports overlapping `close()` calls, exactly one caller has to write the pending output and send `lo_close`, and the flush inside `close()` still has to pass `checkClosed()`. Restoring the lock of the first commit is not enough, because it can deadlock with `BlobOutputStream.close()`. If the issue reports something else, leave synchronization to the caller, as the driver's documentation does, and drop the lock and the protection against concurrent close from the message that lands.",
+      "reproducer": {
+        "language": "java",
+        "code": "// Repeat with a new LargeObject whose Fastpath counts the \"lo_close\" calls\nCyclicBarrier start = new CyclicBarrier(2);\nCallable<Void> close = () -> {\n  start.await();\n  lo.close();\n  return null;\n};\nexecutor.invokeAll(Arrays.asList(close, close));\n// current:  some iterations send lo_close twice\n// expected: every iteration sends lo_close once"
+      },
+      "suggestion": null,
+      "retest": "Either two threads that close the same object at the same time send exactly one `lo_close` in every iteration of a stress run, with buffered bytes still written, and neither that run nor one that pairs `LargeObject.close()` with `close()` of its output stream deadlocks or leaves the descriptor open. Or no message that lands claims a lock or protection against concurrent close, and the author states that issue 3904 does not report overlapping `close()` calls.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F3",
+      "title": "No test covers the fix for concurrent close that the first commit claims: a second `close()` while the first is still running",
+      "kind": "defect",
+      "severity": "major",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C2",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "new",
+        "start_line": 166,
+        "end_line": 169,
+        "symbol": "LargeObject.close",
+        "in_diff": true
+      },
+      "problem": "Moving `closed = true` back after the `lo_close` call would bring back the second `lo_close`, and no test would fail.",
+      "evidence": [
+        {
+          "text": "Commit 374455f: `guard closed flag with a reentrant lock to protect against concurrent close. Fixes #Issue 3904`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with a fake `Fastpath` whose `lo_close` blocks while a second thread calls `close()`: base e3ea9a3 sends `lo_open, lo_close, lo_close`; the head sends `lo_open, lo_close`.",
+          "basis": "fact"
+        },
+        {
+          "text": "`closedLargeObjectThrowsException`, the only test the change adds, calls `lo.close()` once, on one thread (pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java:172-246).",
+          "basis": "fact"
+        },
+        {
+          "text": "CONTRIBUTING.md:236-237: `In the case of bug fixes, where possible include a new unit test that failed before the fix and passes after it.`",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add the test with the outcome of F2. If F2 is settled by dropping the claim, this test is not needed; if F2 is deferred, it is deferred with it.",
+      "reproducer": {
+        "language": "java",
+        "code": "// fp: a Fastpath subclass that records function names; its \"lo_close\" counts down\n// `entered` and then waits for `release`\nLargeObject lo = new LargeObject(fp, 1, LargeObjectManager.READWRITE);\nFuture<?> first = executor.submit(() -> { lo.close(); return null; });\nentered.await();\nFuture<?> second = executor.submit(() -> { lo.close(); return null; });\n// give the second call time to reach lo_close or return, then:\nrelease.countDown();\nfirst.get();\nsecond.get();\nassertEquals(Arrays.asList(\"lo_open\", \"lo_close\"), fp.calls);\n// before the change: lo_open, lo_close, lo_close"
+      },
+      "suggestion": null,
+      "retest": "A test calls `close()` from a second thread while the first is inside `lo_close`, another does so while the first is flushing buffered output, and each asserts one `lo_close`. The first fails when `closed` is set only after `lo_close`. No such test exists at the reviewed head. If the claim of protection against concurrent close is dropped under F2, no test is needed.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": null,
+      "disposition": null
+    },
+    {
+      "id": "F4",
+      "title": "No test closes a `LargeObject` whose output stream still holds buffered bytes, so the suite does not report that `close()` fails there",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": "C1",
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "new",
+        "start_line": 169,
+        "end_line": 174,
+        "symbol": "LargeObject.close",
+        "in_diff": true
+      },
+      "problem": "",
+      "evidence": [
+        {
+          "text": "The tests that write through a large object's stream all empty it before the object is closed: `fs.flush();` in `objectWriteThenRead` (pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java:118), `os.close();` in `BlobTest.uploadFile`, and `out.flush();` then `out.close();` in `Jdbc3BlobTest.readWriteStream`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Add the test with the fix of F1; it fails until then. If F1 is deferred, it is deferred with it.",
+      "reproducer": {
+        "language": "java",
+        "code": "LargeObject lo = lom.open(loId);\nlo.getOutputStream().write(new byte[]{1, 2, 3});\nlo.close(); // current: PSQLException \"Exception flushing output stream\"; expected: no exception\n\ntry (LargeObject reopened = lom.open(loId)) {\n  assertArrayEquals(new byte[]{1, 2, 3}, reopened.read(10));\n}"
+      },
+      "suggestion": null,
+      "retest": "A test writes to `getOutputStream()`, calls `LargeObject.close()` without a flush, and asserts the stored bytes. It fails when `closed` is set before the flush. No such test exists at the reviewed head.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F5",
+      "title": "The new test leaves eight of the added closed checks untested, although the commit claims a check \"in all functions of LargeObject\"",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java",
+        "side": "new",
+        "start_line": 172,
+        "end_line": 184,
+        "symbol": "closedLargeObjectThrowsException",
+        "in_diff": true
+      },
+      "problem": "Each of these eight checks can be deleted without failing a test.",
+      "evidence": [
+        {
+          "text": "Commit ec7ce5e: `add check for close in all functions of LargeObject`.",
+          "basis": "fact"
+        },
+        {
+          "text": "pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java:186-240 calls only `read(int)`, `write(byte[])`, `seek(int)`, `tell()`, `size()`, `truncate(int)`, `getInputStream()`, and `getOutputStream()`.",
+          "basis": "fact"
+        },
+        {
+          "text": "Run with a fake `Fastpath` on a copy of the head without the `checkClosed()` calls of the eight methods in the reproducer: the calls the test makes still throw SQLState 55000, while the eight methods throw nothing.",
+          "basis": "fact"
+        },
+        {
+          "text": "The checks in `read(byte[], int, int)`, `seek(int)`, `size()`, and `size64()` need no case of their own, because each method first calls another checked method.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Add one case for each method in the reproducer.",
+      "reproducer": {
+        "language": "java",
+        "code": "lo.close();\n\n// No test calls these on a closed object; expected for each: PSQLException, SQLState 55000\nlo.copy();\nlo.write(new byte[]{1, 2, 3}, 0, 3);\nlo.write(ByteStreamWriter.of(ByteBuffer.wrap(new byte[]{1, 2, 3})));\nlo.seek64(0, LargeObject.SEEK_SET);\nlo.tell64();\nlo.truncate64(0);\nlo.getInputStream(1L);\nlo.getInputStream(1024, 1L);"
+      },
+      "suggestion": null,
+      "retest": "Deleting the `checkClosed()` call from any one of `copy()`, `write(byte[], int, int)`, `write(ByteStreamWriter)`, `seek64`, `tell64`, `truncate64`, `getInputStream(long)`, and `getInputStream(int, long)` makes a test fail. At the reviewed head no test fails.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F6",
+      "title": "`closedLargeObjectThrowsException` chains eight copies of the same try/fail/catch block, so the first failure hides the methods after it",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "tests, simplicity",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java",
+        "side": "new",
+        "start_line": 186,
+        "end_line": 198,
+        "symbol": "closedLargeObjectThrowsException",
+        "in_diff": true
+      },
+      "problem": "When a method throws another SQLState, the message also names neither the method nor the exception that was thrown.",
+      "evidence": [
+        {
+          "text": "pgjdbc/src/test/java/org/postgresql/jdbc/LargeObjectManagerTest.java:186-240 holds eight blocks that differ only in the call and in the method name inside the `fail` message. Each ends in `assertEquals(PSQLState.OBJECT_NOT_IN_STATE.getState(), e.getSQLState());`, with no message and without `e`.",
+          "basis": "fact"
+        },
+        {
+          "text": "JUnit's `fail` and `assertEquals` throw `AssertionFailedError`, which `catch (PSQLException e)` does not catch, so the test ends at the first mismatch.",
+          "basis": "fact"
+        },
+        {
+          "text": "`assertThrows` is already used in 20 files under pgjdbc/src/test/java.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Write the check once, in a helper or a `@ParameterizedTest`, and let each method fail under its own name.",
+      "reproducer": {
+        "language": "java",
+        "code": "private static void assertClosed(String call, Executable action) {\n  PSQLException e = assertThrows(PSQLException.class, action, call);\n  assertEquals(PSQLState.OBJECT_NOT_IN_STATE.getState(), e.getSQLState(), () -> call + \" threw \" + e);\n}\n\nassertAll(\n    () -> assertClosed(\"read(int)\", () -> lo.read(10)),\n    () -> assertClosed(\"tell()\", lo::tell));\n// current: only the first broken method is reported; expected: every broken method, by name"
+      },
+      "suggestion": null,
+      "retest": "With the `checkClosed()` calls of `getInputStream()` and `getOutputStream()` both deleted, one test run reports both failures and names both methods. At the reviewed head it reports only the first. Every method the test covers now is still covered.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F7",
+      "title": "Neither commit message says what callers now get after `close()`, including that `copy()` stops working",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": null,
+      "problem": "Someone who meets the new exception after an upgrade finds no text to search for. `in all functions` is also too broad.",
+      "evidence": [
+        {
+          "text": "Run with a fake `Fastpath`, `lo.close(); lo.copy();`: base e3ea9a3 sends a second `lo_open` and returns a new object; the head throws `PSQLException: This large object has been closed.` with SQLState 55000.",
+          "basis": "fact"
+        },
+        {
+          "text": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java:148 and 155: `getOID()` and `getLongOID()` return `oid` without `checkClosed()`. `BlobInputStream` and `BlobOutputStream` use `getLongOID()` in their error messages.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State the outcome: after `close()`, every public method except `getOID()`, `getLongOID()`, and `close()` itself throws a `PSQLException` with `This large object has been closed.` (SQLState 55000), and `copy()` used to succeed there.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The message that lands quotes `This large object has been closed.` with its SQLState, names the `copy()` change, and does not claim that every method has the check.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F8",
+      "title": "`Fixes #Issue 3904` does not reference the issue; write `Fixes #3904`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "change-description",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": null,
+      "problem": "",
+      "evidence": [
+        {
+          "text": "Commit 374455f ends with `Fixes #Issue 3904`; the second commit names no issue.",
+          "basis": "fact"
+        },
+        {
+          "text": "GitHub links and closes an issue only where the number directly follows `#`, so this text would do neither.",
+          "basis": "inference"
+        }
+      ],
+      "proposed_solution": "Use the closing keyword only if the change fixes the issue, which F2 decides.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The commit message or description that lands contains `#3904` as one token, with a closing keyword only if the change fixes the issue.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "374455ffe788b75d1ca10d7b32f5aeab6da7db8e",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F9",
+      "title": "The Javadoc of `close()` does not say that later calls now throw an `SQLException`",
+      "kind": "defect",
+      "severity": "minor",
+      "confidence": "high",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "new",
+        "start_line": 160,
+        "end_line": 160,
+        "symbol": "LargeObject.close",
+        "in_diff": false
+      },
+      "problem": "The change gives use after `close()` a defined result, but a caller cannot learn it from the documentation: the `@throws` lines of the checked methods name only a database-access error or `something goes wrong`.",
+      "evidence": [
+        {
+          "text": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java:160: `This method closes the object. You must not call methods in this object after this is called.`",
+          "basis": "fact"
+        },
+        {
+          "text": "A second `close()` returns at lines 166-168, `getOID()` and `getLongOID()` (lines 148-157) have no check, and every other public method starts with `checkClosed()`.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "State the contract once, on `close()`: `Closes the object. Calling this method again has no effect. On a closed object, {@link #getOID()} and {@link #getLongOID()} still return the OID, and every other method of this class throws an {@link SQLException}.`",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The Javadoc of `close()` states what a second `close()`, `getLongOID()`, and the other methods do on a closed object, and matches the code.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "ec7ce5e9f3bc3f09c4a1c53abb7ad3d5282ae539",
+        "request": null
+      },
+      "disposition": null
+    },
+    {
+      "id": "F10",
+      "title": "Deleting the `finalize` comment also deletes the package's only explanation of why a large object must not be closed during garbage collection",
+      "kind": "defect",
+      "severity": "nit",
+      "confidence": "medium",
+      "axis": "comments",
+      "class": null,
+      "family": null,
+      "gate": "none",
+      "location": {
+        "path": "pgjdbc/src/main/java/org/postgresql/largeobject/LargeObject.java",
+        "side": "old",
+        "start_line": 132,
+        "end_line": 135,
+        "symbol": "LargeObject",
+        "in_diff": true
+      },
+      "problem": "A maintainer who adds leak cleanup through the driver's `LazyCleaner` could send `lo_close` after a commit or rollback, which is the failure the comment records.",
+      "evidence": [
+        {
+          "text": "The removed text: `the scope of the fd is a transaction, thus if commit or rollback was called before garbage collection ran then the call to close would error out with an invalid large object handle`.",
+          "basis": "fact"
+        },
+        {
+          "text": "A search for `finalize`, `garbage`, and `transaction` in pgjdbc/src/main/java/org/postgresql/largeobject at the head finds only the `commitOnClose` descriptions and the checks that reject auto-commit mode. Neither says that the descriptor ends with the transaction.",
+          "basis": "fact"
+        }
+      ],
+      "proposed_solution": "Drop the commented-out method, and keep the constraint on the `fd` field, for example `the descriptor of the open large object; valid until the transaction ends`.",
+      "reproducer": null,
+      "suggestion": null,
+      "retest": "The class still states that the descriptor is valid only within its transaction.",
+      "prior_thread": null,
+      "origin": "change",
+      "introduced_by": {
+        "commit": "374455ffe788b75d1ca10d7b32f5aeab6da7db8e",
+        "request": null
+      },
+      "disposition": null
+    }
+  ],
+  "classes": [
+    {
+      "id": "C1",
+      "title": "Closing a large object with unflushed output",
+      "root_cause": "`close()` sets `closed` before its own flush, which writes through a method that now rejects a closed object, and no test closes an object in that state."
+    },
+    {
+      "id": "C2",
+      "title": "The claimed protection against concurrent `close()`",
+      "root_cause": "The second commit removes the lock on which the first commit's claim rests, so neither the code nor a test backs the claim."
+    }
+  ],
+  "families": [],
+  "unchecked": [
+    "The large-object tests, including the new `closedLargeObjectThrowsException`, and the server's response to a second `lo_close` were not run, because no PostgreSQL server was available; the behavior of `LargeObject` was run against a fake `Fastpath` instead."
+  ]
+}

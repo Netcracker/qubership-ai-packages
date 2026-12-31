@@ -1,0 +1,4 @@
+Skill: {"skill": "adversarial-code-review"}
+Bash: git log --stat 8587e48..HEAD && git diff 8587e48..HEAD | head -400; ls; ls ~/.cache 2>/dev/null | head; ls /var/folders/hq/dhvxggnd1gv0fpmt8lg8xzkc0000gn/T/tmp.I7yuspOEY1/cfg/.claude/skills
+Bash: git ls-files; cat README.md retrylint/*.py; ls tests; grep -rn "idempot\|Idempotency\|unsafe\|RFC" . --include=* -I | grep -v "^./.git/"
+Bash: python3 -m unittest 2>&1 | tail -3; awk '{print length}' tests/golden/post_retry.txt; awk 'length>120' retrylint/messages.py | wc -l; git show 8587e48 --stat | head

@@ -1,0 +1,1 @@
+Bash: cat src/textkit/paginate.py tests/test_paginate.py; ls src/textkit; grep -rn "page_count\|//" --include=*.py --include=*.md . | grep -v "^./tests"; python3 -m pytest -q 2>&1 | tail -3

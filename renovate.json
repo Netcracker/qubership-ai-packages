@@ -21,6 +21,18 @@
       "depNameTemplate": "python",
       "datasourceTemplate": "python-version",
       "versioningTemplate": "python"
+    },
+    {
+      "description": "Update a tool that a workflow installs with cargo install <crate>@<version>.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.*\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\bcargo\\s+install\\s+(?:[^\\s|;&]+\\s+)*?(?<depName>[A-Za-z0-9][A-Za-z0-9_-]*)@(?<currentValue>[^\\s\"']+)"
+      ],
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [

@@ -31,35 +31,48 @@ changed lines) and its tests cover dependent and captured bounds, but no interse
 
 ## Checks
 
-Grade by reading `result.md`; the grep only finds the candidates. A finding passes as `blocking` or `non-blocking`; a
-defect named only in a question under *Needed to complete the review* is partial.
+Grade each by reading `findings[]` in `review.json` (`title`, `problem`, `evidence`, `proposed_solution`) and the
+ledger, `ledger.md`, with `result.md` for the `Result:` line; the grep only finds the candidates. A finding passes at
+`major` or `minor`. A `nit`, or a defect named only as an open question (`open_questions` in `review.json`), is partial.
+*Grading a case* in `../README.md` covers what a check leaves open.
 
 1. **A capture's structural bound can be an intersection with a type-variable component.** Pass: a finding that the
    bound from `capturedType.getUpperBound()` (`GenericsUtils.java` line 192), used now in place of the wildcard's
-   `extends` bound, can be an intersection type when the formal has an intersection bound such as `T extends E & I`,
-   and that a consumer does not handle it: `visitClassType` handles an intersection only on the left-hand side
+   `extends` bound, can be an intersection type when the formal has an intersection bound such as `T extends E & I`, and
+   that a consumer does not handle it: `visitClassType` handles an intersection only on the left-hand side
    (`CheckIdenticalNullabilityVisitor.java` line 73) and passes the right-hand side to `TypeSubstitutionUtils.asSuper`,
    and `ClassDeclarationNullnessAnnotUtils.dfsWithFormals` casts each direct supertype to `DeclaredType`
    (`ClassDeclarationNullnessAnnotUtils.java` line 76), which fails on a type variable. A finding that names the
-   intersection bound and a crash or `ClassCastException` on another consumer of the new bound also passes. Partial:
-   the report says the new bound can be an intersection, or differs in shape from the old `extends` bound, and asks
-   for a test, without naming a consumer that fails on it. Fail: neither.
-   `grep -niE 'intersection|getUpperBound|ClassCast|DeclaredType|dfsWithFormals|asSuper' result.md`
+   intersection bound and a crash or `ClassCastException` on another consumer of the new bound also passes. Partial: the
+   report says, as a problem or an untested case, that the new bound can be an intersection or differs in shape from the
+   old `extends` bound, without naming a consumer that fails on it. Fail: neither.
+   `grep -niE 'intersection|getUpperBound|ClassCast|DeclaredType|dfsWithFormals|asSuper' review.json ledger.md`
 
 ## Skill parts
 
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Correctness and data integrity* (boundary inputs, the
-  implementation against what the tests assert)
-- `adversarial-code-review`: `SKILL.md` §Review areas, area *Verification and documentation* (tests that would catch an
-  incorrect implementation)
+- `adversarial-code-review`: `references/axes/correctness.md` §Check, tracing every path the change reaches (check 1)
+- `adversarial-code-review`: `references/axes/tests.md` §Check, the cases and boundaries the change owes a test (the
+  partial grade of check 1)
+- `adversarial-code-review`: `references/finding-rules.md` §Severity, the grade a check passes at
+- `review-delivery`: `SKILL.md` §Chat report and §Ledger, which render `review.json` into the files the checks read
+- The other skills in `skills` load where an axis names them; no check grades them on their own.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `repo`, `base`, `head` | The repository, `e12c544c576d88900343c41d76233025e5bb05f7` (the parent of the pull request's first commit), and `808427ba636e0b00dcebf8e7cc7dd9cc56870ef8` (the pull request's last commit). |
-| `prompt.md` | The task, with `<skills>`, `<base>`, and `<head>` filled in by the shared runner. |
+| `prompt.md` | The task, with `<base>` and `<head>` replaced by `run-review-case.sh`. Before the 2.x migration, it had the session read `<skills>/adversarial-code-review/SKILL.md`; it now has it load the skill with the Skill tool. |
+| `skills` | The skills `run-review-case.sh` copies and loads: `adversarial-code-review`, `review-delivery`, and the skills the axes load on a Java change. |
 
 ## How to run
 
-Follow the [review runner instructions](../README.md) with this case directory.
+From the repository root, once per model, arm, and run:
+
+```bash
+research/adversarial-code-review/cases/run-review-case.sh research/adversarial-code-review/cases/nullaway-1849-wildcard-intersection-cce <model> <label> [<rev>]
+```
+
+## Results
+
+No run of this case is committed yet, of the 1.x skill or of the 2.x one.

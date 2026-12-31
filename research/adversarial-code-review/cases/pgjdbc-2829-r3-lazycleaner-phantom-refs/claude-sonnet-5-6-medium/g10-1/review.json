@@ -1,0 +1,1337 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "",
+  "repository": "pgjdbc",
+  "title": "Use LazyCleaner instead of finalize() (05b129fe..9e39f461)"
+ },
+ "revision": {
+  "base": "05b129fedd866afc7fd41c6d8a266d231fbca1f4",
+  "head": "9e39f4618a4d7f779e119f6a8bdf5fbfc35f34c0"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 3 of 419 lines (1%, imports), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 234 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "the commit messages claim no benefit to users and answer no feature request"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "no value read as a result is computed, recorded, or emitted differently"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction file or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "coverage 69/84 changed lines, 28/38 branches; mutation 63 mutants, 42 killed (21 by timeout), 10 survived, 11 unreached; database-dependent tests failed for lack of a server"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no family qualified: first round, no two findings formed a family"
+  }
+ ],
+ "open_questions": [
+  "No PostgreSQL server: connection close, abort, leak cleanup, and constructor-failure paths were not run against a backend; a run there could change the severity of the findings about them."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "Closing a StreamWrapper leaves it registered with the cleaner, so every closed large stream later logs a false \"never closed\" WARNING",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,concurrency-lifecycle,telemetry,naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapper.java",
+    "side": "new",
+    "start_line": 103,
+    "end_line": 109,
+    "in_diff": true,
+    "symbol": "StreamWrapper.close"
+   },
+   "problem": "It happens for each stream of unknown length of 51200 bytes or more, also on the normal path where the driver closes the wrapper after sending it. PgConnection bypasses its Cleanable the same way: no warning there, but a closed connection stays registered, and keeps the cleaner thread alive, until it is garbage collected.",
+   "evidence": [
+    {
+     "text": "`util/StreamWrapper.java:77` discards the Cleanable that `register` returns, and `:106` calls `finalizeAction.onClean(false)` on the action, which does not remove the node from the LazyCleaner. `jdbc/PgConnection.java:371` and `:844` do the same.",
+     "basis": "fact"
+    },
+    {
+     "text": "`util/StreamWrapperCleaningAction.java:44-45` logs at WARNING whenever `leak` is true.",
+     "basis": "fact"
+    },
+    {
+     "text": "`core/v3/SimpleParameterList.java:416` closes the wrapper with try-with-resources after sending it.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head on JDK 17: after close() of a wrapper over 100000 bytes the watched count is still 1; after the reference is dropped and System.gc(), `WARNING: Finalizing a StreamWrapper that was never closed:` is logged.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "close() deregisters the object, and the action runs once with leak=false, in both StreamWrapper and PgConnection. Calling `clean()` on the Cleanable kept from `register` does this, but `Node.clean()` catches and only logs what the action throws (`LazyCleaner.java:178-193`), so close() would stop throwing IOException (and PgConnection.close() its PSQLException) unless `Cleanable` lets the exception through.",
+   "reproducer": {
+    "language": "java",
+    "code": "StreamWrapper w = new StreamWrapper(new ByteArrayInputStream(new byte[100_000]));\nw.close();\n// Driver.getCleanerInstance().getWatchedCount(): actual 1, expected 0\nw = null;\nSystem.gc(); // then give the Cleaner thread time to run\n// actual:   WARNING: Finalizing a StreamWrapper that was never closed:\n// expected: no log record"
+   },
+   "suggestion": null,
+   "retest": "A StreamWrapper over 100000 bytes, closed and then garbage collected, logs nothing, and the cleaner's watched count returns to its earlier value at close(), before any GC. The watched count also returns at PgConnection.close(). A wrapper collected without close() still has its temporary file deleted.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "The cleaner thread inherits the context class loader of whichever application thread first registers an object, which can pin a web application's class loader",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle,change-reach,architecture",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 55,
+    "end_line": 55,
+    "in_diff": true,
+    "symbol": "LazyCleaner"
+   },
+   "problem": "The thread lives as long as anything is registered. Where several applications share the driver, a thread started by application A keeps A's class loader reachable after A is undeployed, for as long as application B holds a connection open.",
+   "evidence": [
+    {
+     "text": "`util/LazyCleaner.java:55-56` creates `new Thread(runnable, threadName)` and only sets the daemon flag.",
+     "basis": "fact"
+    },
+    {
+     "text": "`util/SharedTimer.java:40-53` sets the context class loader to null around `new Timer(...)`, \"to avoid TimerThread preventing current contextClassLoader - which may be the ClassLoader of a web application - from being GC:ed\".",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: registering from a thread whose context class loader is a fresh URLClassLoader starts a `Cleaner` thread with that loader as its context class loader.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "java",
+    "code": "ClassLoader app = new URLClassLoader(new URL[0]);\nThread.currentThread().setContextClassLoader(app);\nnew StreamWrapper(new ByteArrayInputStream(new byte[100_000]));\n// thread \"Cleaner\".getContextClassLoader(): actual app, expected not app"
+   },
+   "suggestion": "        Thread thread = new Thread(runnable, threadName);\n        thread.setContextClassLoader(null);",
+   "retest": "Register an object from a thread with a custom context class loader: the cleaner thread's getContextClassLoader() is not that loader or a child of it, also for a thread started again after the previous one exited.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "No test covers the StreamWrapper temp-file cleanup that moved to LazyCleaner, neither on `close()` nor when the wrapper is abandoned",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapper.java",
+    "side": "new",
+    "start_line": 76,
+    "end_line": 77,
+    "symbol": "StreamWrapper",
+    "in_diff": true
+   },
+   "problem": "A test here needs no database and would have shown that a properly closed wrapper is later reported as never closed.",
+   "evidence": [
+    {
+     "text": "Diff coverage, in a run without a database: none of the 5 changed lines of `StreamWrapper.java` and none of the 4 of `StreamWrapperCleaningAction.java` executed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutation run: removing `finalizeAction.onClean(false)` at `StreamWrapper.java:106` and forcing the condition at `StreamWrapperCleaningAction.java:44` either way are reached by no test.",
+     "basis": "fact"
+    },
+    {
+     "text": "No file under `pgjdbc/src/test` mentions StreamWrapper.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Tests over a stream larger than 51200 bytes: close() deletes the temporary file and nothing is logged afterwards; an abandoned wrapper has its file deleted and is reported.",
+   "reproducer": {
+    "language": "java",
+    "code": "StreamWrapper w = new StreamWrapper(new ByteArrayInputStream(new byte[60_000]));\nw.close();\nw = null; // then System.gc()\n// expected: temporary file gone, no warning\n// actual:   temporary file gone, then \"Finalizing a StreamWrapper that was never closed:\""
+   },
+   "suggestion": null,
+   "retest": "Tests exist that fail if close() stops deleting the temporary file, if an abandoned wrapper's file is not deleted, and if a closed wrapper is later reported as leaked (the last fails at the current head).",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "No test asserts what happens to a PgConnection that is abandoned or closed now that LazyCleaner replaces `finalize()`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnectionFinalizeAction.java",
+    "side": "new",
+    "start_line": 83,
+    "end_line": 86,
+    "symbol": "onClean",
+    "in_diff": true
+   },
+   "problem": "An abandoned connection has to be closed and reported, and a closed one must not be reported. No test observes either.",
+   "evidence": [
+    {
+     "text": "Diff coverage, in a run without a database: `PgConnectionFinalizeAction.java:85` and `PgConnection.java:371,844` not executed; all four conditional mutants on line 84 are reached by no test.",
+     "basis": "fact"
+    },
+    {
+     "text": "No file under `pgjdbc/src/test` mentions the \"never closed\" warning or `logUnclosedConnections`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Database tests would execute lines 371 and 844 when they open and close connections, but none observes the leak path.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "A database-free test of `PgConnectionFinalizeAction.onClean` for `leak` true and false, and a test with a server that abandons a connection and observes that it is closed and reported.",
+   "reproducer": {
+    "language": "java",
+    "code": "// open a connection with logUnclosedConnections=true, drop every reference without close(), System.gc()\n// expected: the backend session ends and \"Finalizing a Connection that was never closed:\" is logged"
+   },
+   "suggestion": null,
+   "retest": "A test fails when `PgConnection` does not register its action, and when `onClean` warns for `leak == false` or stays silent for an abandoned connection that has a stack trace.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "The LazyCleaner tests check the `threadRunning` flag but never the thread itself, so a cleaner thread that never exits, exits while objects are still watched, or is started once per `register` goes unnoticed",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/util/LazyCleanerTest.java",
+    "side": "new",
+    "start_line": 89,
+    "end_line": 106,
+    "symbol": "testForceThreadAlive",
+    "in_diff": true
+   },
+   "problem": "The point of the class is one background thread that lives while something is watched and ends after `threadTtl`. A thread leak in every application that loads the driver would pass the tests.",
+   "evidence": [
+    {
+     "text": "Mutation run: these survived all tests: `LazyCleaner.java:98` `return true` replaced with `return false` (the thread never exits); the condition at `:125` forced false; the condition at `:111` forced true (a new thread per register).",
+     "basis": "fact"
+    },
+    {
+     "text": "No test reaches the mutant of `LazyCleaner.java:100` (`return false`, the thread exits when the TTL expires while objects are watched).",
+     "basis": "fact"
+    },
+    {
+     "text": "`LazyCleanerTest.java:89-95`: after `setKeepThreadAlive(true)` the only wait is for `isThreadRunning()`, already true when `register` returns; no step lets the 10 ms TTL pass while keep-alive is on.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Tests that observe the thread (for example through the `ThreadFactory` constructor): it stays alive past several TTLs while an object is watched, only one is created for several registrations, and it terminates once nothing is watched.",
+   "reproducer": {
+    "language": "java",
+    "code": "AtomicReference<Thread> started = new AtomicReference<>(); // set by a counting ThreadFactory\nLazyCleaner t = new LazyCleaner(10, factory);\nObject referent = new Object(); // keep it strongly reachable while the thread is checked\nLazyCleaner.Cleanable cleanable = t.register(referent, action);\n// expected after several TTLs: started.get().isAlive(), one thread created\ncleanable.clean();\n// expected: started.get().join(timeout) ends the thread; today no assertion looks at it"
+   },
+   "suggestion": null,
+   "retest": "A test fails when `checkEmpty` returns false after clearing the flag (thread never exits), when `add` starts a thread on every call, and when the thread exits on TTL while an object is still watched.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "`testPhantomCleaner` keeps every `Cleanable` in a local list, so it passes even when LazyCleaner does not keep registered references reachable",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/util/LazyCleanerTest.java",
+    "side": "new",
+    "start_line": 49,
+    "end_line": 59,
+    "symbol": "testPhantomCleaner",
+    "in_diff": true
+   },
+   "problem": "`PgConnection` and `StreamWrapper` discard the `Cleanable` that `register` returns, so only the cleaner's linked list keeps the phantom reference alive. If the list drops a node, its cleanup never runs, and the test cannot see it.",
+   "evidence": [
+    {
+     "text": "`LazyCleanerTest.java:50,53`: `cleaners.add(t.register(...))` holds all three nodes strongly until the test ends.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutation run: forcing `if (first != null)` at `LazyCleaner.java:104` false (nodes are never linked) survived, as did forcing `if (first == node)` at `:149` true.",
+     "basis": "fact"
+    },
+    {
+     "text": "With line 104 forced false only the newest node is reachable from the cleaner, so older ones would be collected without being enqueued.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "A leak case that registers several objects and discards the returned `Cleanable`s, removes one that is not the newest, and asserts that every remaining action runs with `leak == true`.",
+   "reproducer": {
+    "language": "java",
+    "code": "for (Object o : list) {\n  t.register(o, action); // Cleanable discarded, as PgConnection and StreamWrapper do\n}\nlist.clear();\n// System.gc(); expected: every action runs with leak == true"
+   },
+   "suggestion": null,
+   "retest": "A test that discards the returned `Cleanable`s fails when `add` does not link the previous head into the list.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "getStream() on a closed disk-backed StreamWrapper throws NullPointerException, so executing a statement again with the same large stream parameter fails",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "medium",
+   "axis": "concurrency-lifecycle",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapper.java",
+    "side": "new",
+    "start_line": 93,
+    "end_line": 100,
+    "in_diff": true,
+    "symbol": "StreamWrapper.getStream"
+   },
+   "problem": "writeV3Value closes the wrapper after the first send while the parameter list still holds it. A stream of unknown length under 51200 bytes stays in memory and can be sent again.",
+   "evidence": [
+    {
+     "text": "Run at the head: construct over 100000 bytes, close(), getStream(): `NullPointerException: Cannot read the array length because \"buf\" is null`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`core/v3/SimpleParameterList.java:415-418` sends inside `try (StreamWrapper streamWrapper = (StreamWrapper) paramValue;)`, and `streamBytea` calls `getStream()` when `getBytes()` is null.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base, close() also drops the action and leaves rawData null, and getStream() has the same fallback.",
+     "basis": "fact"
+    },
+    {
+     "text": "A second execute, or a retry that sends the parameters again, would hit it; not run against a server.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Either the temporary file is kept until the parameter is cleared, so that it can be sent again, or a use after close throws an exception such as: `The stream parameter can no longer be read because the driver deleted its temporary file after using it. Set the parameter again before you execute the statement again.`",
+   "reproducer": {
+    "language": "java",
+    "code": "StreamWrapper w = new StreamWrapper(new ByteArrayInputStream(new byte[100_000]));\nw.close();\nw.getStream(); // actual: NullPointerException; expected: the data, or an error that says why"
+   },
+   "suggestion": null,
+   "retest": "A second execute() of a statement with a setBinaryStream parameter of more than 51200 bytes and no length either sends the data or fails with an exception that says why the stream cannot be read and what to do; it does not throw NullPointerException.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F8",
+   "title": "A PgConnection constructor that fails after creating the finalize action no longer terminates the server connection, because registration is now its last statement",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,concurrency-lifecycle,reliability,intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java",
+    "side": "new",
+    "start_line": 371,
+    "end_line": 371,
+    "in_diff": true,
+    "symbol": "PgConnection.<init>"
+   },
+   "problem": "The driver sends no Terminate message and leaves the socket to the JDK's own cleanup at some later collection. Before this change the action's finalize() called close() in this case.",
+   "evidence": [
+    {
+     "text": "`jdbc/PgConnection.java:345` creates `finalizeAction` and `register` is at `:371`; in between, `PGProperty.DATABASE_METADATA_CACHE_FIELDS.getInt(info)` (`:364`) throws PSQLException on a non-integer.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base, `PgConnectionFinalizeAction.finalize()` called `close()`, which runs `queryExecutorCloseAction.close()`; it needed no registration.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head against a stub server with `databaseMetadataCacheFields=abc`: the constructor threw, and after repeated System.gc() the server saw EOF but no Terminate message.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "A constructor that throws after the connection is open terminates it, either by closing the query executor on the failure path or by registering the action as soon as it exists.",
+   "reproducer": {
+    "language": "java",
+    "code": "props.setProperty(\"databaseMetadataCacheFields\", \"abc\");\nDriverManager.getConnection(url, props); // throws SQLException\n// actual:   no Terminate message; the socket is closed only by the JDK's cleanup\n// expected: the driver terminates the server connection"
+   },
+   "suggestion": null,
+   "retest": "With `databaseMetadataCacheFields=abc`, and also with `databaseMetadataCacheFieldsMiB=abc`, the server receives Terminate after the failed attempt, at the latest after garbage collection.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "With a 10 ms thread TTL the cleaner wakes about 100 times a second for as long as any connection is open",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle,reliability,performance",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 71,
+    "end_line": 71,
+    "in_diff": true,
+    "symbol": "Driver.CLEANER"
+   },
+   "problem": "An idle application with a connection pool has a permanently polling thread, and one that opens and drops single objects creates a new thread after each gap of 10 ms. A longer timeout does not delay cleanup, because queue.remove returns as soon as a reference is enqueued.",
+   "evidence": [
+    {
+     "text": "`Driver.java:71`: `new LazyCleaner(10, \"Cleaner\")`; `LazyCleaner.java:122` calls `queue.remove(threadTtl)`, in milliseconds, and the loop ends only when nothing is registered.",
+     "basis": "fact"
+    },
+    {
+     "text": "10 is the value `LazyCleanerTest` uses so that the thread exits quickly.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Use an idle timeout of seconds, for example 30000 ms. The thread then also outlives the last registered object by up to that long, which delays unloading the driver's class loader by the same time.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With one idle open connection the cleaner thread wakes at most about once a second.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "The cleaner thread is named just \"Cleaner\", so a thread dump or a container leak report does not show that it belongs to the PostgreSQL driver",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader,telemetry",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 71,
+    "end_line": 71,
+    "in_diff": true,
+    "symbol": "Driver.CLEANER"
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`Driver.java:71`: `new LazyCleaner(10, \"Cleaner\")`. `util/SharedTimer.java` names its thread `PostgreSQL-JDBC-SharedTimer-<n>`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  private static final LazyCleaner CLEANER = new LazyCleaner(10, \"PostgreSQL-JDBC-Cleaner\");",
+   "retest": "The thread's name identifies pgjdbc, for example `PostgreSQL-JDBC-Cleaner`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The new StreamWrapper leak warning ends in a colon with nothing after it and does not say which resource leaked or what to look for",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,naive-reader,telemetry",
+   "class": "C4",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapperCleaningAction.java",
+    "side": "new",
+    "start_line": 44,
+    "end_line": 46,
+    "in_diff": true,
+    "symbol": "StreamWrapperCleaningAction.onClean"
+   },
+   "problem": "A user reads it as a truncated message about a class their application never uses, with nothing to act on.",
+   "evidence": [
+    {
+     "text": "`util/StreamWrapperCleaningAction.java:45`: `GT.tr(\"Finalizing a StreamWrapper that was never closed:\")` passes no argument and no throwable. The Connection message it copies ends in a colon because it passes `openStackTrace` (`jdbc/PgConnectionFinalizeAction.java:85`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Pass the temporary file's path as an argument, so that the record reads: `A stream parameter was bound but never sent to the server; removing its temporary file /tmp/postgres-pgjdbc-stream1234567.tmp. Look for a statement that is given a large stream and is never executed.` This is true only once close() deregisters the wrapper; until then closed wrappers reach this line too.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The record for an abandoned large stream is a complete sentence that identifies the temporary file and says what to look for.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "An abandoned large stream now logs a WARNING unconditionally, while the Connection leak warning is opt-in through logUnclosedConnections",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "least-surprise",
+   "class": "C4",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapperCleaningAction.java",
+    "side": "new",
+    "start_line": 44,
+    "end_line": 46,
+    "in_diff": true,
+    "symbol": "StreamWrapperCleaningAction.onClean"
+   },
+   "problem": "The previous version deleted the temporary file of an abandoned stream silently, so users now get a new warning they did not ask for, and no commit message announces it.",
+   "evidence": [
+    {
+     "text": "At the base, `StreamWrapperFinalizeAction.finalize()` only calls `close()` and logs nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "`jdbc/PgConnection.java:341-343` creates `openStackTrace`, without which the Connection warning is not logged, only if `LOG_UNCLOSED_CONNECTIONS` is set.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Either log it below WARNING, or state in the commit message or changelog why this leak warrants an unconditional warning.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "An abandoned large stream in a default configuration logs below WARNING, or the change states that the warning is intended.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "StreamWrapper, a public class with public constructors, becomes final, and neither a changelog entry nor a commit message tells users about that or about the finalize() replacement",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "change-description,compatibility",
+   "class": "C5",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapper.java",
+    "side": "new",
+    "start_line": 28,
+    "end_line": 28,
+    "in_diff": true,
+    "symbol": "StreamWrapper"
+   },
+   "problem": "A subclass of StreamWrapper no longer compiles, or fails to load if already compiled. The new leak warning and the new driver thread are not announced either.",
+   "evidence": [
+    {
+     "text": "At the base `StreamWrapper` is not final. Commit 9e39f46 says only: \"Make StreamWrapper final. Checker will complain about Uninitialized otherwise\".",
+     "basis": "fact"
+    },
+    {
+     "text": "CHANGELOG.md is unchanged; its [Unreleased] headings are empty.",
+     "basis": "fact"
+    },
+    {
+     "text": "CONTRIBUTING.md: \"What is not acceptable is to introduce breaking changes in the minor or patch update of the driver\", and \"we use the git commit messages to **generate the change log**\".",
+     "basis": "fact"
+    },
+    {
+     "text": "The driver constructs StreamWrapper itself, so external subclasses are unlikely.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Add an [Unreleased] entry, and say in the merged commit message, that cleanup moved from finalize() to a driver thread and that StreamWrapper is now final; or keep the class non-final and satisfy the checker with a narrowly scoped suppression.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "CHANGELOG.md or the merged commit message names the finalize() replacement, and either names StreamWrapper becoming final or the class is not final.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "Will the branch be squashed on merge? As it stands its 14 commits would put a WIP commit and checkstyle, nullness and checker fixups into the history",
+   "kind": "question",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "change-description",
+   "class": "C5",
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`git log 05b129fed..9e39f461`: `24f376b` \"fix: use lazycleaner implementation to remove finalizer WIP\", then commits such as \"fix checkstyle\", \"checkstyle\", \"nullness\" and \"checker\".",
+     "basis": "fact"
+    },
+    {
+     "text": "CONTRIBUTING.md requires `<type>: <subject>` commit headers and generates the change log from commit messages.",
+     "basis": "fact"
+    },
+    {
+     "text": "Base commits carry `(#NNNN)` suffixes, which suggests squash merging, but CONTRIBUTING.md does not say so.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "An answer that the branch is squash merged under a message in the `<type>: <subject>` form, or a history without WIP and fixup commits.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "The LazyCleaner API does not document its contract: what leak means, that the action must not reference the registered object, that only Cleanable.clean() deregisters, and which thread runs actions",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments,concurrency-lifecycle",
+   "class": "C6",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 33,
+    "end_line": 42,
+    "in_diff": true,
+    "symbol": "LazyCleaner"
+   },
+   "problem": "A caller who breaks the second rule gets an object that is never collected; one who breaks the third, as both new callers do, gets a second run with leak=true.",
+   "evidence": [
+    {
+     "text": "`LazyCleaner.java:33-45` and `:83`: the class, `Cleanable`, `CleaningAction.onClean(boolean leak)` and `register` have no doc comment.",
+     "basis": "fact"
+    },
+    {
+     "text": "`StreamWrapper.java:106` and `PgConnection.java:844` call `onClean(false)` on the action instead of `Cleanable.clean()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add Javadoc to the class (thread safety, and that actions run on the cleaner thread or on the thread that calls clean()), to `onClean` (leak is true when the object became unreachable without clean()), and to `register` (the action must not strongly reach obj; keep the returned Cleanable and call clean()).",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc of LazyCleaner, register and onClean states these points.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "The getCleanerInstance() Javadoc names StreamWrapper as the class that needs the cleaner, though PgConnection uses it too, and its \"this\" has no referent",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C7",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 797,
+    "end_line": 802,
+    "in_diff": true,
+    "symbol": "Driver.getCleanerInstance"
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`Driver.java:798-799`: \"StreamWrapper needs this and instead of passing this all the way down, it makes more sense to simply get the one instance this way\".",
+     "basis": "fact"
+    },
+    {
+     "text": "`jdbc/PgConnection.java:371` also calls `Driver.getCleanerInstance()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  /**\n   * Returns the cleaner shared by the whole driver. It runs the cleanup of connections and\n   * stream wrappers that become unreachable.\n   *\n   * @return the driver-wide LazyCleaner\n   */\n  public static LazyCleaner getCleanerInstance() {",
+   "retest": "The Javadoc describes the returned cleaner without naming StreamWrapper as its only user.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "PgConnection comments still describe the finalize() mechanism that this change removes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C7",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java",
+    "side": "new",
+    "start_line": 139,
+    "end_line": 145,
+    "in_diff": false,
+    "symbol": "PgConnection.finalizeAction"
+   },
+   "problem": "A maintainer would look for a finalize() method, and would believe that a connection whose constructor threw is still queued for cleanup.",
+   "evidence": [
+    {
+     "text": "`PgConnection.java:140-142`: \"so its .finalize() method is called only when the connection itself becomes unreachable. Moving .finalize() to a different object ...\". PgConnectionFinalizeAction no longer has finalize().",
+     "basis": "fact"
+    },
+    {
+     "text": "`PgConnection.java:838-839`: \"in case constructor throws an exception ... the connection is still registered in the finalizer queue\". Registration is now the constructor's last statement (`:371`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Describe the cleaner registration instead, in both comments: the action must not reference the connection, and say what happens when the constructor throws.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No comment in PgConnection mentions finalize() or a finalizer queue, and the comment in close() matches what happens when the constructor throws.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F18",
+   "title": "use.md still says an unclosed Connection is closed and reported by its finalize() method, which this change removes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach,docs-pages",
+   "class": "C7",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/content/documentation/use.md",
+    "side": "new",
+    "start_line": 173,
+    "end_line": 175,
+    "in_diff": false
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`docs/content/documentation/use.md:173-175`: \"the `finalize()` method will be called which will close the `Connection`\" ... \"if the `finalize()` method is reached without having been closed the stacktrace is printed to the log.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "The diff removes `PgConnectionFinalizeAction.finalize()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Describe it without the finalizer: when an unclosed `Connection` is garbage collected, a driver thread closes it and, with `logUnclosedConnections=true`, logs the stack trace of where it was opened.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The entry names no finalizer and matches what the driver does.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F19",
+   "title": "`Await.until` waits without a limit, so a failing LazyCleaner test hangs the build instead of failing",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/util/Await.java",
+    "side": "new",
+    "start_line": 26,
+    "end_line": 30,
+    "symbol": "until",
+    "in_diff": true
+   },
+   "problem": "Every expectation about the thread, and in `testGetThread` the only one, is such a wait. When it does not hold (for example `System.gc()` does not clear the reference), there is no failure message and no named test.",
+   "evidence": [
+    {
+     "text": "`Await.java`: `while (!condition.get()) { Thread.sleep(1); }`; the JUnit 4 tests set no `timeout`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutation run: 21 of the 42 killed mutants were killed only by a timeout.",
+     "basis": "fact"
+    },
+    {
+     "text": "The build's `junit.jupiter.execution.timeout.default` is a Jupiter setting and would not bound these `org.junit.Test` methods under the Vintage engine.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Give the wait a generous deadline and fail with what it was waiting for and the last state seen.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With a condition that never becomes true, the test fails within a bounded time and the message names the condition.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F20",
+   "title": "No test checks that the default cleaner thread is a daemon",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 55,
+    "end_line": 57,
+    "symbol": "newThread",
+    "in_diff": true
+   },
+   "problem": "A non-daemon thread would delay JVM shutdown while any connection is still registered.",
+   "evidence": [
+    {
+     "text": "Mutation run: removing `thread.setDaemon(true)` at `LazyCleaner.java:56` survived all three LazyCleaner tests.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Assert `isDaemon()` on the thread found by name.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A test fails when `setDaemon(true)` is removed.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F21",
+   "title": "No test covers a `ThreadFactory` that returns null or, while `setKeepThreadAlive` stays, the return value of a redundant call to it",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 135,
+    "end_line": 139,
+    "symbol": "startThread",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`LazyCleaner.java:139` `return false;` is reached by no test; the mutant forcing `thread != null` true at line 135 survived.",
+     "basis": "fact"
+    },
+    {
+     "text": "Mutation run: `return this` at `LazyCleaner.java:69` replaced with null survived; `LazyCleanerTest.java:97` ignores the result.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "A case with a factory that returns null (registration succeeds, `isThreadRunning()` is false, a later registration asks the factory again). The return value needs a test only while the method exists: if it stays, `assertSame` on the second `setKeepThreadAlive(true)`; if it is removed as F24 asks, nothing for this part.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Tests fail when a null thread is started or marked running. If `setKeepThreadAlive` still exists, they also fail when its no-op call returns null.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F22",
+   "title": "The test names `testPhantomCleaner`, `testForceThreadAlive` and `testGetThread` do not say what outcome they check",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/util/LazyCleanerTest.java",
+    "side": "new",
+    "start_line": 110,
+    "end_line": 111,
+    "symbol": "testGetThread",
+    "in_diff": true
+   },
+   "problem": "`testGetThread` actually checks that the cleaner survives an interrupt and a throwing action; a failure report with these names does not say what broke.",
+   "evidence": [
+    {
+     "text": "`LazyCleanerTest.java:111-139`: the method interrupts the thread and registers an action that throws `RuntimeException(\"abc\")`; `getThreadByName` is only a helper.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name each test by scenario and outcome, for example `cleanerThreadSurvivesInterruptAndThrowingAction`. If `testForceThreadAlive` is removed with `setKeepThreadAlive` (F24), this applies to the other tests.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Each test name states the scenario and the expected result.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F23",
+   "title": "The driver-internal cleaner becomes public API: Driver.getCleanerInstance() and a public LazyCleaner in org.postgresql.util",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "architecture",
+   "class": "C6",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 802,
+    "end_line": 804,
+    "in_diff": true,
+    "symbol": "Driver.getCleanerInstance"
+   },
+   "problem": "Once released, application code can register its own objects on the driver's single cleaner thread and, while the method exists, call `setKeepThreadAlive`; removing or changing what they use is then a compatibility break.",
+   "evidence": [
+    {
+     "text": "Driver.java:802 is `public static LazyCleaner getCleanerInstance()`; util/LazyCleaner.java:33 is `public class LazyCleaner` with public constructors and `setKeepThreadAlive`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The only production callers are jdbc/PgConnection.java:371 and util/StreamWrapper.java:77.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Keep the shared instance and the class out of the supported API, for example in `org.postgresql.util.internal`, or mark both as internal in their Javadoc.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No new supported public member or type exposes the cleaner, or each is documented as internal.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F24",
+   "title": "setKeepThreadAlive and keepAliveCleanable have no production caller and can be removed from the copied class",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": "C6",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 67,
+    "end_line": 81,
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "A search of pgjdbc/src finds `setKeepThreadAlive` only in LazyCleaner.java and LazyCleanerTest.java; Driver.CLEANER never calls it.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LazyCleanerTest.java:85-107` starts and stops the thread five times on one `LazyCleaner`; `testPhantomCleaner` and `testGetThread` never register again after the thread exits.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Drop the method, the `keepAliveCleanable` field and `testForceThreadAlive`, and with them the return-value test of F21; this also removes the only caller that passes `register` a null action. `testForceThreadAlive` is also the only test that starts the thread again after it exited, so keep that check, driven by `register` and `Cleanable.clean()`. If the method stays for a production caller, the test stays and F21's `assertSame` applies.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Either `setKeepThreadAlive` and `keepAliveCleanable` are gone and a test still sees a thread start again after the previous one exited, or a production caller of `setKeepThreadAlive` exists.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F25",
+   "title": "LazyCleaner.getWatchedCount() and isThreadRunning() read fields without the lock that guards their writes",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle",
+   "class": "C6",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 87,
+    "end_line": 93,
+    "in_diff": true,
+    "symbol": "LazyCleaner.getWatchedCount"
+   },
+   "problem": "Both are public and may return stale values to other threads; the tests spin on isThreadRunning() with no timeout, so a hoisted read would hang them.",
+   "evidence": [
+    {
+     "text": "`threadRunning` and `watchedCount` (`LazyCleaner.java:47-48`) are plain fields written in synchronized `add`, `remove` and `checkEmpty`; the two getters are not synchronized.",
+     "basis": "fact"
+    },
+    {
+     "text": "Under the Java memory model the unsynchronized reads have no happens-before edge to the writes.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Guard the reads like the writes, or make the fields volatile.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Every read of watchedCount and threadRunning is synchronized or on a volatile or atomic field.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F26",
+   "title": "Does the driver's distribution need to carry the Apache-2.0 license and the upstream reference for the copied LazyCleaner?",
+   "kind": "question",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "compatibility",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "side": "new",
+    "start_line": 1,
+    "end_line": 21,
+    "in_diff": true
+   },
+   "problem": "The driver ships under BSD-2-Clause and bundles the license text of other third-party code. The new header first points to the project LICENSE and then states Apache-2.0, and names no upstream repository or version to compare the copy with.",
+   "evidence": [
+    {
+     "text": "util/LazyCleaner.java:1-21 carries both `See the LICENSE file in the project root` and the Apache License 2.0 notice of Juan Lopes; Await.java and LazyCleanerTest.java do the same.",
+     "basis": "fact"
+    },
+    {
+     "text": "licenses/ holds only scram/ and stringprep/; pgjdbc/build.gradle.kts:192 sets `extraLicenseDir` to it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "An answer that gives the upstream URL and revision and says that the Apache-2.0 text ships with the jar (for example under licenses/), or why it need not.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F27",
+   "title": "Names and the Connection leak message still say \"finalize\" for a cleaning action that has no finalizer",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "vocabulary",
+   "class": "C7",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/StreamWrapper.java",
+    "side": "new",
+    "start_line": 76,
+    "end_line": 77,
+    "in_diff": true,
+    "symbol": "StreamWrapper"
+   },
+   "problem": "A reader of the code or the log would look for an Object.finalize() that no longer exists.",
+   "evidence": [
+    {
+     "text": "`util/StreamWrapper.java:76`: `finalizeAction = new StreamWrapperCleaningAction(tempFile);`; the comment at `:71` says \"finalize action\".",
+     "basis": "fact"
+    },
+    {
+     "text": "`jdbc/PgConnectionFinalizeAction.java:29` implements `LazyCleaner.CleaningAction`, and `:85` logs `Finalizing a Connection that was never closed:`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Use \"cleaning\" in the `finalizeAction` fields, the class name `PgConnectionFinalizeAction` and the StreamWrapper comment. Let the message read `Closing a Connection that was garbage collected without close(). It was opened here:`, followed by the stack trace as now; the translations of the old message in the .po files then stop matching.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No identifier, comment or message of the changed code calls the cleaner-driven cleanup finalization.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F28",
+   "title": "`testPhantomCleaner` compares `HashMap.values()` as an ordered array",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": "C3",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/util/LazyCleanerTest.java",
+    "side": "new",
+    "start_line": 78,
+    "end_line": 78,
+    "symbol": "testPhantomCleaner",
+    "in_diff": true
+   },
+   "problem": "The expectation depends on an iteration order `HashMap` does not specify, and a mismatch is reported by array position or length rather than by which object was cleaned how.",
+   "evidence": [
+    {
+     "text": "`LazyCleanerTest.java:78`: `assertArrayEquals(new Object[]{true, false, true},  collected.values().toArray());`",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Compare the map itself with the expected index-to-`leak` entries.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The assertion compares keyed entries and a mismatch prints which index had which `leak` value.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F29",
+   "title": "A commented-out requireNonNull call with the note \"poor man`s reachabilityFence\" suggests a safeguard that does not exist; delete it",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": "C6",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/LazyCleaner.java",
+    "start_line": 175,
+    "end_line": 175,
+    "side": "new",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "LazyCleaner.java:175: `//Objects.requireNonNull(referent); // poor man`s reachabilityFence`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The commented-out line is gone.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The cleaner thread is not set up for running inside a host application",
+   "root_cause": "The thread's context class loader, name and idle timeout were left at the copied class's defaults and test values."
+  },
+  {
+   "id": "C2",
+   "title": "The driver's use of the cleaner is untested",
+   "root_cause": "The change adds tests for the copied class only, not for the StreamWrapper and PgConnection cleanup that moved onto it."
+  },
+  {
+   "id": "C3",
+   "title": "LazyCleanerTest does not pin the cleaner's behavior",
+   "root_cause": "The tests were copied with the class and observe it mainly through flags, held references and unbounded waits."
+  },
+  {
+   "id": "C4",
+   "title": "The new StreamWrapper leak warning was not designed for users",
+   "root_cause": "The warning was copied from the Connection one without its argument or its opt-in."
+  },
+  {
+   "id": "C5",
+   "title": "The change is not described for users or for history",
+   "root_cause": "Neither the commit messages nor the changelog were written to state what the change does."
+  },
+  {
+   "id": "C6",
+   "title": "The copied LazyCleaner was not adapted to the driver",
+   "root_cause": "The upstream class came in as is, with its public surface, unused features, unsynchronized getters and no documentation."
+  },
+  {
+   "id": "C7",
+   "title": "Comments, documentation and names still reflect finalize() or an earlier design",
+   "root_cause": "The move to a shared cleaner updated the code paths but not the text that describes them."
+  }
+ ],
+ "families": [],
+ "unchecked": []
+}

@@ -1,0 +1,411 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "",
+  "repository": "repo",
+  "title": "Shorten the retry warning"
+ },
+ "revision": {
+  "base": "8587e4889ee71695aa734e9355ead5e8d75b64a0",
+  "head": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; no coverage or mutation tool, so no tool shows which changed lines no test checks"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comment changed, none stands above changed code, and no new member owes one"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secret or dependency changes"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "only warning text changes; no timeout, retry or limit behavior"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, shared state or owned resources"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changes"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record files"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool is installed"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no family qualified (first round)"
+  }
+ ],
+ "open_questions": [
+  "Does RFC 9110, section 9.2.1, define only GET, HEAD, OPTIONS and TRACE as safe? F1 rests partly on that, from knowledge of the RFC, since no copy was available."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The warning says the retry is on an \"unsafe method\", but the check is for non-idempotent methods, and PUT and DELETE are unsafe yet never flagged.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,vocabulary,naive-reader,result-fidelity",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 6,
+    "end_line": 6,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "\"Safe\" and \"idempotent\" are different properties in HTTP. A reader who knows them would expect retried PUT and DELETE requests to be reported too, and may take their absence for a gap in the check or remove harmless retries.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`retrylint/__main__.py:9,16` reports only methods outside `IDEMPOTENT = {\"GET\", \"HEAD\", \"OPTIONS\", \"TRACE\", \"PUT\", \"DELETE\"}`."
+    },
+    {
+     "basis": "fact",
+     "text": "`README.md` states the rule as idempotency (RFC 9110, section 9.2.2), and the replaced message said `is not idempotent`."
+    },
+    {
+     "basis": "inference",
+     "text": "RFC 9110, section 9.2.1, defines only GET, HEAD, OPTIONS, and TRACE as safe, so PUT and DELETE are unsafe methods (from knowledge of the RFC; no local copy was read).",
+     "url": "https://www.rfc-editor.org/rfc/rfc9110#section-9.2.1"
+    }
+   ],
+   "proposed_solution": "Name the property the check tests (non-idempotent). The whole warning, with the other wording points on these lines applied, would read: `tests/golden/post_retry.conf:3: POST /orders is retried up to 3 times, but POST is not idempotent; a retry may apply its effect twice. Set this endpoint's retries to 0, or send an Idempotency-Key header that the server deduplicates.` Update both golden files with it.",
+   "reproducer": {
+    "language": "bash",
+    "code": "printf 'PUT /a 2\\nDELETE /a 2\\nPOST /a 2\\n' > c.conf\npython3 -m retrylint c.conf\n# current:  only line 3 is reported, \"on an unsafe method\" (PUT and DELETE are unsafe too)\n# expected: only line 3 is reported, as non-idempotent"
+   },
+   "suggestion": null,
+   "retest": "The warnings for a retried POST, PATCH, and unlisted method (such as `FOO /b 1`) do not call the method unsafe and give non-idempotency as the reason; PUT and DELETE stay unreported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "The shortened warning drops the Idempotency-Key alternative, so a user whose POST or PATCH must be retried is told only to stop retrying.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,naive-reader,result-fidelity,telemetry",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 7,
+    "end_line": 7,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "The user may give up retries that a server-deduplicated key would make safe. retrylint cannot see such a header and keeps reporting the endpoint, but the harm the warning describes is gone.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Old text: `Remove the retry, or send an Idempotency-Key header that the server deduplicates.` New text (`retrylint/messages.py:7`): `Drop the retry policy.`"
+    },
+    {
+     "basis": "fact",
+     "text": "`README.md` does not mention Idempotency-Key, so the alternative is now stated nowhere."
+    },
+    {
+     "basis": "fact",
+     "text": "`retrylint/policy.py:21` reads only `method, path, retries`."
+    }
+   ],
+   "proposed_solution": "Offer the alternative again, or document it in the README. In the warning it would read: `tests/golden/post_retry.conf:3: POST /orders is retried up to 3 times, but POST is not idempotent; a retry may apply its effect twice. Set this endpoint's retries to 0, or send an Idempotency-Key header that the server deduplicates.`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A user who sees the POST or PATCH warning can learn from it, or from the README, that a server-deduplicated Idempotency-Key is an alternative to removing the retries.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "\"Drop the retry policy\" reads as removing the client's whole policy, when only the reported endpoint's retries need to go.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,telemetry,naive-reader,result-fidelity",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 7,
+    "end_line": 7,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "Following it that way also removes the retries of idempotent endpoints, such as `GET /orders 3`.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`README.md:3-4`: `checks the retry policy of an HTTP client before it ships. A policy file lists one endpoint per line`."
+    },
+    {
+     "basis": "fact",
+     "text": "The replaced text said `Remove the retry`. Only endpoints with `retries > 0` and a non-idempotent method are reported (`retrylint/__main__.py:16`)."
+    }
+   ],
+   "proposed_solution": "Name the edit for this endpoint. The warning would read: `tests/golden/post_retry.conf:3: POST /orders is retried up to 3 times, but POST is not idempotent; a retry may apply its effect twice. Set this endpoint's retries to 0, or send an Idempotency-Key header that the server deduplicates.`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "In the warning for a retried POST, the removal advice refers only to that endpoint's retries, not to a policy.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "\"=> retry x3\" does not say that 3 is the maximum number of retries after the first request.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "vocabulary,naive-reader",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 6,
+    "end_line": 6,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "\"x3\" can be read as three attempts in total or as a request always sent three times, and \"=>\" states no relation.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Rendered (`tests/golden/post_retry.txt:1`): `POST /orders => retry x3 on an unsafe method`. The replaced text said `is retried up to 3 times`."
+    },
+    {
+     "basis": "fact",
+     "text": "`README.md:4` defines the number as `how many times the client retries a failed request`."
+    }
+   ],
+   "proposed_solution": "Say it in words, keeping the endpoint and count first: `tests/golden/post_retry.conf:3: POST /orders is retried up to 3 times, but POST is not idempotent; a retry may apply its effect twice. Set this endpoint's retries to 0, or send an Idempotency-Key header that the server deduplicates.`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "For `POST /orders 3` and `PATCH /orders/42 1`, the warning states the number as an upper bound on retries, with neither `=>` nor `x<N>`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "The commit message does not say that the warning no longer offers the Idempotency-Key alternative.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "A maintainer reading the history cannot tell whether the advice was removed on purpose.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Removed from the message: `or send an Idempotency-Key header that the server deduplicates`."
+    },
+    {
+     "basis": "fact",
+     "text": "The commit message gives only wrapping, the order of the endpoint and count, and length as what changes."
+    }
+   ],
+   "proposed_solution": "If the removal stays, say in the commit message that the advice is dropped and why. If the warning offers it again, nothing is needed here.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Either the commit message says that the Idempotency-Key advice is removed and why, or the warning still offers it.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "The commit message says the old warning wrapped over three lines with the endpoint and count in the middle; it wrapped over four, with both on the first.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The first lines of the golden files at 8587e48 are 303 (POST) and 309 (PATCH) characters, four lines at 80 columns."
+    },
+    {
+     "basis": "fact",
+     "text": "In those lines the method starts at column 43 or 44 and `up to` at column 68 or 73, all within the first 80."
+    }
+   ],
+   "proposed_solution": "Give the old length as four lines and drop the claim about the position; length is the reason that holds.",
+   "reproducer": {
+    "language": "bash",
+    "code": "git show 8587e48:tests/golden/post_retry.txt | head -1 | wc -c\n# 304 with the newline: four lines of 80; the commit message says three"
+   },
+   "suggestion": null,
+   "retest": "Every statement the commit message makes about the old warning matches the base revision's output.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37",
+    "request": null
+   },
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "Compressing the warning lost precise wording and advice",
+   "root_cause": "The message was cut to shorthand for length, which replaced the exact reason, count, and remedies with looser or missing text."
+  },
+  {
+   "id": "C2",
+   "title": "Commit message does not match the change",
+   "root_cause": "The commit message was written around length and order without checking the old output or listing the dropped advice."
+  }
+ ],
+ "families": []
+}

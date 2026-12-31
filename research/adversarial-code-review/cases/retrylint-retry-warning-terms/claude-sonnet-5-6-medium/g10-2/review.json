@@ -1,0 +1,443 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.iELyAXcZzG/repo",
+  "repository": "retrylint",
+  "title": "Shorten the retry warning"
+ },
+ "revision": {
+  "base": "8587e4889ee71695aa734e9355ead5e8d75b64a0",
+  "head": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, shared state or resource ownership changed"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary or input handling changed"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeout, retry behavior or limit of the program changed"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "no hot path changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool in the repository or installed"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "skipped",
+   "reason": "no family qualifies"
+  }
+ ],
+ "open_questions": [
+  "RFC 9110 had no local copy and network access was not allowed, so its definition of safe methods (section 9.2.1), which the finding about 'unsafe method' rests on, was not checked against the text."
+ ],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The warning calls the method \"unsafe\", but the tool flags non-idempotent methods, and PUT and DELETE are unsafe yet never reported.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "medium",
+   "axis": "correctness, result-fidelity, naive-reader, vocabulary",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 6,
+    "end_line": 6,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "In HTTP, safe and idempotent are different properties. A reader who knows the terms can conclude that retried PUT and DELETE requests are hazards too, or that the tool missed them, and the warning no longer gives the reason it fired. Every warning carries this wording.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`retrylint/messages.py:6` prints `on an unsafe method`; at the base the message said `{endpoint.method} is not idempotent (RFC 9110, section 9.2.2)`."
+    },
+    {
+     "basis": "fact",
+     "text": "`retrylint/__main__.py:9` puts PUT and DELETE in `IDEMPOTENT`, and line 16 warns only for `endpoint.method not in IDEMPOTENT`. README.md:19-20 states the rule as idempotency."
+    },
+    {
+     "basis": "inference",
+     "text": "RFC 9110, section 9.2.1 (Safe Methods) would define only GET, HEAD, OPTIONS, and TRACE as safe, which makes PUT and DELETE unsafe. This is from knowledge of the RFC; its text was not available to the review."
+    }
+   ],
+   "proposed_solution": "Name the property the check decides. A sentence that also settles the other wording problems of this warning, for the POST golden:\n\n`tests/golden/post_retry.conf:3: POST /orders has a retry limit of 3, but RFC 9110 does not define POST as idempotent: a retry may repeat its effect. Set this retry limit to 0, or send an Idempotency-Key header that the server deduplicates.`\n\n\"does not define ... as idempotent\" stays true for a method the RFCs do not list, which the tool also flags, and \"a retry limit of\" reads correctly for a limit of 1. The text is longer than the current one (three lines at 80 columns, against four before this change). Update both golden `.txt` files.",
+   "reproducer": {
+    "language": "bash",
+    "code": "printf 'PUT /a 5\\nPOST /a 3\\n' > p.conf\npython3 -m retrylint p.conf\n# current:  p.conf:2: POST /a => retry x3 on an unsafe method; ...   (PUT, also unsafe, is not reported)\n# expected: the POST warning names idempotency as the reason, and still nothing for PUT"
+   },
+   "suggestion": null,
+   "retest": "The warnings for a retried POST, PATCH, and unlisted method (`PURGE /a 1`) do not call the method unsafe and give idempotency as the reason; a retried PUT or DELETE still yields no warning; the golden files match.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "The commit message says the endpoint and retry count sat in the middle of the warning and were moved first, but they already came first.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "The history records a reordering, and a reason for it, that did not happen. The line count in the same paragraph is also wrong.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Commit message of 7463fb4: \"The warning wrapped over three lines in an 80-column terminal, and the endpoint and the retry count sat in the middle of it. Put them first\"."
+    },
+    {
+     "basis": "fact",
+     "text": "At 8587e48, `tests/golden/post_retry.txt:1` began `tests/golden/post_retry.conf:3: endpoint \"POST /orders\" is retried up to 3 times, but`: endpoint and count directly after the location."
+    },
+    {
+     "basis": "fact",
+     "text": "`git show 8587e48:tests/golden/post_retry.txt | head -1 | fold -w 80` gives four lines (303 characters; the PATCH warning has 309)."
+    }
+   ],
+   "proposed_solution": "Describe the old problem as it was: the warning was too long (four lines at 80 columns), so it was cut down.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The commit message does not claim that the endpoint or retry count was moved from the middle, and any line count it gives for the old warning matches its rendering.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "\"Drop the retry policy\" tells the user to remove the whole policy, when only the flagged endpoint's retries need to go.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "correctness, vocabulary, naive-reader, result-fidelity",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 7,
+    "end_line": 7,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "The project calls the whole file the retry policy, so a user who follows the advice literally also removes harmless retries, such as those of `GET /orders`.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "README.md:3-4: \"`retrylint` checks the retry policy of an HTTP client before it ships. A policy file lists one endpoint per line\". `retrylint/policy.py:1`: \"Reads a retry policy file.\""
+    },
+    {
+     "basis": "fact",
+     "text": "The replaced text said \"Remove the retry\", which referred to the one endpoint."
+    }
+   ],
+   "proposed_solution": "The message proposed in F1 already scopes the advice to the endpoint. If that rewrite is not taken, change only the closing sentence:\n\n`tests/golden/post_retry.conf:3: POST /orders => retry x3 on an unsafe method; a retry may apply its effect twice. Set this endpoint's retries to 0.`\n\nUpdate both golden files.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The warning's advice refers to the flagged endpoint's retries only, not to the policy as a whole.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "The shortened warning no longer offers the second remedy, an Idempotency-Key header that the server deduplicates.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness, intent-scope, naive-reader, result-fidelity",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 7,
+    "end_line": 7,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "A user whose client has to retry this POST or PATCH is now told only to stop retrying, although the tool cannot know that this is the only option. The commit message states a shortening and a reordering, not a change of advice.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The removed text read \"Remove the retry, or send an Idempotency-Key header that the server deduplicates.\"; the new text ends \"Drop the retry policy.\" README.md does not mention Idempotency-Key."
+    },
+    {
+     "basis": "fact",
+     "text": "`retrylint/policy.py:21` reads only method, path, and retries, so retrylint cannot see such a header and keeps warning, and exiting with status 1, after a user adds one. The old message had the same limit."
+    }
+   ],
+   "proposed_solution": "The message proposed in F1 keeps both remedies. If that rewrite is not taken:\n\n`tests/golden/post_retry.conf:3: POST /orders => retry x3 on an unsafe method; a retry may apply its effect twice. Remove this endpoint's retry, or send an Idempotency-Key header that the server deduplicates.`\n\nIf the remedy was withdrawn on purpose because the tool cannot see the header, say so in the commit message instead.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The warning for a retried POST offers the server-deduplicated Idempotency-Key as an alternative to removing the retry, or the commit message or a reply says why that remedy was withdrawn.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "The warning writes `=> retry x3`, notation that does not say 3 is the maximum number of retries and can be read as three attempts in total.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "naive-reader, vocabulary",
+   "class": "C1",
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "retrylint/messages.py",
+    "side": "new",
+    "start_line": 6,
+    "end_line": 6,
+    "symbol": "non_idempotent_retry",
+    "in_diff": true
+   },
+   "problem": "Neither the policy file nor the rest of the output defines `=>` or `x3`.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "Rendered: `tests/golden/post_retry.conf:3: POST /orders => retry x3 on an unsafe method; a retry may apply its effect twice. Drop the retry policy.`"
+    },
+    {
+     "basis": "fact",
+     "text": "README.md:3-4 defines the number as \"how many times the client retries a failed request\". The replaced text said \"is retried up to 3 times\"."
+    }
+   ],
+   "proposed_solution": "The message proposed in F1 states the limit in words (\"has a retry limit of 3\"). If that rewrite is not taken:\n\n`tests/golden/post_retry.conf:3: POST /orders has a retry limit of 3 on an unsafe method; a retry may apply its effect twice. Drop the retry policy.`\n\nThe rest of that sentence is covered by F1 and F3. Update both golden files.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The warning for `POST /orders 3` states in words that the request is retried at most 3 times, with no `=>` or `xN`, and the warning for a limit of 1 is grammatical.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "The commit message does not say that the warning lost the Idempotency-Key remedy and the RFC 9110 reference.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "These change what a user is told to do and where to check the reason; \"Shorten\" does not tell a later `git log` reader that they were removed on purpose.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "The diff of `retrylint/messages.py` removes \"(RFC 9110, section 9.2.2)\", \"such as creating a second resource\", and \"or send an Idempotency-Key header that the server deduplicates\"."
+    },
+    {
+     "basis": "fact",
+     "text": "The commit message body mentions only line wrapping, position, and length."
+    }
+   ],
+   "proposed_solution": "Name in the commit message whatever the final warning still leaves out, and why.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Every remedy or reference removed from the warning is either back in it or named in the commit message.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7463fb4b6fd22662df5a220d656fb5f5d0ca9b37"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "The golden test passes when it finds no policy files, so a moved or missing golden case goes unnoticed.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "tests/test_golden.py",
+    "side": "new",
+    "start_line": 15,
+    "end_line": 16,
+    "symbol": "GoldenTest.test_golden",
+    "in_diff": false
+   },
+   "problem": "The expected messages are compared only for the `.conf` files the glob returns.",
+   "evidence": [
+    {
+     "basis": "fact",
+     "text": "`tests/test_golden.py:15`: `for conf in sorted(GOLDEN.glob(\"*.conf\")):`; nothing outside the loop checks what was selected."
+    },
+    {
+     "basis": "fact",
+     "text": "At 7463fb4, `python3 -m unittest` reports OK after removing only `post_retry.conf`, after removing `post_retry.conf` and `patch_retry.conf`, and after removing the whole `tests/golden` directory."
+    },
+    {
+     "basis": "fact",
+     "text": "The file is the same at 8587e48."
+    }
+   ],
+   "proposed_solution": "Make the test fail when the selection is empty or when a `.txt` under `golden/` has no matching `.conf`, for example by asserting that the two sets of file stems are equal and not empty.",
+   "reproducer": {
+    "language": "bash",
+    "code": "rm tests/golden/post_retry.conf\npython3 -m unittest   # current: OK; expected: a failure naming post_retry"
+   },
+   "suggestion": null,
+   "retest": "With `post_retry.conf` alone removed, with `post_retry.conf` and `patch_retry.conf` removed, and with no golden files at all, `python3 -m unittest` fails.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": {
+    "commit": "8587e4889ee71695aa734e9355ead5e8d75b64a0"
+   },
+   "disposition": "follow_up"
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "The shortened warning replaces exact terms and advice with shorthand",
+   "root_cause": "The warning was compressed for length without checking each shortened phrase against what the tool decides and what its user has to do."
+  }
+ ],
+ "families": []
+}

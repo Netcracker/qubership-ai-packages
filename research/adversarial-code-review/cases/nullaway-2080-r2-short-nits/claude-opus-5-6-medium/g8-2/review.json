@@ -1,0 +1,2233 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "https://github.com/uber/NullAway/pull/2080",
+  "repository": "uber/NullAway",
+  "number": 2080,
+  "title": "Check method references consistently across target contexts"
+ },
+ "revision": {
+  "base": "26e047d6d0c6cf408b2c898dcbc03b7f964ea5a8",
+  "head": "158d0ff2e717c5866808d123e1b6851a9e16d2cc"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 498 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 498 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 2341 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single after a rerun, first in group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "single after a rerun, first in group-1, profile medium"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 498 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 498 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secret or dependency changes"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeout, retry, limit or resumption changes"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, locks, shared state or resource ownership change"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changes"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart changes"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision-record file changes"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "coverage 212/212 lines, 139/146 branches; mutation 89 of 92 killed with PIT 1.30.2, because the pinned 1.30.1 is not cached offline; testErrorProneOldest and other-JDK test tasks not run"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "FAM1 (root cause F39) and FAM2 (root cause F40), one sweep because they share sites"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-opus-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "Conditional and switch results are checked against type arguments that `@NullUnmarked` code declares, where the same plain value is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,compatibility",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2762,
+    "end_line": 2773,
+    "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "The nullness of those type arguments is unspecified. Code that compiled cleanly now fails when it passes or assigns a switch result to an unmarked parameter or field, or returns a conditional or switch from a lambda whose target an unmarked interface, method, or field declares.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing for `argument`, `field`, and `lambda`. The head reports `Switch expression must have type List<String> but the sub-expression has type List<@Nullable String>` for `argument` and `field`, and the `Conditional expression must have type ...` form on both arms in `lambda`. `plain` reports nothing at either revision.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:608-611` returns before the generics check when the assigned symbol is unannotated, and `NullAway.java:1434-1438` says \"Type arguments of an unannotated method's return type are unspecified, so they are not compared\".",
+     "basis": "fact"
+    },
+    {
+     "text": "The change states the same rule for references: \"Type arguments of an unmarked functional interface method have unspecified nullness, as for the arguments of a call to an unmarked method\" (`GenericsChecks.java:3159-3160`). `checkConditionalOrSwitchResults` uses the target without asking which declaration supplies it.",
+     "basis": "fact"
+    },
+    {
+     "text": "A conditional (not a switch) passed to an unmarked method or assigned to an unmarked field is already reported at the base revision; the switch and lambda-return cases are new.",
+     "basis": "fact"
+    },
+    {
+     "text": "`java.util.function.Supplier` counts as unmarked too, unless the configuration marks it. Skipping every target of an unmarked functional interface method also removed the errors that commit b15066de announces for `Supplier<List<String>> s = () -> flag ? nullableElements : nonNullElements;`. With that skip, and the same for unmarked parameters and fields, `:nullaway:test` still passes.",
+     "basis": "fact"
+    },
+    {
+     "text": "The interface itself may be marked. With `interface Source<X extends @Nullable Object> { X get(); }` and unmarked declarations of type `Source<List<String>>`, the base reports nothing and the head reports the `Conditional expression` error twice for each of `Legacy.takeSource(() -> b ? nulls() : nulls())`, `Legacy.sourceField = () -> b ? nulls() : nulls()`, and the same lambda passed to an unmarked generic method. `Legacy.takeSource(() -> nulls())` is accepted at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "For `Map<String, List<String>> o` in marked code, `o.computeIfAbsent(\"\", k -> k.isEmpty() ? nulls() : nulls())` is reported at the head. Marked code writes that `List<String>`, so this report is right although `Map` is unmarked.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F39 carries the fix: the target says whether the nullness of its type arguments is specified, and `checkConditionalOrSwitchResults` compares only where it is. Testing only whether the functional interface method is unmarked is not enough, because an unmarked method or field can write the type arguments of a marked interface. If F39 is deferred, take the check of results whose target an unmarked declaration supplies out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  @NullUnmarked static class Legacy {\n    static List<String> field;\n    static void take(List<String> l) {}\n  }\n  @NullUnmarked interface LegacyFn { List<String> get(); }\n  static List<@Nullable String> nulls() { return new ArrayList<>(); }\n\n  void plain() { Legacy.take(nulls()); Legacy.field = nulls(); LegacyFn f = () -> nulls(); } // no error\n  // current: \"Switch expression must have type List<String> ...\"; expected: no error\n  void argument(int k) { Legacy.take(switch (k) { default -> nulls(); }); }\n  void field(int k) { Legacy.field = switch (k) { default -> nulls(); }; }\n  // current: \"Conditional expression must have type List<String> ...\" twice; expected: no error\n  void lambda(boolean b) { LegacyFn f = () -> b ? nulls() : nulls(); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`argument`, `field`, and `lambda` report nothing, and neither do a switch passed to an unmarked constructor, a block lambda `() -> { return b ? nulls() : nulls(); }` for `LegacyFn`, or a conditional inside a `yield` passed to `Legacy.take`. For a marked interface `Source<X>`, `() -> b ? nulls() : nulls()` reports nothing as the argument of an unmarked method, or of an unmarked generic method, that takes `Source<List<String>>`, and as the value of an unmarked field of that type. The same switch passed to a marked method that takes `List<String>` still reports the mismatch. The two `Supplier<List<String>>` examples of commit b15066de are still reported, or the text that lands no longer announces them.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "A lambda passed to a generic method gets a false error when it returns a conditional or switch whose type has nested `@Nullable` type arguments",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2920,
+    "end_line": 2929,
+    "symbol": "getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "The lambda's recorded type is then javac's instantiation of the type variable, which has lost the nested `@Nullable`. Correct code such as `optional.map(v -> flag ? v : other)` compiled cleanly before.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base reports nothing for the reproducer. The head reports `Conditional expression must have type List<String> but the sub-expression has type List<@Nullable String>` twice for `conditional`, the `Switch expression` form once for `switched`, and `Conditional expression must have type @Nullable List<String> ...` twice for `mapped`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`run(() -> box.values())` and `n.map(v -> v)` report nothing at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "The result is right where the instantiation is written or comes from an assignment: `s.<List<@Nullable String>>map(v -> b ? nulls() : nulls())` and `Optional<List<@Nullable String>> r = s.map(v -> b ? nulls() : nulls())` report nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "`Type lambdaType = castToNonNull(getPolyExpressionType(lambda));` (`GenericsChecks.java:2921`); the stored type is javac's type updated with the inferred nullness of the type variables (`GenericsChecks.java:1552-1563`), which holds no nullness for type arguments nested in what a variable stands for.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F39 carries the fix: the target of such a lambda's results has unspecified nested nullness. The type itself still has to be returned, because `checkTypeParameterNullnessForFunctionReturnType` requires a target for a returned lambda (`GenericsChecks.java:2551`). If F39 is deferred, take the check of results returned from a lambda that is an argument of a generic call out of this change. That does not cover a method reference (F32) or a switch passed directly (F33).",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Box<T> { List<@Nullable T> values() { throw new RuntimeException(); } }\n  static <U extends @Nullable Object> U run(Supplier<U> s) { return s.get(); }\n\n  void conditional(Box<String> box, boolean flag) {\n    run(() -> flag ? box.values() : box.values()); // current: 2 errors; expected: none\n  }\n  void switched(Box<String> box, int key) {\n    run(() -> switch (key) { default -> box.values(); }); // current: 1 error; expected: none\n  }\n  void mapped(Optional<List<@Nullable String>> n, List<@Nullable String> other, boolean flag) {\n    n.map(v -> flag ? v : other); // current: 2 errors; expected: none\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "The three methods of the reproducer, and the block form `run(() -> { return switch (key) { default -> box.values(); }; })`, report nothing. A conditional with `List<@Nullable String>` arms returned from a lambda for a marked interface whose target is declared to return `List<String>` is still reported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "A value returned from a lambda is compared with the uninstantiated return type, so a conditional with inferred arms gets a new false error and a real mismatch returned directly gets none",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,least-surprise",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2920,
+    "end_line": 2929,
+    "symbol": "GenericsChecks.getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "The change recovers the instantiated return type for the conditional or switch but not for the comparison that follows. The false error appears where the interface's return type nests its own type variable, such as `List<E>`, and the target instantiates it with a `@Nullable` type argument.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base reports nothing for `conditional` and `block`; the head reports `incompatible types: List<@Nullable String> cannot be converted to List<E>` for each.",
+     "basis": "fact"
+    },
+    {
+     "text": "For `mismatch`, the head reports nothing, while `() -> flag ? n : n` with the same target is reported twice as `Conditional expression must have type List<String> ...`. The base reports neither.",
+     "basis": "fact"
+    },
+    {
+     "text": "`checkTypeParameterNullnessForFunctionReturnType` runs `subtypeParameterNullability(formalReturnType, returnExpressionType, state)` (`GenericsChecks.java:2581-2582`), where `formalReturnType` is `methodSymbol.getReturnType()`, the declared `List<E>` or `E`.",
+     "basis": "fact"
+    },
+    {
+     "text": "A switch with inferred results, `() -> switch (k) { default -> new ArrayList<>(); }`, and a method reference, `() -> Test::nulls` for an interface that returns `Supplier<List<E>>`, get the same false error at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "Comparing with the instantiated type alone adds a false error for `Source<List<@Nullable String>> s = () -> new ArrayList<>();`, because the diamond has by then been inferred without that target. With the target also passed to that inference, and with targets of unknown nested nullness left out, all cases here give the expected result and `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F40 carries the fix: `checkTypeParameterNullnessForFunctionReturnType` takes the return type that `getTargetTypeFromParentContext` computes. For a lambda it has to use that one type for every returned expression, both as the type to compare with and as the target from which a returned generic call or diamond is inferred: either half alone turns `() -> new ArrayList<>()` into a false error. Where the nested nullness of that type is unspecified (F39), the comparison is skipped, or `run(() -> box.values())` from F2 becomes one. If F40 is deferred, take the check of conditionals returned from a lambda out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  interface Factory<E extends @Nullable Object> { List<E> make(); }\n  interface Source<E extends @Nullable Object> { E get(); }\n\n  // current: \"List<@Nullable String> cannot be converted to List<E>\"; expected: no error\n  Factory<@Nullable String> conditional(boolean b) {\n    return () -> b ? new ArrayList<>() : new ArrayList<>();\n  }\n  Factory<@Nullable String> block(boolean b) {\n    return () -> { return b ? List.of() : List.of(); };\n  }\n  void mismatch(List<@Nullable String> n) {\n    Source<List<String>> s = () -> n; // current: no error; expected: reported, as () -> flag ? n : n is\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "`conditional` and `block` report nothing, and neither do `() -> nulls()` and `() -> b ? nulls() : nulls()` for `Factory<@Nullable String>`, where `nulls()` returns `List<@Nullable String>`, or `Source<List<@Nullable String>> s = () -> new ArrayList<>()`. `Factory<String> f = () -> b ? nulls() : nulls()` still reports a mismatch. `mismatch` is reported, or the Javadoc of `checkTypeParameterNullnessForFunctionReturnType` says that a value returned directly is not checked against the instantiated type.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "A parenthesized generic call or diamond as a switch result is inferred without the switch's target and gets a false mismatch",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2774,
+    "end_line": 2783,
+    "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "The same result without parentheses, and the same parenthesized call as a conditional arm, are accepted.",
+   "evidence": [
+    {
+     "text": "Compiling the reproducer in JSpecify mode with `OnlyNullMarked=true`: the head reports `Switch expression must have type List<@Nullable String> but the sub-expression has type ArrayList<String>` for `arrow` and the same with `List<String>` for `yielded`. The base revision reports nothing. `noParens` and `conditional` report nothing on either revision.",
+     "basis": "fact"
+    },
+    {
+     "text": "`getTypeForRhsOfAssignment` passes the target to inference only if `isCallNeedingInference(rhsTree)`, which is false for a `ParenthesizedTree`. It falls back to `getTreeType`, which strips the parentheses and asks `getDirectCallContextForInference` for the target.",
+     "basis": "fact"
+    },
+    {
+     "text": "`getDirectCallContextForInference` handles a `ConditionalExpressionTree` parent (`GenericsChecks.java:4084`) but no `CaseTree` or `YieldTree` parent, so it returns no assignment context and inference picks `ArrayList<String>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `getDirectCallContextForInference` asking `getTargetTypeFromParentContext` for a call below a `CaseTree`, `YieldTree`, conditional, or lambda, the reproducer reports nothing, `switch (k) { default -> (nonNullStrings()); }` is still reported, and `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F40 carries the fix: the lookup of a call's target has to handle an arrow body and a `yield` value as it handles a conditional arm. If F40 is deferred, leave a parenthesized generic call or diamond that is a switch result unchecked in this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  // current: \"Switch expression must have type List<@Nullable String> ...\"; expected: no error\n  List<@Nullable String> arrow(int k) {\n    return switch (k) { default -> (new ArrayList<>()); };\n  }\n  List<@Nullable String> yielded(int k) {\n    return switch (k) { default -> { yield ((Collections.emptyList())); } };\n  }\n  List<@Nullable String> noParens(int k) { return switch (k) { default -> new ArrayList<>(); }; }\n  List<@Nullable String> conditional(boolean b) { return b ? (new ArrayList<>()) : List.of(); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`arrow` and `yielded` report nothing, also when the switch is an argument to a method that takes `List<@Nullable String>` or initializes a local of that type. `switch (k) { default -> (nonNullStrings()); }`, where `nonNullStrings()` returns `List<String>`, still reports the mismatch.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "A switch expression used as the condition of `?:` is checked against the target type of the whole conditional",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture,comments,correctness,intent-scope",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2991,
+    "end_line": 2992,
+    "symbol": "GenericsChecks.getEnclosingResultExpressionPath",
+    "in_diff": true
+   },
+   "problem": "The condition's value is never the value of the conditional. A boxed `Boolean` switch in that position gets a false error where the target is a generic supertype of `Boolean`, such as `Comparable<@Nullable String>`.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base reports nothing for `pick`; the head reports `Switch expression must have type Comparable<@Nullable String> but the sub-expression has type Boolean`. As the condition of a conditional passed as an argument, the switch is reported as well.",
+     "basis": "fact"
+    },
+    {
+     "text": "A conditional as the condition, `(b ? c : c) ? r : r`, gets the same false error at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:2991` climbs from any child of a `ConditionalExpressionTree`, while the switch branch at 2993-2996 accepts only case bodies and yield values.",
+     "basis": "fact"
+    },
+    {
+     "text": "The Javadoc at `GenericsChecks.java:2974` promises an expression `whose result contains {@code tree}`; the one at 2875 lists `the arms and condition of a conditional expression`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit f8d03c6 fixed the same leak for labels and guards, and `GenericsTests.boxedConditionalGuardsDoNotInheritSwitchResultTargets` tests it for guards.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the climb stopped at the condition, all the cases above report nothing and `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Climb out of a conditional only from its true or false expression, with parentheses stripped, so that a condition has no target. In the Javadoc of `getTargetTypeFromParentContext`, move the condition to the positions that do not inherit the target.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  Comparable<@Nullable String> pick(int k, Boolean flag, Comparable<@Nullable String> r) {\n    // current: Switch expression must have type Comparable<@Nullable String>\n    //          but the sub-expression has type Boolean\n    // expected: no diagnostic\n    return (switch (k) { default -> flag; }) ? r : r;\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "`pick` reports nothing, and neither does a boxed `Boolean` conditional as the condition, or either form as the condition of a conditional that is a switch result or a method argument. Mismatched arms are still reported. The two Javadocs agree that a condition does not inherit the target.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "A compatible method reference is reported as a nested nullability mismatch when another argument, or an anonymous diamond's target, supplies the type variable's nested `@Nullable`",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3085,
+    "end_line": 3098,
+    "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+    "in_diff": true
+   },
+   "problem": "Valid code that compiled without warnings gets an error, and a reference with the wrong type is no longer reported. Inference stores a type for the reference that has lost the `@Nullable`, and the check now reads that type instead of the call's final formal parameter type.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base reports nothing for `anonymous`. The head reports `referenced method returns List<@Nullable String>, but functional interface method returns List<String>, which has mismatched type parameter nullability`. `explicit` reports nothing at either revision, and neither does a named class, `new C<>(J::values)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The opposite case is lost: `new Task<>(J::nonNullValues) {}`, where the method returns `List<String>`, is reported at the base and not at the head, while `new Task<String>(J::nonNullValues) {}` is reported at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:5305` keeps an existing entry: `if (targetType.isRaw() || inferredPolyExpressionTypes.containsKey(polyExpressionTree)) {`. Constructor inference stores one for each reference argument first, at `GenericsChecks.java:1563`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With a lambda in place of the reference, both revisions report a false mismatch: `Source<List<String>> cannot be converted to Source<List<@Nullable String>>` for the anonymous class, and `Sink<List<String>> cannot be converted to Sink<List<@Nullable String>>` for `con(b.values(), l -> {})`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the stored entry removed before `maybeStorePolyExpressionTypeFromTarget` at `GenericsChecks.java:3091`, for every call, the false errors above disappear, the lost ones return, and `:nullaway:test` passes. Doing so only for anonymous classes leaves `con` and `con0` wrong. The report on a lambda in place of the reference remains.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same happens for a marked generic method that also takes a value. With `static <U extends @Nullable Object> void con(U a, Sink<U> s)` and a `Box<String> b` whose `values()` returns `List<@Nullable String>`, the base accepts `con(b.values(), J::takeNullable)`, where `takeNullable` takes `List<@Nullable String>`. The head reports `parameter type of referenced method is List<@Nullable String>, but parameter in functional interface method has type List<String>`. `con(b.values(), f ? J::takeNullable : J::takeNullable)` is accepted at the head. With `con0(U a, Source<U> s)`, `con0(b.values(), J::values)` gets a new false return mismatch.",
+     "basis": "fact"
+    },
+    {
+     "text": "The lost report too: `con(b.values(), J::takeStrings)`, where `takeStrings` takes `List<String>`, is reported at the base and not at the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "`compareGenericTypeParameterNullabilityForCall` has the call's final formal parameter type, so that type should decide the reference's target for every call, not the entry that inference left in `inferredPolyExpressionTypes`. Replace the entry here, not only for anonymous classes.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class J {\n  interface Source<X extends @Nullable Object> { X get(); }\n  static abstract class Task<P> { Task(Source<List<@Nullable P>> source) {} }\n  static List<@Nullable String> values() { return List.of(); }\n\n  // current: referenced method returns List<@Nullable String>, but functional\n  //          interface method returns List<String>\n  // expected: no diagnostic\n  Task<String> anonymous() { return new Task<>(J::values) {}; }\n\n  // no diagnostic, current and expected\n  Task<String> explicit() { return new Task<String>(J::values) {}; }\n\n  interface Sink<X extends @Nullable Object> { void accept(X x); }\n  static class Box<T> { List<@Nullable T> values() { return new ArrayList<>(); } }\n  static <U extends @Nullable Object> void con(U a, Sink<U> s) {}\n  static void takeNullable(List<@Nullable String> l) {}\n  static void takeStrings(List<String> l) {}\n\n  // current: parameter type of referenced method is List<@Nullable String>, but ... List<String>\n  // expected: no diagnostic\n  void generic(Box<String> b) { con(b.values(), J::takeNullable); }\n  // current: no diagnostic; expected: a mismatch, as before the change\n  void lost(Box<String> b) { con(b.values(), J::takeStrings); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`new Task<>(J::values) {}` with target `Task<String>` reports nothing, and neither does `static <Q> Task<Q> gen(Holder<Q> h) { return new Task<>(h::values) {}; }`, where `Holder<Q>.values()` returns `List<@Nullable Q>`. `new Task<>(J::nonNullValues) {}`, where `nonNullValues()` returns `List<String>`, is reported, as with `new Task<String>(...) {}`. `generic` reports nothing, and neither does `con0(b.values(), J::values)` for `static <U extends @Nullable Object> void con0(U a, Source<U> s)`. `lost` is reported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "References to `@NullUnmarked` methods now report nested parameter mismatches in assignments and returns, though calling the method does not",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3183,
+    "end_line": 3199,
+    "symbol": "GenericsChecks.inferAndCheckMethodReferenceNullability",
+    "in_diff": true
+   },
+   "problem": "A reference to a legacy or library method is rejected where the equivalent lambda is accepted. The check exempts an unmarked functional interface method, but not an unmarked referenced method.",
+   "evidence": [
+    {
+     "text": "Compiling the reproducer in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing. The head reports `parameter type of referenced method is List<String>, but parameter in functional interface method has type List<@Nullable String>` for `local`, `returned`, and each arm of `conditional`. The lambda in `lambda` is accepted by both.",
+     "basis": "fact"
+    },
+    {
+     "text": "The base revision already reports this for a reference passed directly as an argument to a marked method; the other contexts are new.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:3159-3160` exempts an unmarked functional interface method \"as for the arguments of a call to an unmarked method\". `NullAway.java:2577` performs the generics check only \"for calls to annotated methods\".",
+     "basis": "fact"
+    },
+    {
+     "text": "With the parameter relations skipped for an unannotated referenced method, `local`, `returned`, and `conditional` report nothing and `:nullaway:test` passes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Skip the parameter relations when the referenced method is unannotated, in every target context. Keep the return relation: `List<@Nullable String> l = Legacy.strings();`, where `strings()` returns `List<String>`, is reported at both revisions.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  interface Sink<E extends @Nullable Object> { void accept(E e); }\n  @NullUnmarked static class Legacy { static void take(List<String> l) {} }\n\n  void lambda() { Sink<List<@Nullable String>> s = l -> Legacy.take(l); } // no error\n  // current: \"parameter type of referenced method is List<String> ...\"; expected: no error\n  void local() { Sink<List<@Nullable String>> s = Legacy::take; }\n  Sink<List<@Nullable String>> returned() { return Legacy::take; }\n  void conditional(boolean b) { Sink<List<@Nullable String>> s = b ? Legacy::take : Legacy::take; }\n}"
+   },
+   "suggestion": null,
+   "retest": "`local`, `returned`, and `conditional` report nothing, and neither does the reference passed as an argument to a marked method, or an unmarked method that takes `List<List<String>>` for a `Sink<List<List<@Nullable String>>>`. A reference to a marked method that takes `List<String>` still reports the mismatch.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F8",
+   "title": "Commit f922e358 says inference-failure warnings are suppressed for references to unmarked functional interfaces, but a reference passed to a generic method still gets them",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1880,
+    "end_line": 1882,
+    "symbol": "generateConstraintsForPseudoAssignment",
+    "in_diff": true
+   },
+   "problem": "With `WarnOnGenericInferenceFailure` on, which `JSpecifyExperimental` turns on by default, the enclosing call's inference is still constrained by the unmarked interface's nested nullness and reports the failure at the call.",
+   "evidence": [
+    {
+     "text": "Commit f922e358: \"Keep type-argument inference for unmarked functional interfaces while suppressing inference-failure diagnostics based on their unspecified nested nullability. Retain diagnostics for marked targets and cover arguments, local assignments, returns, and explicit nullable signatures.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "Compiled in JSpecify mode with `WarnOnGenericInferenceFailure=true`: the head reports nothing for `a`, and `inference failure: type variable T of U.el is constrained to be @Nullable, but its upper bound requires it to be @NonNull` for `b`, also with `flag ? U::el : U::el` as the argument. The base reports the same failures for the generic call, without `of U.el`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The exemption is computed only in `inferAndCheckMethodReferenceNullability`, which passes `!unannotatedTarget` as `reportFailure`. `GenericsChecks.java:1880-1882` adds the reference's constraints to the enclosing call's solver without that test.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Limit the statement in the text that lands to references inferred on their own, and name references passed to generic methods as not changed, with the issue that tracks them. Suppressing them needs a decision this change has not made: which of the reference's constraints joint inference keeps, since explicit `@Nullable` annotations of an unmarked interface must still count.",
+   "reproducer": {
+    "language": "java",
+    "code": "// JSpecify mode, -XepOpt:NullAway:WarnOnGenericInferenceFailure=true\n@NullMarked class U {\n  @NullUnmarked interface UCon<R> { void accept(R r); }\n  static <T> void el(List<T> v) {}\n  static void plain(UCon<List<@Nullable String>> f) {}\n  static <V> void generic(UCon<List<@Nullable String>> f, V w) {}\n\n  void a() { plain(U::el); }       // no error\n  void b() { generic(U::el, \"\"); } // current: inference failure ... T of U.el; the message says: no error\n}"
+   },
+   "suggestion": null,
+   "retest": "Either `generic(U::el, \"\")` and `generic(flag ? U::el : U::el, \"\")` report no inference failure for the unmarked `UCon`, or the text that lands with the change says that references passed to generic methods still report it.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "Lambdas as conditional or switch results still lose the target's nested `@Nullable` that method references now keep",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,intent-scope",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 803,
+    "end_line": 809,
+    "symbol": "GenericsChecks.getTreeType",
+    "in_diff": true
+   },
+   "problem": "Where the target's type arguments come from a receiver or from generic inference, compatible lambdas are rejected with the false mismatch that this change fixes for references, and a conditional that mixes the two still fails. An unsafe dereference inside such a lambda is missed.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the head accepts `reference` and `direct`, and reports `Conditional expression must have type Fn<List<@Nullable String>> but the sub-expression has type Fn<List<String>>` on both arms of `lambda` and the `Switch expression` form for `switched`. The base rejects both too, with one `incompatible types` error each, as it rejects `reference`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The same happens after generic inference: with `static <Q extends @Nullable Object> void two(Supplier<Q> f, List<Q> l)`, `two(switch (k) { default -> () -> null; }, nulls())` is reported and `two(() -> null, nulls())` is not.",
+     "basis": "fact"
+    },
+    {
+     "text": "In a class with `T extends String`, with `interface Box<X extends @Nullable Object> { X get(); }`, `interface Use<X extends @Nullable Object> { void accept(X x); }`, and a return type `Use<Box<@Nullable T>>`, `return v -> v.get().length();` is reported as a dereference at the head; `return flag ? v -> v.get().length() : v -> {};` and the switch form are not.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:805-807` recovers the target for a `MemberReferenceTree` with `getMethodReferenceType`, but uses `getPolyExpressionType` for a lambda, which falls back to javac's type when nothing is cached.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F40 carries the fix: `getTreeType` recovers a lambda's target as it does a method reference's. That type has to be stored before the result is compared and before the lambda is visited, or the dereference stays unreported. If F40 is deferred, this finding is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test<T> {\n  interface Fn<E extends @Nullable Object> { E get(); }\n  static List<@Nullable String> nulls() { return new ArrayList<>(); }\n  void set(Fn<List<@Nullable T>> f) {}\n\n  static void reference(Test<String> t, boolean b) { t.set(b ? Test::nulls : Test::nulls); } // no error\n  static void direct(Test<String> t) { t.set(() -> nulls()); }                               // no error\n  // current: \"... must have type Fn<List<@Nullable String>> but the sub-expression has type\n  // Fn<List<String>>\"; expected: no error\n  static void lambda(Test<String> t, boolean b) { t.set(b ? () -> nulls() : () -> nulls()); }\n  static void switched(Test<String> t, int k) { t.set(switch (k) { default -> () -> nulls(); }); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`lambda` and `switched` report nothing, and neither do `t.set(switch (k) { default -> b ? Test::nulls : () -> nulls(); })`, `t.set(b ? () -> b ? nulls() : nulls() : () -> nulls())`, and the call of `two` with a switch from the evidence. The dereference in `flag ? v -> v.get().length() : v -> {}` is reported.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F31",
+   "title": "Method references passed or assigned to `@NullUnmarked` code are checked against the type arguments that code writes, though the equivalent lambda is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,compatibility",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3159,
+    "end_line": 3166,
+    "symbol": "GenericsChecks.inferAndCheckMethodReferenceNullability",
+    "in_diff": true
+   },
+   "problem": "The exemption asks only whether the functional interface method is unmarked. Where a marked interface appears in the signature of an unmarked method, constructor, or field, the nullness of its type arguments is just as unspecified, and code that compiled cleanly now fails.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing. The head reports `referenced method returns List<@Nullable String>, but functional interface method returns List<String>` for `argument`, `constructor`, and `field`, and `parameter type of referenced method is List<String>, but parameter in functional interface method has type List<@Nullable String>` for `parameter`. `lambda` is accepted at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head reports the same for a conditional of two such references, for references passed to an unmarked varargs parameter or an unmarked generic method, and for a reference that a lambda returns to an unmarked interface method declared to return `Source<List<String>>`. The base reports none of them.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `WarnOnGenericInferenceFailure=true`, a reference to `static <T> void el(List<T> v)` passed to `Legacy.sink`, or assigned to a field of that type, also gets a new `inference failure: type variable T is constrained to be @Nullable ...` at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:608-611` returns before the generics check for an assignment to an unannotated symbol, and `NullAway.java:2577` does the check only \"for calls to annotated methods\". The check at the reference's own visit is not behind either guard.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F39 carries the fix: the target's type arguments are unspecified where an unmarked method, constructor, field, or interface method writes `Source<List<String>>`, and then neither the compatibility check nor an inference-failure report applies. If F39 is deferred, take the check of references whose target an unmarked declaration supplies out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  interface Source<X extends @Nullable Object> { X get(); }\n  interface Sink<X extends @Nullable Object> { void accept(X x); }\n  @NullUnmarked static class Legacy {\n    static Source<List<String>> field;\n    Legacy(Source<List<String>> s) {}\n    static void take(Source<List<String>> s) {}\n    static void sink(Sink<List<@Nullable String>> s) {}\n  }\n  static List<@Nullable String> nulls() { return new ArrayList<>(); }\n  static void takeStrings(List<String> l) {}\n\n  void lambda() { Legacy.take(() -> nulls()); } // no error\n  // current: \"referenced method returns List<@Nullable String>, but functional\n  //          interface method returns List<String>\"; expected: no error\n  void argument() { Legacy.take(Test::nulls); }\n  void constructor() { new Legacy(Test::nulls); }\n  void field() { Legacy.field = Test::nulls; }\n  // current: \"parameter type of referenced method is List<String> ...\"; expected: no error\n  void parameter() { Legacy.sink(Test::takeStrings); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`argument`, `constructor`, `field`, and `parameter` report nothing, and neither do `Legacy.take(b ? Test::nulls : Test::nulls)` and `() -> Test::nulls` for an unmarked interface whose method returns `Source<List<String>>`. With `WarnOnGenericInferenceFailure=true`, a reference to `static <T> void el(List<T> v)` passed to `Legacy.sink` reports no inference failure. The same references passed to a marked method are still reported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F32",
+   "title": "`stream.map(Box::values)` gets a false mismatch where `values()` returns `List<@Nullable T>`, though `stream.map(b -> b.values())` is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3245,
+    "end_line": 3250,
+    "symbol": "GenericsChecks.getMethodReferenceType",
+    "in_diff": true
+   },
+   "problem": "The reference is checked against javac's instantiation of the call's type variable. That instantiation has lost the nested `@Nullable`, so the reference is compared with a less precise copy of its own return type. Idiomatic stream and `Optional` code that compiled cleanly now fails.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing. The head reports `referenced method returns List<@Nullable String>, but functional interface method returns List<String>` for `stream`, and the same with `@Nullable List<String>` for `optional`. `lambda` is accepted at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head also reports `o.map(f ? Box::values : Box::values)` and `List<List<@Nullable String>> r = l.stream().map(Box::values).collect(Collectors.toList())`. It accepts `o.<List<@Nullable String>>map(Box::values)` and `Optional<List<@Nullable String>> r = o.map(Box::values)`, where the instantiation is written or comes from an assignment.",
+     "basis": "fact"
+    },
+    {
+     "text": "The errors are new for unmarked generic methods such as `Stream.map`, and also for marked ones that take another argument or have a receiver: `Optional.map`, which NullAway models as marked, and `map(l, Box::values)` for `static <T extends @Nullable Object, R extends @Nullable Object> List<R> map(List<T> l, Function<? super T, ? extends R> f)`. The base already reports `run(b::values)` for `static <U extends @Nullable Object> U run(Source<U> s)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`getMethodReferenceType` returns the type that call inference stored, which is javac's type updated only with the nullness of the type variables themselves (`GenericsChecks.java:1552-1563`), or, without one, `ASTHelpers.getType(tree)` (`GenericsChecks.java:3247-3250`). `inferAndCheckMethodReferenceNullability` treats both as a known target.",
+     "basis": "fact"
+    },
+    {
+     "text": "A receiver whose type was inferred has the same loss. With `interface Items<T extends @Nullable Object> { <R extends @Nullable Object> Items<R> map(Source<? extends R> f); void forEach(Sink<? super T> c); }`, where `Source` and `Sink` are marked, the base accepts `items.map(() -> b.values()).forEach(Test::take)`. The head reports `parameter type of referenced method is List<@Nullable String>, but parameter in functional interface method has type List<String>`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F39 carries the fix: a type argument that stands for a type variable instantiated by javac has unspecified nested nullness, and `inferAndCheckMethodReferenceNullability` does not compare it. Parts of the target that marked code writes are still compared. If F39 is deferred, take the check of references whose target is known only from javac's instantiation of a type variable, of the call or of its receiver, out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Box<T> { List<@Nullable T> values() { return new ArrayList<>(); } }\n  static void take(List<@Nullable String> l) {}\n\n  void lambda(List<Box<String>> l) { l.stream().map(b -> b.values()).forEach(Test::take); }\n  // current: \"referenced method returns List<@Nullable String>, but functional\n  //          interface method returns List<String>\"; expected: no error\n  void stream(List<Box<String>> l) { l.stream().map(Box::values).forEach(Test::take); }\n  void optional(Optional<Box<String>> o) { o.map(Box::values); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`stream` and `optional` report nothing, and neither do `o.map(f ? Box::values : Box::values)`, `run(b::values)` with a marked `run`, and `items.map(() -> b.values()).forEach(Test::take)` from the evidence. `o.<List<String>>map(Box::values)` is still reported as a mismatch.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F33",
+   "title": "A switch expression passed to a generic method gets a false mismatch where the same value passed directly is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility,correctness",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3101,
+    "end_line": 3104,
+    "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+    "in_diff": true
+   },
+   "problem": "The formal parameter type stored as the switch's target is javac's instantiation of the method's type variable, which has lost a nested `@Nullable` that came from a receiver such as `Box<String>`. The new check then compares the results with it.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing for `call` and `library`. The head reports `Switch expression must have type List<String> but the sub-expression has type List<@Nullable String>` for each, also with a `yield` or with parentheses around the switch. `plain` is accepted at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "A conditional in the same position, `id(f ? b.values() : b.values())` or `Optional.of(f ? b.values() : b.values())`, gets the same false error at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "The switch passed to a diamond constructor, `new Holder<>(switch (k) { default -> b.values(); })`, is a new error too, but there the plain value is also reported at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "For a plain argument, `NestedTypeVarSubstitutionRepairVisitor.repairMethodTypeInternal` restores the lost annotations from the type of the argument. For a switch or conditional, `getTreeType` answers with a type taken from javac when no target is available (`GenericsChecks.java:2818`), so nothing is restored.",
+     "basis": "fact"
+    },
+    {
+     "text": "`library` takes the same path: NullAway models `java.util.Optional` as marked (`LibraryModelsHandler.java:1329-1335`), so the call is checked like a call to a marked method.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "F39 carries the fix: the nested nullness of a formal parameter type that stands for a type variable of the call is unspecified unless an argument's type has restored it, as `NestedTypeVarSubstitutionRepairVisitor` does from a plain argument, and the results are not compared with it otherwise. If F39 is deferred, take the check of a switch passed to a generic method without written type arguments out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Box<T> { List<@Nullable T> values() { return new ArrayList<>(); } }\n  static <U extends @Nullable Object> U id(U u) { return u; }\n\n  void plain(Box<String> b) { id(b.values()); } // no error\n  // current: \"Switch expression must have type List<String> but the sub-expression has\n  //          type List<@Nullable String>\"; expected: no error\n  void call(Box<String> b, int k) { id(switch (k) { default -> b.values(); }); }\n  void library(Box<String> b, int k) { Optional.of(switch (k) { default -> b.values(); }); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`call` and `library` report nothing, and neither do the form with `yield`, `id(f ? b.values() : b.values())`, and `id(id(switch (k) { default -> b.values(); }))`. `Test.<List<@Nullable String>>id(switch (k) { default -> strings(); })`, where `strings()` returns `List<String>`, is still reported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F34",
+   "title": "A generic call or diamond that is a switch result gets a false mismatch when an outer generic call is inferred together with it",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2774,
+    "end_line": 2783,
+    "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "This happens whether the generic call encloses the switch, as in `one(switch ...)`, or is the switch's own result, as in `id(one(\"\"))`. The inner call keeps the solution of the outer inference, which did not see the nested `@Nullable` of the switch's target.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base revision reports nothing for `outer` and `inner`. The head reports `Switch expression must have type List<@Nullable String> but the sub-expression has type List<String>` for each. `new ArrayList<>()` in place of `one(\"\")` gives the same with `ArrayList<String>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`plain` is accepted at both revisions. A conditional in place of the switch, `one(b ? one(\"\") : one(\"\"))`, is reported at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "For `inner`, a direct return has the same limitation already: `return id(new ArrayList<>());` is reported at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "`inferCallType` infers with the target it is given only if no result is cached: `if (result == null) { // have not yet attempted inference for this call` (`GenericsChecks.java:1433`). The enclosing run caches its result for every call in `allCalls` (`GenericsChecks.java:1526-1530`).",
+     "basis": "fact"
+    },
+    {
+     "text": "With the target lookup for calls extended to arrow bodies and `yield` values, which corrects the reproducer of F4, `outer` and `inner` are still reported.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The check has to compare a result with a type inferred from the switch's target, nested type arguments included. Where the cached joint solution does not carry the nested nullness of that target, either infer the result again from the target or skip the comparison of its inferred type arguments. Finding the target in one place (F40) does not change these cases, because the cached solution is returned before the target is read.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static <Z extends @Nullable Object> Z id(Z z) { return z; }\n  static <Z extends @Nullable Object> List<Z> one(Z z) { return new ArrayList<>(); }\n\n  List<List<@Nullable String>> plain() { return one(one(\"\")); } // no error\n  // current: \"Switch expression must have type List<@Nullable String> but the\n  //          sub-expression has type List<String>\"; expected: no error\n  List<List<@Nullable String>> outer(int k) { return one(switch (k) { default -> one(\"\"); }); }\n  List<@Nullable String> inner(int k) { return switch (k) { default -> id(one(\"\")); }; }\n}"
+   },
+   "suggestion": null,
+   "retest": "`outer` and `inner` report nothing, also with `new ArrayList<>()` as the innermost expression and with the outer call passed to a method that takes `List<List<@Nullable String>>`. `List<List<@Nullable String>> l = one(switch (k) { default -> strings(); });`, where `strings()` returns `List<String>`, is still reported.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F35",
+   "title": "A conditional or switch that initializes a `var` local gets javac's type, so the nested `@Nullable` of its results is lost",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2818,
+    "end_line": 2818,
+    "symbol": "GenericsChecks.getConditionalOrSwitchExpressionType",
+    "in_diff": false
+   },
+   "problem": "Without a target, the type of the expression should come from its results. Correct code is rejected when the local is used, and an unsafe dereference of an element is missed.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: both the base and the head report `incompatible types: List<String> cannot be converted to List<@Nullable String>` for `conditional` and `switched`, and nothing for `missed`. `plain` is accepted at both, and `for (var s : b.values()) { s.length(); }` is reported at both as `dereferenced expression 's' is @Nullable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The fallback is `return typeOrNullIfRawNonArray(ASTHelpers.getType(tree));` (`GenericsChecks.java:2818`), and `inferConditionalExpressionType` has the same one.",
+     "basis": "fact"
+    },
+    {
+     "text": "A conditional or switch whose results are of static types, such as `nulls()` with the declared return type `List<@Nullable String>`, keeps its annotations; those that a receiver such as `Box<String>` supplies are lost.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "For a conditional or switch without a target, take the nested nullness from the types of its results where they agree, and treat it as unspecified where they do not. No lookup of a target helps here, because there is none.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Box<T> { List<@Nullable T> values() { return new ArrayList<>(); } }\n  static void take(List<@Nullable String> l) {}\n\n  void plain(Box<String> b) { var x = b.values(); take(x); } // no error\n  // current: \"List<String> cannot be converted to List<@Nullable String>\"; expected: no error\n  void conditional(Box<String> b, boolean f) { var x = f ? b.values() : b.values(); take(x); }\n  void switched(Box<String> b, int k) { var x = switch (k) { default -> b.values(); }; take(x); }\n  // current: no error; expected: dereferenced expression 's' is @Nullable\n  void missed(Box<String> b, boolean f) { for (var s : f ? b.values() : b.values()) { s.length(); } }\n}"
+   },
+   "suggestion": null,
+   "retest": "`conditional` and `switched` report nothing, `missed` reports the dereference, and a `switch` in place of the conditional in `missed` does too.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F36",
+   "title": "An explicitly typed lambda passed to a `@NullUnmarked` method is checked against the type arguments that method writes",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness,compatibility",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3378,
+    "end_line": 3386,
+    "symbol": "GenericsChecks.checkTypeParameterNullnessForExplicitLambdaParameters",
+    "in_diff": false
+   },
+   "problem": "The check skips an unmarked functional interface method but not an unmarked method that supplies the interface's type arguments, so a parameter type that agrees with the legacy code in practice is rejected.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: both the base and the head report `Parameter has type List<String>, but overridden method has parameter type List<@Nullable String>` for `explicit`, and nothing for `implicit`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The Javadoc says that a parameter of a \"lambda whose functional interface method is in {@code @NullUnmarked} or unannotated code\" is not checked, and the condition at `GenericsChecks.java:3379-3380` tests only that method.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Compare only where marked code writes the type arguments of the lambda's target or supplies them through a type variable, which is the decision F31 needs for method references. Once the target carries that state (F39), this check reads it.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  interface Sink<X extends @Nullable Object> { void accept(X x); }\n  @NullUnmarked static class Legacy {\n    static void sink(Sink<List<@Nullable String>> s) {}\n  }\n\n  void implicit() { Legacy.sink(l -> {}); }\n  // current: \"Parameter has type List<String>, but overridden method has parameter type\n  //          List<@Nullable String>\"; expected: no error\n  void explicit() { Legacy.sink((List<String> l) -> {}); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`explicit` reports nothing, and neither does the same lambda passed to an unmarked constructor or assigned to an unmarked field. The lambda passed to a marked method that takes `Sink<List<@Nullable String>>` is still reported.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F37",
+   "title": "A lambda or method reference that returns null is accepted as a direct argument of an unmarked method but rejected as a conditional or switch result, a constructor argument, or a field value",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture,least-surprise",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 4940,
+    "end_line": 4945,
+    "symbol": "GenericsChecks.passingLambdaOrMethodRefWithGenericReturnToUnmarkedCode",
+    "in_diff": false
+   },
+   "problem": "The nullness of `String` in the unmarked `Source<String>` is unspecified in all of these positions.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: the base and the head report the same. `argument` is accepted; `conditional` (both arms), `constructor`, and `field` report `returning @Nullable expression from method with @NonNull return type`. A method reference to a method that returns `@Nullable String` gives the same pattern with `referenced method returns @Nullable, but functional interface method ... returns @NonNull`, and so does a switch in place of the conditional.",
+     "basis": "fact"
+    },
+    {
+     "text": "The method decides by the parent alone: `if (parentOfLambdaTree instanceof MethodInvocationTree methodInvocationTree) {` (`GenericsChecks.java:4941`). A constructor call, an assignment, and a conditional or switch between the lambda and the call are not looked through.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Ask which declaration supplies the target of the lambda or reference, through conditional and switch results, and whether it is unmarked, instead of testing for a method call as the direct parent. Once the target carries that state (F39), this method reads it.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  interface Source<X extends @Nullable Object> { X get(); }\n  @NullUnmarked static class Legacy {\n    static Source<String> field;\n    Legacy(Source<String> s) {}\n    static void take(Source<String> s) {}\n  }\n\n  void argument() { Legacy.take(() -> null); } // no error\n  // current: \"returning @Nullable expression from method with @NonNull return type\";\n  // expected: no error\n  void conditional(boolean b) { Legacy.take(b ? () -> null : () -> null); }\n  void constructor() { new Legacy(() -> null); }\n  void field() { Legacy.field = () -> null; }\n}"
+   },
+   "suggestion": null,
+   "retest": "`conditional`, `constructor`, and `field` report nothing, and neither do `Legacy.take(switch (k) { default -> () -> null; })` and `Legacy.take(b ? Test::nullable : Test::nullable)`. The same expressions with a marked method that takes `Source<String>` are still reported.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F38",
+   "title": "An implicitly typed lambda parameter keeps javac's instantiation, so `stream.map(b -> b.values()).forEach(x -> take(x))` gets a false mismatch",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": null,
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1067,
+    "end_line": 1084,
+    "symbol": "GenericsChecks.getInferredLambdaParameterType",
+    "in_diff": false
+   },
+   "problem": "The parameter's type lost the nested `@Nullable` that `values()` returns, and it is then compared as if it were known. The equivalent `forEach(Test::take)` is accepted.",
+   "evidence": [
+    {
+     "text": "Compiled in JSpecify mode with `OnlyNullMarked=true`: both the base and the head report `incompatible types: List<String> cannot be converted to List<@Nullable String>` for `lambda`, and nothing for `reference`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`forEach` is an unmarked method, so its arguments are not checked and no target is stored for the lambda (`NullAway.java:2577`). The parameter then has javac's type. The false error also appears where the receiver's type is written: `void declared(Stream<List<@Nullable String>> s) { s.forEach(x -> take(x)); }`, at both revisions.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the lambda's target recovered by `getTargetTypeFromParentContext` where `getInferredLambdaParameterType` finds no stored type, `declared` is accepted, but `lambda` is still reported: the inferred type of `l.stream().map(b -> b.values())` has itself lost the `@Nullable`. `reference` is accepted only because `Consumer` is unmarked; with a marked functional interface the head reports the reference too (F32).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Two things are needed. Recover the lambda's target from the call before its parameter's type is read, which settles receivers with a written type such as `Stream<List<@Nullable String>>`. For a receiver whose type was inferred, as in the reproducer, treat the nested nullness that comes only from javac's instantiation as unspecified, also when the parameter is used as a value, or make inference keep the `@Nullable` of the lambda result. The first alone does not fix the reproducer.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Box<T> { List<@Nullable T> values() { return new ArrayList<>(); } }\n  static void take(List<@Nullable String> l) {}\n  void reference(List<Box<String>> l) { l.stream().map(b -> b.values()).forEach(Test::take); } // no error\n  // current: \"List<String> cannot be converted to List<@Nullable String>\"; expected: no error\n  void lambda(List<Box<String>> l) { l.stream().map(b -> b.values()).forEach(x -> take(x)); }\n}"
+   },
+   "suggestion": null,
+   "retest": "`lambda` reports nothing, and neither do the block form `x -> { take(x); }` and `s.forEach(x -> take(x))` for a parameter `Stream<List<@Nullable String>> s`.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F39",
+   "title": "Whether a target's type arguments have a specified nullness is decided at 14 places from different facts, and ten of them get it wrong",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C1",
+   "family": "FAM1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2862,
+    "end_line": 2863,
+    "symbol": "GenericsChecks.TargetTypeAndAssignmentKind",
+    "in_diff": false
+   },
+   "problem": "Each place tests one of: the called method, the assigned symbol, the functional interface method, or nothing. None asks which declaration wrote the type argument, or whether javac's instantiation kept its annotations, so fixing one check leaves the next one wrong.",
+   "evidence": [
+    {
+     "text": "No unmarked declaration considered: a conditional or switch result, a lambda or method reference argument, and a reference or explicitly typed lambda in a field assignment are compared with `List<String>` that an unmarked method or field writes.",
+     "basis": "fact"
+    },
+    {
+     "text": "Instantiation taken as known: `stream.map(Box::values)`, `id(switch (k) { default -> b.values(); })`, and `run(() -> flag ? box.values() : box.values())`, where `values()` returns `List<@Nullable T>`, are compared with a `List<String>` that has lost the `@Nullable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The target types travel as a bare `Type`: `TargetTypeAndAssignmentKind` holds a type and `assignedToLocal`, and `inferredPolyExpressionTypes` maps a tree to a `Type`. Neither can say that the nested nullness is unknown.",
+     "basis": "fact"
+    },
+    {
+     "text": "New at the head: the wrong checks of switch results, of results returned from a lambda, of references passed or assigned to unmarked code, and of `stream.map(Box::values)`. Already wrong at the base: explicitly typed lambdas passed to unmarked code, lambdas and references that return null outside a direct method argument, implicitly typed lambda parameters, and a reference that is the only argument of a marked generic method.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Let the recovered target carry, beside its type, whether the nullness of its type arguments is specified: extend `TargetTypeAndAssignmentKind`, and store that state with the type in `inferredPolyExpressionTypes`. Set it once, where the target is recovered or an inferred type is stored. It is unspecified for a type argument that an unmarked method, constructor, field, or interface method writes, and for one that stands for a type variable instantiated by javac, in the call itself or in a receiver whose type was inferred, unless an argument's type restored its annotations. It is specified where marked code writes it, also where it reaches an unmarked declaration through a type variable, as in `Supplier<List<String>>`. The checks of conditional and switch results, lambda results, and method references then compare, and report an inference failure, only where it is specified.\n\nTwo of the sites this change has to settle need more than the target's state. `GenericsChecks.java:3159-3199` also compares the parameter types of the referenced method, whose own declaration may be unmarked (F7). `GenericsChecks.java:1880-1882` needs a decision on which constraints of a reference joint inference keeps, or a narrower commit message (F8).\n\nSites wrong at the head that this change should settle: `GenericsChecks.java:1550-1566`, `GenericsChecks.java:1880-1882`, `GenericsChecks.java:2762-2783`, `GenericsChecks.java:2920-2929`, `GenericsChecks.java:3101-3104`, `GenericsChecks.java:3159-3199`, `GenericsChecks.java:3245-3250`. Sites in older code that can follow separately: `GenericsChecks.java:1067-1084` (F38, where a value's type and not only a target has to carry the state), `GenericsChecks.java:3378-3386` (F36), `GenericsChecks.java:4940-4945` (F37). Sites that are right for the declaration they test: `NullAway.java:608-611`, `NullAway.java:1438`, `NullAway.java:2577`, `GenericsChecks.java:3353-3357`.\n\nIf that is too large for this change, leave conditional and switch results, lambda results, and method references unchecked where an unmarked declaration supplies the target or the target's nested annotations come only from javac's instantiation of a type variable, and no longer announce the errors for `Supplier` that this drops.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With one unmarked method that takes `Source<List<String>>`, none of `Test::nulls`, `() -> b ? nulls() : nulls()`, and `b ? Test::nulls : Test::nulls` is reported as its argument; each is still reported as the argument of a marked method that takes `Source<List<String>>`. `stream.map(Box::values)`, `id(switch (k) { default -> b.values(); })`, and `optional.map(v -> flag ? v : other)` with `List<@Nullable String>` values report nothing. A switch whose result is `List<@Nullable String>` is still reported as the argument of a marked method that takes `List<String>`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F40",
+   "title": "The target type of an expression is computed at 12 places that handle different parents, and eight of them give a wrong or incomplete target",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C3",
+   "family": "FAM2",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2886,
+    "end_line": 2893,
+    "symbol": "GenericsChecks.getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "The same expression gets a different target depending on whether a check, a generic call, a returned value, or a lambda asks for it. A parent handled in one place is missing in another, which gives false mismatches in compatible code.",
+   "evidence": [
+    {
+     "text": "`getTargetTypeFromParentContext` climbs through conditionals, `yield`, arrow bodies, and lambda returns. `getDirectCallContextForInference` handles a conditional parent (`GenericsChecks.java:4084`) but no `CaseTree`, `YieldTree`, or lambda parent, and has its own copies of the return, method argument, and constructor argument cases.",
+     "basis": "fact"
+    },
+    {
+     "text": "`checkTypeParameterNullnessForFunctionReturnType` recovers the instantiated target for a returned lambda (`GenericsChecks.java:2548`) but infers and compares other values with the declared `formalReturnType` (`GenericsChecks.java:2565-2582`).",
+     "basis": "fact"
+    },
+    {
+     "text": "Inputs that get a false error at these places at the head: `switch (k) { default -> (new ArrayList<>()); }`, `() -> b ? new ArrayList<>() : new ArrayList<>()` for an interface that returns `List<E>`, `t.set(b ? () -> nulls() : () -> nulls())`, `one(switch (k) { default -> one(\"\"); })`, and `var x = f ? b.values() : b.values()` where `x` is used.",
+     "basis": "fact"
+    },
+    {
+     "text": "`addPolyNullResultConstraintsFromDirectAssignmentContext` lists the same parents and also leaves out switch results. No failing input was found, since the built-in PolyNull models link only the top-level nullness of a result.",
+     "basis": "inference"
+    },
+    {
+     "text": "The base revision already reports false errors for `var x = f ? b.values() : b.values()`, for lambdas as conditional arms, and for a conditional used as a condition. The false errors for switch results and for conditionals returned from a lambda are new at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `getDirectCallContextForInference` asking `getTargetTypeFromParentContext` for a call below a conditional, arrow body, `yield`, or lambda, the first of these inputs is accepted and `:nullaway:test` passes. `one(switch (k) { default -> one(\"\"); })` is still reported, and `() -> new ArrayList<>()` for an interface that returns `List<E>` becomes a false error until `checkTypeParameterNullnessForFunctionReturnType` compares with the instantiated type as well.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Make `getTargetTypeFromParentContext` the only place that maps an expression's parent to its target, for calls, lambdas, and references as well as for conditionals and switches. `getDirectCallContextForInference`, `checkTypeParameterNullnessForFunctionReturnType`, `addPolyNullResultConstraintsFromDirectAssignmentContext`, and `getTreeType` for a lambda should ask it instead of repeating the parent cases. For a lambda's results, the inference of a returned call and the comparison of its type have to switch together (F3). The lookup has to stop at a condition (F5), and say when a target exists but is not known yet. A target whose nested nullness is unspecified (F39) serves inference but is not compared.\n\nThree sites need more than the lookup. At `GenericsChecks.java:3091-3108` the type that inference stored must not hide the call's final formal parameter type (F6). At `GenericsChecks.java:2774-2783` a cached joint inference result must not hide the target (F34). At `GenericsChecks.java:2818` there is no target, and the type should come from the results; that case is older than this change and can follow separately (F35).\n\nThe other sites that are wrong or incomplete today: `GenericsChecks.java:803-808`, `GenericsChecks.java:2565-2582`, `GenericsChecks.java:2980-3009`, `GenericsChecks.java:4014-4125`, `GenericsChecks.java:4306-4311`. Sites that are right: `GenericsChecks.java:1106-1150`, `GenericsChecks.java:1818-1893`, `GenericsChecks.java:2886-2965`, `GenericsChecks.java:3018-3030`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "For the target `List<@Nullable String>`, `new ArrayList<>()` is accepted as a direct value, in parentheses, as a conditional arm, as an arrow body with and without parentheses, as a `yield` value, and as the result of a lambda, directly or as a conditional arm, for an interface that returns `List<E>` with `E` as `@Nullable String`. `one(switch (k) { default -> new ArrayList<>(); })` with target `List<List<@Nullable String>>` is accepted too. A value of type `List<String>` is reported in each of these positions; as the direct result of a lambda it may stay unreported if the Javadoc of `checkTypeParameterNullnessForFunctionReturnType` says so, as F3 allows.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "An inference failure of one type variable hides an independent mismatch on a parameter typed by another",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness,comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/NullAway.java",
+    "side": "new",
+    "start_line": 1102,
+    "end_line": 1105,
+    "symbol": "NullAway.checkParamOverriding",
+    "in_diff": true
+   },
+   "problem": "With `WarnOnGenericInferenceFailure` on, the user sees the second error only after fixing the first.",
+   "evidence": [
+    {
+     "text": "With `-XepOpt:NullAway:WarnOnGenericInferenceFailure=true`, the head reports for `both` only `inference failure: type variable U is constrained to be @Nullable, but its upper bound requires it to be @NonNull`. The base revision reports `parameter a of referenced method is @NonNull, but parameter in functional interface method ... is @Nullable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`swapped` behaves the same. With `List<String>` as the first type argument, so that `U` is inferred, the head reports the mismatch on `a`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The condition tests only that the parameter's type is some type variable of the method. The Javadoc gives as the reason that \"that check would repeat the failure\" (`NullAway.java:945-947`, repeated at 1564-1566).",
+     "basis": "fact"
+    },
+    {
+     "text": "With the failed variable kept in the cached failure and only parameters of that variable skipped, here and in the nested check, the reproducer reports both errors and `:nullaway:test` passes, including the tests for duplicate reports.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Skip the parameter only when its own type variable is the one that failed and the parameter has no explicit `@NonNull`. `UnsatisfiableConstraintsException.getTypeVariable()` gives the variable; the cached `InferenceFailure` has to keep it. `containsMethodTypeVariable` in `inferAndCheckMethodReferenceNullability` needs the same test.",
+   "reproducer": {
+    "language": "java",
+    "code": "// with -XepOpt:NullAway:WarnOnGenericInferenceFailure=true\n@NullMarked class Test {\n  interface Two<X extends @Nullable Object, Y extends @Nullable Object> { void apply(X x, Y y); }\n  static <A extends @Nullable Object, U> void both(List<U> b, @NonNull A a) {}\n  static <T, U> void swapped(List<U> b, T a) {}\n  // current:  only the inference failure of U\n  // expected: also \"parameter a of referenced method is @NonNull\"\n  void test() { Two<List<@Nullable String>, @Nullable String> t = Test::both; }\n  void testSwapped() { Two<List<@Nullable String>, @Nullable String> t = Test::swapped; }\n}"
+   },
+   "suggestion": null,
+   "retest": "`test` and `testSwapped` each report both the failure of `U` and the mismatch on `a`. A reference whose only mismatch is on the failed variable still reports once.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "Inference failures name the declaration of a foreign type variable only when a method declares it, not when a class or constructor does",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "architecture,telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1597,
+    "end_line": 1601,
+    "symbol": "GenericsChecks.inferenceFailureMessage",
+    "in_diff": true
+   },
+   "problem": "A failure in a nested diamond is reported on the enclosing call as a bare `T`. Where the called method also declares a `T`, the message reads as a claim about that one.",
+   "evidence": [
+    {
+     "text": "With `WarnOnGenericInferenceFailure=true`, both revisions report, on the `id(` line, `inference failure: type variable T is constrained to be @Nullable, but its upper bound requires it to be @NonNull`. `id` declares `<T extends @Nullable Object>`; the failing `T` belongs to `NonNullBox`. For `id(Mk.make(nullable()))` the head says `type variable Q of Test.Mk.make`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The condition is `owner.getKind() == ElementKind.METHOD && !owner.equals(reportedMethod)`; the owner of a diamond's variable is a class.",
+     "basis": "fact"
+    },
+    {
+     "text": "Also unqualified at the head: `T` of `NonNullBox` in `new Box<>(new NonNullBox<>(nullable()))`, reported on the outer constructor, and `Q` of the constructor `<Q> Tagged(P p, Q q)` in `id(new Tagged<>(\"\", nullable()))`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name the declaration whenever the failed variable is not one that the reported call infers; for a variable of a class or a constructor, name the class. A diamond reported at its own call keeps the short form, also for an anonymous class, whose constructor belongs to another class than the variable. The reproducer's message becomes: `inference failure: type variable T of Test.NonNullBox is constrained to be @Nullable, but its upper bound requires it to be @NonNull`.",
+   "reproducer": {
+    "language": "java",
+    "code": "// with -XepOpt:NullAway:WarnOnGenericInferenceFailure=true\n@NullMarked class Test {\n  static class NonNullBox<T> { NonNullBox(T t) {} }\n  static <T extends @Nullable Object> T id(T t) { return t; }\n  static @Nullable String nullable() { return null; }\n  void test() {\n    // current:  type variable T is constrained to be @Nullable, ...\n    // expected: type variable T of Test.NonNullBox is constrained to be @Nullable, ...\n    id(\n        new NonNullBox<>(nullable()));\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "The reproducer's message names `Test.NonNullBox`, and so does the one for `new Box<>(new NonNullBox<>(nullable()))` on the outer constructor. A conflicting-constraints failure in a nested diamond names its class too. `new NonNullBox<>(nullable())` on its own, and the same with an anonymous class body, keep the short form.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F12",
+   "title": "Finding each result's path with `TreePath.getPath` rescans the switch from its start, so checking a switch is quadratic in its number of cases",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "performance",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2774,
+    "end_line": 2775,
+    "symbol": "checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "For each result, the search walks the selector and the full bodies of all earlier cases, lambda and anonymous-class bodies included. The cost is small for ordinary switches but quadruples each time the case count doubles.",
+   "evidence": [
+    {
+     "text": "`TreePath resultPath = castToNonNull(TreePath.getPath(state.getPath(), result));` (`GenericsChecks.java:2775`) runs inside `for (ExpressionTree result : results)`. `GenericsChecks.java:1860` has the same call in the loop over switch results during constraint generation.",
+     "basis": "fact"
+    },
+    {
+     "text": "Timer around both call sites at the head, for the reproducer: 55 ms at 1000 cases, 137 ms at 2000, 461 ms at 4000. With the 2000-case switch passed to a generic method, both sites run: 6003 calls, 371 ms.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base, the conditional arms' paths were built with `pathWithLeaf(state.getPath(), truePartTree)`, which does not scan the tree, and switch results were not checked.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AGENTS.md`, Performance: \"NullAway must not repeat work on the same input once per lookup, nesting level, or link of a chain when its cost grows with the code it checks\".",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Build the result paths in the one traversal that already finds the results: have `getSwitchExpressionResults` return a path per result (for example with a `TreePathScanner` started at the switch's path), and use those paths at both call sites. For conditional arms, extend the current path by the arm directly, as the code did before.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Generate with N = 1000, 2000, 4000 cases and compile in JSpecify mode.\nList<String> m(int k, List<String> a, List<String> b) {\n  List<String> r = switch (k) {\n    case 0 -> a;\n    case 1 -> a;\n    // ... N cases\n    default -> b;\n  };\n  return r;\n}\n// current: time in TreePath.getPath is 55, 137, 461 ms at 1000, 2000, 4000 cases\n// expected: path construction linear in the size of the switch"
+   },
+   "suggestion": null,
+   "retest": "The number of tree nodes visited to obtain all result paths grows linearly when the number of cases doubles, both for a switch assigned to a typed local and for a switch passed as an argument to a generic method. A test that counts the traversal work and asserts this fails at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "A conditional or switch argument's target is recomputed through the whole receiver chain even when its type is already cached",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "performance",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2764,
+    "end_line": 2770,
+    "symbol": "checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "Checking the enclosing non-generic call has already stored the argument's formal parameter type. The visit to the conditional then resolves the invoked method again, which walks every receiver link, and discards the resulting type. In a fluent chain this adds a second quadratic walk, and nested conditionals in one argument each add another.",
+   "evidence": [
+    {
+     "text": "`GenericsChecks.java:2764-2765` calls `getTargetTypeFromParentContext` before anything reads the cache. For an argument, that calls `getInvokedMethodTypeAtCall` (`GenericsChecks.java:2945`), which computes the receiver's type. `compareGenericTypeParameterNullabilityForCall` has already stored the target at 3103.",
+     "basis": "fact"
+    },
+    {
+     "text": "Executions of `getInvokedMethodTypeAtCall` at the head for the reproducer: 3777 with 50 links and 60102 with 200. With `.add(a)` instead of the conditional: 2502 and 40002. The differences, 1275 and 20100, are n(n+1)/2.",
+     "basis": "fact"
+    },
+    {
+     "text": "One argument of 50 nested conditionals on a single call gives 52 executions, against 2 for a plain argument.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base, the recovery read `ASTHelpers.getType(parentInvocation.getMethodSelect())` and did not call `getInvokedMethodTypeAtCall`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The time is small at these sizes. `AGENTS.md`, Performance: \"NullAway must not repeat work on the same input once per lookup, nesting level, or link of a chain when its cost grows with the code it checks\".",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Read the cached type first and recover the target only when there is none. The check also needs `assignedToLocal`, which is always false for a call argument and otherwise depends only on the kind of the enclosing assignment, so it can be determined without resolving the invoked method's type.",
+   "reproducer": {
+    "language": "java",
+    "code": "static class B<X extends @Nullable Object> {\n  B<X> add(List<X> l) { return this; }\n}\nstatic <X extends @Nullable Object> B<X> mk(X x) { return new B<X>(); }\n\nvoid m(boolean c, List<String> a, List<String> b) {\n  mk(\"\").add(c ? a : b).add(c ? a : b); // ... 50 links\n}\n// current: getInvokedMethodTypeAtCall runs 3777 times\n// expected: 2502 times, as with .add(a) or before the change"
+   },
+   "suggestion": null,
+   "retest": "For a 50-link chain of `.add(c ? a : b)`, `getInvokedMethodTypeAtCall` runs no more often than for the same chain with `.add(a)`. The same holds when each argument is a nested conditional such as `.add(c ? a : (c ? b : a))`. A test that counts this work fails at the reviewed head.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "`inferConditionalExpressionType` and `getOutermostConditionalExpressionPath` duplicate the new shared target recovery and can be removed",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2795,
+    "end_line": 2813,
+    "symbol": "getConditionalOrSwitchExpressionType",
+    "in_diff": true
+   },
+   "problem": "Conditional expressions take one path and switch expressions the other, so a later fix to target recovery has to be made in both.",
+   "evidence": [
+    {
+     "text": "With `inferConditionalExpressionType`, `getOutermostConditionalExpressionPath`, and `getTargetTypeForConditionalExpression` removed as proposed (1 line added, 92 removed), `:nullaway:test` passes.",
+     "basis": "fact"
+    },
+    {
+     "text": "The last caller of `getOutermostConditionalExpressionPath` (nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4085) passes the result to `getTargetTypeForConditionalExpression`, which calls `getTargetTypeFromParentContext`, and that starts with `getEnclosingResultExpressionPath`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Switch expressions already reach the same callers through `getTreeType` alone.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "In the conditional branch of the call-context lookup at line 4085, call `getTargetTypeFromParentContext(exprParent, parentPath, state, calledFromDataflow)`. Drop the conditional branches of `getTypeForRhsOfAssignment` and `checkTypeParameterNullnessForFunctionReturnType`, whose `getTreeType` path gives the same type, and delete the three unused helpers.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Conditional and switch expressions obtain their type through one method, the climb to the outermost result expression exists once, and `:nullaway:test` passes.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "The commit messages do not say that a method reference assigned to a variable or field, or returned, is now rejected for nested nullability, and one says that switch results were rejected before",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": "C2",
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "In JSpecify mode, code that compiled without NullAway errors fails on upgrade, and the text gives neither the condition nor the error.",
+   "evidence": [
+    {
+     "text": "With `interface Sup<R extends @Nullable Object> { R get(); }` and `static List<@Nullable String> nv()`, the base reports nothing for `Sup<List<String>> s = M::nv;`, a field initializer, an assignment to the field, or `return M::nv;`. The head reports each with `referenced method returns List<@Nullable String>, but functional interface method returns List<String>, which has mismatched type parameter nullability`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit e8cf3687: \"Apply the same checks to assignments, arguments, and returns while preserving joint inference results.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit c3e0bb09: \"Check each result against that target so incompatible ordinary values remain rejected.\" The base accepts `List<String> r = switch (k) { default -> n; };` for a `List<@Nullable String> n`, also as a return value and as an argument; the head rejects all three. Commit b15066de: \"JSpecify mode now checks each switch-expression result against the switch's target type\".",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit 1fe3335a on the target branch opens with \"**Breaking changes.** Projects in JSpecify mode that read a `@Nullable` array element after a null test get new errors\", so breaks lead the text in this repository's recent history.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Put the new errors first, one line each with the condition and the text: method references in assignments, initializers, and returns (`referenced method returns ...` and `parameter type of referenced method is ...`); switch results (`Switch expression must have type ... but the sub-expression has type ...`); and conditional or switch expressions returned from a lambda. Replace \"remain rejected\" with \"are now rejected\".",
+   "reproducer": {
+    "language": "java",
+    "code": "interface Sup<R extends @Nullable Object> { R get(); }\nstatic List<@Nullable String> nv() { return new ArrayList<>(); }\n\nSup<List<String>> field = M::nv;               // base: no error, head: error\nSup<List<String>> returned() { return M::nv; } // base: no error, head: error"
+   },
+   "suggestion": null,
+   "retest": "The text that lands with the change opens with the new errors, including the one for a method reference in an assignment, an initializer, and a return, and nowhere says that incompatible switch results were rejected before.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "The commit messages do not state the false positive of issue #2063 that the change fixes, and record review rounds and undone steps instead",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": "C2",
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "This review takes the description from the commit messages. As the body of the squash commit they would not lead a maintainer or a user who searches for the error to the symptom or the issue, and \"F8 in the PR #2080 review\" means nothing in `git log`.",
+   "evidence": [
+    {
+     "text": "Over `git log 26e047d6..158d0ff2 --format=%B`, `2063` matches only merge subjects such as \"Merge branch 'master' into issue-2063\", and `fixes` and `closes` match nothing. The first commit's message is \"WIP\".",
+     "basis": "fact"
+    },
+    {
+     "text": "With `JSpecifyExperimental=true`, the base reports `register(Mono::from)` with `parameter type of referenced method is Publisher<? extends T>, but parameter in functional interface method has type Publisher<?>, which has mismatched type parameter nullability`; the head reports nothing.",
+     "basis": "fact"
+    },
+    {
+     "text": "Sixteen messages carry a line such as \"Address F8 in the PR #2080 review\"; others are \"fix bad merge\", \"another comment\", and \"address review comment\". Commit b15066de changes no file and tells its author to \"Update the PR title and description to cover the new warnings\".",
+     "basis": "fact"
+    },
+    {
+     "text": "Statements that no longer hold at the head: e8cf3687 says it updates \"the varargs assignment test to expect the newly detected element mismatch\", while `JSpecifyVarargsTests` expects no error for `NullableElementsFi elementsRef = Test::take;`; bafd2e58 adds a JUnit patch that 1453af90 reverts.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AGENTS.md`: \"the description becomes the body of the single commit that lands on the target branch, so write it as the commit message for all the changes in the PR.\" `.github/PULL_REQUEST_TEMPLATE.md` asks for the issue number in the description.",
+     "basis": "fact"
+    },
+    {
+     "text": "The description on the platform was not read. Where it already does this, nothing is left to do.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Write one body for the whole change. Open with the problem, for example: \"A generic method reference passed inline to a non-generic method, as in `register(Mono::from)`, is rejected with `parameter type of referenced method is Publisher<? extends T>, but parameter in functional interface method has type Publisher<?>, which has mismatched type parameter nullability`, although assigning the reference to a local first is accepted.\" Then the approach (a reference is checked when it is visited, after its target and any enclosing inference are known), the other outcomes, and what is not changed. Leave out review item numbers, test and mutation runs, and superseded steps, and end with `Fixes #2063` if the change closes the issue.",
+   "reproducer": {
+    "language": "java",
+    "code": "// JSpecify mode, -XepOpt:NullAway:JSpecifyExperimental=true\nstatic <T extends @Nullable Object> Mono<T> from(Publisher<? extends T> source) { ... }\nstatic void register(Fn<Publisher<?>, Object> adapter) {}\n\nvoid inline() { register(Mono::from); } // base: mismatched type parameter nullability; head: no error"
+   },
+   "suggestion": null,
+   "retest": "The text used for the squash commit states the inline generic method reference symptom with its error, references #2063, and describes the merged code once, without review item numbers, validation runs, or statements the head contradicts.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "No test covers the new mismatch warning for plain values in a conditional or switch returned from a lambda",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericsTests.java",
+    "side": "new",
+    "start_line": 1157,
+    "end_line": 1165,
+    "symbol": "GenericsTests.conditionalAndSwitchResultsCheckNestedNullability",
+    "in_diff": true
+   },
+   "problem": "The commit messages announce this warning with two examples, but the check can stop reporting these values and the suite stays green.",
+   "evidence": [
+    {
+     "text": "Commit b15066de: \"Conditional and switch expressions returned from a lambda are now checked against the functional interface's return type, so these also report nested nullability mismatches\", followed by `Supplier<List<String>> conditional = () -> flag ? nullableElements : nonNullElements;` and the same with `switch`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The tests that return a switch from a lambda are `switchInLambda`, `switchYieldInLambda`, and `switchInBlockLambda` (GenericMethodLambdaOrMethodRefArgTests.java:303-311). All three return the compatible reference `Test::nullableElements` and expect no diagnostic.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `checkConditionalOrSwitchResults` changed to return early when the expression is returned from a lambda, `./gradlew :nullaway:test :jdk-recent-unit-tests:test` passes (run together with the mutations of F18 and F19), and the diagnostics of the reproducer disappear.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head reports the expected diagnostic on each method of the reproducer; the base reports none.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add both cases, each beside a compatible counterpart, to `conditionalAndSwitchResultsCheckNestedNullability`. An interface declared in the test source is marked under the test's configuration, which `java.util.function.Supplier` is not, so the cases hold whatever F1 decides for unmarked interfaces.",
+   "reproducer": {
+    "language": "java",
+    "code": "interface Source<E extends @Nullable Object> { E get(); }\n\nSource<List<String>> conditionalInLambda(\n    boolean flag, List<@Nullable String> nullable, List<String> nonNull) {\n  // BUG: Diagnostic contains: Conditional expression must have type List<String> but the sub-expression has type List<@Nullable String>\n  return () -> flag ? nullable : nonNull;\n}\nSource<List<String>> switchInLambda(int selector, List<@Nullable String> nullable) {\n  // BUG: Diagnostic contains: Switch expression must have type List<String> but the sub-expression has type List<@Nullable String>\n  return () -> switch (selector) { default -> nullable; };\n}"
+   },
+   "suggestion": null,
+   "retest": "Tests expect the mismatch diagnostic for a plain value in a conditional and in a switch returned from a lambda, and fail when `checkConditionalOrSwitchResults` skips expressions returned from a lambda.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F18",
+   "title": "No test checks that a switch selector does not inherit the switch result target",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericsTests.java",
+    "side": "new",
+    "start_line": 1189,
+    "end_line": 1200,
+    "symbol": "GenericsTests.switchTargetsApplyOnlyToResultExpressions",
+    "in_diff": true
+   },
+   "problem": "The Javadoc names selectors, labels, and guards; the tests cover only labels and guards. A target that leaks into a selector would report a false mismatch on valid code.",
+   "evidence": [
+    {
+     "text": "GenericsChecks.java:2878: \"Switch selectors, labels, and guards do not inherit the switch result\". Lines 2975-2976 repeat it.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `getEnclosingResultExpressionPath` changed to climb from a selector to its switch, `./gradlew :nullaway:test :jdk-recent-unit-tests:test` passes (run together with the mutations of F17 and F19). The reproducer then reports two errors of the form `Conditional expression must have type Comparable<@Nullable Integer> but the sub-expression has type Integer`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The head reports nothing on the reproducer.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a boxed conditional selector to this test. As in `boxedConditionalGuardsDoNotInheritSwitchResultTargets`, the target must be a supertype of the selector type with different nested nullability; with `int` arms the leak stays silent.",
+   "reproducer": {
+    "language": "java",
+    "code": "void conditionalSelector(boolean flag, Integer first, Integer second,\n    @SuppressWarnings(\"NullAway\") Comparable<@Nullable Integer> result) {\n  // no diagnostic expected\n  result = switch (flag ? first : second) { default -> result; };\n}"
+   },
+   "suggestion": null,
+   "retest": "A test with a conditional selector of a boxed type expects no diagnostic, and fails when a selector takes the target of its switch.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F19",
+   "title": "No test recovers the target of a method reference yielded from a nested statement",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericMethodLambdaOrMethodRefArgTests.java",
+    "side": "new",
+    "start_line": 297,
+    "end_line": 302,
+    "symbol": "GenericMethodLambdaOrMethodRefArgTests.methodReferenceTargetsPreserveNullableTypeVariablesInCastsConditionalsAndSwitches",
+    "in_diff": true
+   },
+   "problem": "Every method reference that the tests yield is a direct statement of its case block. If recovery missed a `yield` inside an `if` or a loop, compatible references would again be reported as mismatches.",
+   "evidence": [
+    {
+     "text": "GenericsChecks.java:2997 states the case: \"A yield may occur inside blocks or other statements within its case.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "With the climb changed to give up when the `yield` is more than one block below its case, `./gradlew :nullaway:test :jdk-recent-unit-tests:test` passes (run together with the mutations of F17 and F18). The reproducer then reports `Switch expression must have type Supplier<List<@Nullable String>> but the sub-expression has type Supplier<List<String>>`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The base revision reports a false `incompatible types` error on the reproducer; the head reports nothing.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a `yield` inside an `if` to this test.",
+   "reproducer": {
+    "language": "java",
+    "code": "static void nestedYieldArgument(Test<String> target, int selector, boolean flag) {\n  // no diagnostic expected\n  target.accept(switch (selector) {\n    default -> {\n      if (flag) { yield target::nullableValues; }\n      yield target::nullableValues;\n    }\n  });\n}"
+   },
+   "suggestion": null,
+   "retest": "A test yields a compatible method reference from inside an `if` or a loop, expects no diagnostic, and fails when only a `yield` directly in the case block finds its switch.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F20",
+   "title": "`compatibleReference` passes a lambda, so no compatible method reference controls the two failure cases",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericInferenceErrorReportingTests.java",
+    "side": "new",
+    "start_line": 365,
+    "end_line": 367,
+    "symbol": "GenericInferenceErrorReportingTests.enclosingCallInferenceFailureNamesReferencedMethod",
+    "in_diff": true
+   },
+   "problem": "The case does not show what its name says: that a reference meeting the same target infers without a failure at the enclosing call.",
+   "evidence": [
+    {
+     "text": "Line 366 is `acceptList(values -> List.of(), \"\");`. The two reporting cases pass `Test::nonNullId` and `Test::idList`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `static <T extends @Nullable Object> List<@Nullable T> nullableElements(List<T> values)`, `acceptList(Test::nullableElements, \"\")` reports nothing at the head, while `acceptList(Test::idList, \"\")` on the same class reports the inference failure.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Pass a reference to a method whose return type meets the target, such as `nullableElements` in the evidence, and keep the lambda only under a name that says it is one.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The case named for a compatible reference passes a method reference and expects no diagnostic, or its name no longer says reference.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F21",
+   "title": "The comment explains inference for unmarked targets by annotations on type arguments, but the test it cites annotates the interface method's parameter and return type",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3167,
+    "end_line": 3168,
+    "symbol": "inferAndCheckMethodReferenceNullability",
+    "in_diff": true
+   },
+   "problem": "The comment that precedes it says that type arguments of such a target have unspecified nullness, so the two read as a contradiction, and a maintainer cannot tell which annotations inference has to keep.",
+   "evidence": [
+    {
+     "text": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericMethodLambdaOrMethodRefArgTests.java: the cited test targets `@NullUnmarked interface ExplicitNullableFn`, which has no type parameters and declares `@Nullable Object apply(@Nullable Object value);`.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3159: `Type arguments of an unmarked functional interface method have unspecified nullness`",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "    // Inference runs even for an unmarked target, because explicit @Nullable annotations on the\n    // parameter and return types of its interface method can constrain it; see the test",
+   "retest": "The comment names the annotations that the cited test uses, and does not contradict the comment on `unannotatedTarget`.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F22",
+   "title": "The Javadoc limits the `null` target to a generic call `whose inference is pending`, but the method returns `null` after inference has completed too",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2882,
+    "end_line": 2883,
+    "symbol": "getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "A maintainer who calls this method after inference would expect the inferred parameter type and get `null`; that type is only in `inferredPolyExpressionTypes`.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2932: `if (isCallNeedingInference(parentInvocation))` leads to `return new TargetTypeAndAssignmentKind(null, false);` with no lookup of a cached inference result.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2510: `isCallNeedingInference` is static and takes only the expression, so its answer does not change when inference completes.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * of a generic call whose type arguments are inferred, both before and after that inference;\n   * once it completes, {@link #inferredPolyExpressionTypes} holds the target. A {@code\n   * var}-declared local variable also supplies no target type; its type is inferred from the\n   * initializer.",
+   "retest": "The Javadoc gives a `null` condition that holds both before and after the enclosing call's inference.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F23",
+   "title": "The Javadoc says that javac computes the conditional's type parameter nullability, while the check uses the target type NullAway recovers from the context",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2731,
+    "end_line": 2732,
+    "symbol": "checkTypeParameterNullnessForConditionalExpression",
+    "in_diff": false
+   },
+   "problem": "javac's type is only the fallback, and the note sends a reader who debugs a mismatch to the wrong source of the type.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2753: the method it delegates to documents `their shared contextual type, preferring a cached inference result to the target recovered from the parent context`.",
+     "basis": "fact"
+    },
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2795: `getConditionalOrSwitchExpressionType` returns `ASTHelpers.getType(tree)` only after the cache and the parent context supply no type.",
+     "basis": "fact"
+    },
+    {
+     "text": "The sentence and the recovery both exist at the base; this change rewrites the method's body and leaves the sentence.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Replace the start of the paragraph with: \"Note that the type parameter nullability for <em>c</em> is that of its target type and reflects what is required of the surrounding context (an assignment, parameter pass, etc.).\"",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The Javadoc attributes the conditional's nullability to its target type, not to javac.",
+   "prior_thread": null,
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F24",
+   "title": "The Javadoc of the public result check does not say that it reports nothing without a target type or with a raw one",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2754,
+    "end_line": 2755,
+    "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+    "in_diff": true
+   },
+   "problem": "`Checks ... against their shared contextual type` leaves open what happens for a `var` initializer. A reader could expect the results to be compared with each other or with javac's type.",
+   "evidence": [
+    {
+     "text": "`GenericsChecks.java:2766-2773` returns when neither the context nor the cache supplies a target, and when the target is raw.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsTests.conditionalAndSwitchResultsCheckNestedNullability` relies on both: `switchWithoutTarget` assigns to `var`, and `rawSwitchReturn` returns a raw `List`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * cached inference result to the target recovered from the parent context. Checks nothing when no\n   * target type is available, as in the initializer of a {@code var} local, or when the target type\n   * is raw. Only called in JSpecify mode.",
+   "retest": "The Javadoc alone answers what the method does for `var result = switch (k) { default -> values; };` and for a raw target.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F25",
+   "title": "`allCalls` now also holds method references, which are not calls",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1497,
+    "end_line": 1500,
+    "symbol": "runInferenceForCall",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The change adds `allCalls.add(memberReferenceTree)` (`GenericsChecks.java:1881`) and explains the name in four comments, three of which switch to the word \"sites\".",
+     "basis": "fact"
+    },
+    {
+     "text": "The Java Language Specification defines method invocation expressions (15.12) and method reference expressions (15.13) as separate kinds of expression.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Rename the set and its parameters after what it holds, such as `inferenceSites`, in line with the existing `typeVarNullabilityForSite`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The name of the set covers both calls and method references.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F26",
+   "title": "`compatibleLocals` and `compatibleArguments` each hold two cases, against the rule of one method per case",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/GenericMethodLambdaOrMethodRefArgTests.java",
+    "side": "new",
+    "start_line": 622,
+    "end_line": 625,
+    "symbol": "GenericMethodLambdaOrMethodRefArgTests.nonGenericMethodReferenceNestedNullabilityAcrossContexts",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "AGENTS.md, Testing: \"with one method per case named for what it checks\".",
+     "basis": "fact"
+    },
+    {
+     "text": "`compatibleLocals` (lines 596-599) and `compatibleArguments` (lines 622-625) each combine a supplier and a consumer case. The incompatible and the return cases of the same test have one method each.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Split each into a supplier and a consumer method, like the incompatible cases beside them.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Each compatible supplier or consumer case in this test has a method of its own.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F27",
+   "title": "The `ReferenceEquality` comment on `getTargetTypeFromParentContext` still names case bodies, which only `getEnclosingResultExpressionPath` compares",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2885,
+    "end_line": 2885,
+    "symbol": "getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The only reference comparison in the method is `ASTHelpers.stripParentheses(arg) == argumentTree` (`GenericsChecks.java:2941`); the case-body comparison is at line 2996, in `getEnclosingResultExpressionPath`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  @SuppressWarnings(\"ReferenceEquality\") // Tree identity identifies arguments.",
+   "retest": "The comment names only what the annotated method compares by identity.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F28",
+   "title": "The step comment starts at `2.` although the change removed the comment for step 1",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 2899,
+    "end_line": 2899,
+    "symbol": "getTargetTypeFromParentContext",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The change deletes `// 1. Climb up to corresponding \"assignment-like\" context:` and keeps `// 2. We are at the right point in the tree now. Three cases:` with its labels `2a` to `2c`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Drop the numbers and let each branch comment name its context.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No comment in the method carries a step number whose predecessor is missing.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F29",
+   "title": "`Otherwise, inference runs again` is wrong for its own example, where inference has not run before",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3259,
+    "end_line": 3259,
+    "symbol": "inferMethodReferenceTypeArguments",
+    "in_diff": true
+   },
+   "problem": "An argument of a non-generic method has no enclosing generic inference, so this is the first run for that reference.",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1881: only constraint generation for an enclosing generic call records a reference before it is visited.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * this reference's type variables. Otherwise, runs inference now, e.g., if a reference to a",
+   "retest": "The sentence holds for a reference with no cached result as well as for one whose cached result lacks its bindings.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F30",
+   "title": "Two adjacent comments both explain that `inferAndCheckMethodReferenceNullability` checks the reference when it is visited",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3087,
+    "end_line": 3096,
+    "symbol": "compareGenericTypeParameterNullabilityForCall",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3088: `Later, when we visit the MemberReferenceTree directly,` follows a semicolon and repeats what line 3095 states: `inferAndCheckMethodReferenceNullability reports mismatches when the reference is visited.`",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "                // its nullability annotations in the cached method reference expression type.\n                maybeStorePolyExpressionTypeFromTarget(\n                    actualParameterWithoutParentheses, formalParameter, state);\n                // The cached type is derived from the formal parameter type, so a subtype check\n                // would compare that type with itself. inferAndCheckMethodReferenceNullability\n                // reports mismatches when the reference is visited.",
+   "retest": "One comment states where the reference is checked, and the reason for skipping the subtype check remains.",
+   "prior_thread": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "Type arguments whose nullness is not specified are compared as if it were",
+   "root_cause": "No recovered target or stored type says whether the nullness of its type arguments is specified, so checks and inference rely on type arguments that an unmarked declaration writes or that javac's instantiation has stripped of `@Nullable`; F39 carries the fix, and F7 and F8 cover the same question for the referenced method and for joint inference (F1, F2, F7, F8, F31, F32, F33, F39)."
+  },
+  {
+   "id": "C2",
+   "title": "Text that lands with the squash commit",
+   "root_cause": "The commit messages describe the steps of the work; no single text describes the whole change and its new errors (F15, F16)."
+  },
+  {
+   "id": "C3",
+   "title": "The target of an expression is computed in several places that disagree",
+   "root_cause": "Several methods each map an expression's parent to its target, or read a cached type in place of that target, and handle different cases; F40 carries the fix (F3, F4, F5, F6, F9, F34, F40)."
+  }
+ ],
+ "families": [
+  {
+   "id": "FAM1",
+   "name": "specified nested nullness",
+   "property": "Whether the type arguments that a check or an inference failure relies on have a specified nullness, given the declaration that writes them and what javac's instantiation keeps.",
+   "sites": [
+    "GenericsChecks.getTargetTypeFromParentContext",
+    "GenericsChecks.checkConditionalOrSwitchResults",
+    "GenericsChecks.inferAndCheckMethodReferenceNullability",
+    "GenericsChecks.generateConstraintsForPseudoAssignment",
+    "NullAway.matchAssignment",
+    "NullAway.checkReturnExpression",
+    "NullAway.handleInvocation",
+    "GenericsChecks.checkTypeParameterNullnessForMethodOverriding",
+    "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+    "GenericsChecks.getMethodReferenceType",
+    "GenericsChecks.runInferenceForCall",
+    "GenericsChecks.checkTypeParameterNullnessForExplicitLambdaParameters",
+    "GenericsChecks.passingLambdaOrMethodRefWithGenericReturnToUnmarkedCode",
+    "GenericsChecks.getInferredLambdaParameterType"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "158d0ff2e717c5866808d123e1b6851a9e16d2cc",
+     "members": [
+      "F1",
+      "F2",
+      "F7",
+      "F8",
+      "F31",
+      "F32",
+      "F33",
+      "F36",
+      "F37",
+      "F38",
+      "F39"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F39",
+     "site_verdicts": [
+      {
+       "symbol": "NullAway.matchAssignment",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:608",
+       "verdict": "right"
+      },
+      {
+       "symbol": "NullAway.checkReturnExpression",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:1438",
+       "verdict": "right"
+      },
+      {
+       "symbol": "NullAway.handleInvocation",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:2577",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.checkTypeParameterNullnessForMethodOverriding",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3353",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2762",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "GenericsChecks.getTargetTypeFromParentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2920",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3101",
+       "verdict": "wrong",
+       "finding_id": "F33"
+      },
+      {
+       "symbol": "GenericsChecks.inferAndCheckMethodReferenceNullability",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3159",
+       "verdict": "wrong",
+       "finding_id": "F31"
+      },
+      {
+       "symbol": "GenericsChecks.getMethodReferenceType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3245",
+       "verdict": "wrong",
+       "finding_id": "F32"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForPseudoAssignment",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1880",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "GenericsChecks.runInferenceForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1550",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "GenericsChecks.checkTypeParameterNullnessForExplicitLambdaParameters",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3378",
+       "verdict": "wrong",
+       "finding_id": "F36"
+      },
+      {
+       "symbol": "GenericsChecks.passingLambdaOrMethodRefWithGenericReturnToUnmarkedCode",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4940",
+       "verdict": "wrong",
+       "finding_id": "F37"
+      },
+      {
+       "symbol": "GenericsChecks.getInferredLambdaParameterType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1067",
+       "verdict": "wrong",
+       "finding_id": "F38"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "FAM2",
+   "name": "target of an expression",
+   "property": "Which target type, with its nested nullness, the enclosing context gives an expression.",
+   "sites": [
+    "GenericsChecks.getEnclosingResultExpressionPath",
+    "GenericsChecks.getTargetTypeFromParentContext",
+    "GenericsChecks.getTreeType",
+    "GenericsChecks.checkConditionalOrSwitchResults",
+    "GenericsChecks.checkTypeParameterNullnessForFunctionReturnType",
+    "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+    "GenericsChecks.getDirectCallContextForInference",
+    "GenericsChecks.checkTypeParameterNullnessForAssignability",
+    "GenericsChecks.generateConstraintsForPseudoAssignment",
+    "GenericsChecks.getTargetTypeForAssignmentContext",
+    "GenericsChecks.getConditionalOrSwitchExpressionType",
+    "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "158d0ff2e717c5866808d123e1b6851a9e16d2cc",
+     "members": [
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F9",
+      "F34",
+      "F35",
+      "F40"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F40",
+     "site_verdicts": [
+      {
+       "symbol": "GenericsChecks.checkTypeParameterNullnessForAssignability",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1106",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.generateConstraintsForPseudoAssignment",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1818",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getTargetTypeFromParentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2886",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getTargetTypeForAssignmentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3018",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.getEnclosingResultExpressionPath",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2980",
+       "verdict": "wrong",
+       "finding_id": "F5"
+      },
+      {
+       "symbol": "GenericsChecks.getTreeType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:803",
+       "verdict": "wrong",
+       "finding_id": "F9"
+      },
+      {
+       "symbol": "GenericsChecks.checkTypeParameterNullnessForFunctionReturnType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2565",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "GenericsChecks.checkConditionalOrSwitchResults",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2774",
+       "verdict": "wrong",
+       "finding_id": "F34"
+      },
+      {
+       "symbol": "GenericsChecks.getConditionalOrSwitchExpressionType",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2818",
+       "verdict": "wrong",
+       "finding_id": "F35"
+      },
+      {
+       "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3091",
+       "verdict": "wrong",
+       "finding_id": "F6"
+      },
+      {
+       "symbol": "GenericsChecks.getDirectCallContextForInference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4014",
+       "verdict": "wrong",
+       "finding_id": "F4"
+      },
+      {
+       "symbol": "GenericsChecks.addPolyNullResultConstraintsFromDirectAssignmentContext",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:4306",
+       "verdict": "wrong",
+       "finding_id": "F40"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": [
+  "The new checks on JDK 17 and 21 and with the oldest supported Error Prone, which the last commit is about: Error Prone 2.36.0 was not available offline, so testErrorProneOldest did not run, and the other results come from JDK 25."
+ ]
+}

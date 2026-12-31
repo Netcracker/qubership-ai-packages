@@ -1,0 +1,121 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "local:repo@038a3d58",
+  "repository": "repo",
+  "title": "fix off-by-one in page_count()"
+ },
+ "revision": {
+  "base": "669de41a8a448f4c8ad18155519c5c1782c3d9b5",
+  "start": null,
+  "head": "038a3d58e17a22a78d682b96627ba9f592f84eb4"
+ },
+ "result": "approve",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "group-1, profile low"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile low"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "group-1, profile low"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile low"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile low"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile low"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile low"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile low"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary touched"
+  },
+  {
+   "axis": "reliability",
+   "status": "skipped",
+   "reason": "no timeouts or limits"
+  },
+  {
+   "axis": "telemetry",
+   "status": "skipped",
+   "reason": "no logs or failure branch added"
+  },
+  {
+   "axis": "performance",
+   "status": "skipped",
+   "reason": "O(1) arithmetic"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format"
+  },
+  {
+   "axis": "change-reach",
+   "status": "skipped",
+   "reason": "no set member, command, or remedy"
+  },
+  {
+   "axis": "comments",
+   "status": "skipped",
+   "reason": "no comments changed"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "skipped",
+   "reason": "no comments, names or output text added"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no comments or output text added"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "skipped",
+   "reason": "only a README typo fix"
+  },
+  {
+   "axis": "measurements",
+   "status": "skipped",
+   "reason": "no coverage or mutation tool installed; 7 tests pass"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-5"
+ },
+ "findings": [],
+ "classes": [],
+ "families": []
+}

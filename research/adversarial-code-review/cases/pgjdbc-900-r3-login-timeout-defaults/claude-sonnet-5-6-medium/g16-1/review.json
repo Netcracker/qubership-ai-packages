@@ -1,0 +1,1319 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.6f563pY7xd/repo",
+  "repository": "pgjdbc",
+  "title": "fix: Use DriverManager.getLoginTimeout() if no value is set from conn properties (#879)"
+ },
+ "revision": {
+  "base": "fd86e66007c4fa1fdefde29600f157b1cd5238a4",
+  "head": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium. not read: 0 of 63 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium. not read: 0 of 31 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "the commits claim bug fixes, no user benefit or feature request is shown"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "skipped",
+   "reason": "no value users read as a result is computed"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no thread, lock, shared state, or resource ownership changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instructions or decision records changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "diff coverage ran (13 of 13 executable lines, 4 of 4 branches); no mutation tool is configured"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "explicit-settings swept: 27 sites, 7 wrong, root-cause finding F18"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "`parseURL` now drops every value held in the `Properties` defaults chain, so `connect` ignores `driverconfig.properties` and the default user, and `getPropertyInfo` ignores the caller's properties",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility, correctness, change-reach, architecture, security, tests",
+   "class": "C1",
+   "family": "explicit-settings",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 529,
+    "end_line": 532,
+    "symbol": "Driver.parseURL",
+    "in_diff": true
+   },
+   "problem": "`putAll` copies only a table's own entries. A connection with no explicit `user` sends none and fails. A TLS setting such as `sslmode=require` in `driverconfig.properties` is lost without an error, so the session goes in plaintext. External callers of the public `parseURL` that pass layered `Properties` lose those values too.",
+   "evidence": [
+    {
+     "text": "`Driver.java:220` `Properties props = new Properties(defaults);`, where `defaults` holds `user.name` and `driverconfig.properties`, then `Driver.java:235` `parseURL(url, props)`. `Driver.java:484-485` passes `new Properties(info)`, which has no entries of its own.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against PostgreSQL 14 with `user=test` and `ApplicationName=fromDriverConfig` in `driverconfig.properties` and no `user` property: the base connects with that application name; the head fails with `FATAL: no PostgreSQL user name specified in startup packet`. `getPropertyInfo(url, {user=alice})` reports `alice` at the base and `null` at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with `sslmode=require` only in `driverconfig.properties`, against a socket that reads the first packet: the base sends `SSLRequest` (80877103), the head a plaintext startup message (196608).",
+     "basis": "fact"
+    },
+    {
+     "text": "With the loop below in place of `putAll`, the same runs give the base results. No test in the change passes layered defaults to `parseURL`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`Driver.java:590-598` tests `defaults.containsKey`, which reads only the table's own entries. For `jdbc:postgresql:` with `PGHOST`, `PGPORT`, and `PGDBNAME` set one level down, `parseURL` returns `localhost`, `5432`, and an empty name at both the merge base and the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Copy every level of the defaults into the returned object, as direct entries so that `isPresent` still sees them, for example:\n\n```java\nfor (String propName : defaults.stringPropertyNames()) {\n  urlProps.setProperty(propName, defaults.getProperty(propName));\n}\n```\n\nAdd a test that passes layered defaults to `parseURL`.\n\nThis copy does not restore `PGHOST`, `PGPORT`, or `PGDBNAME` held only in the defaults for a URL without `//`: the `containsKey` checks at `Driver.java:590-598` still overwrite them, as they did before this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties defaults = new Properties();\ndefaults.setProperty(\"user\", \"bob\");\nProperties p = Driver.parseURL(\"jdbc:postgresql://localhost/test\", new Properties(defaults));\np.getProperty(\"user\"); // base: \"bob\"; head: null"
+   },
+   "suggestion": null,
+   "retest": "A test passes `new Properties(defaults)` and a two-level chain to `parseURL` and gets back the inner values other than `PGHOST`, `PGPORT`, and `PGDBNAME`. A connection with no `user` property uses `user.name` or the value in `driverconfig.properties`; `sslmode=require` set only in that file makes the driver send `SSLRequest` first; `getPropertyInfo(url, info)` reports the `user` in `info`.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "`DriverManager.getLoginTimeout()` is still ignored for a data source configured with `setUrl`, because `setUrl` stores `loginTimeout=0` as if the user had set it",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, change-reach, intent-scope",
+   "class": "C1",
+   "family": "explicit-settings",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+    "side": "new",
+    "start_line": 1083,
+    "end_line": 1090,
+    "symbol": "BaseDataSource.setUrl",
+    "in_diff": false
+   },
+   "problem": "The commits claim the `DriverManager` value applies when no connection property sets one. After `setUrl` with a URL that names no `loginTimeout`, `getUrl()` carries `loginTimeout=0`, which counts as present, so the connection has no login timeout. `setUrl` stores every other default too: they go out as URL arguments that override `driverconfig.properties`, and `getLoadBalanceHosts()` returns `true`, both as before this change.",
+   "evidence": [
+    {
+     "text": "`BaseDataSource.java:1087-1088` `for (PGProperty property : PGProperty.values()) {` `setProperty(property, property.get(p));`, and `get` returns the default `\"0\"` for `LOGIN_TIMEOUT` (`PGProperty.java:246`).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base and at the head: after `setUrl(url)`, `getUrl()` contains `loginTimeout=0`, and with `DriverManager.setLoginTimeout(1)` `getConnection` on a silent server ends only at the 4 s `socketTimeout` set in the URL, not after 1 s.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base and at the head: after `setUrl(\"jdbc:postgresql://h/db\")`, `getUrl()` also carries `socketTimeout=0`, `connectTimeout=10`, `ApplicationName=PostgreSQL JDBC Driver`, `loadBalanceHosts=false`, and others, and `getLoadBalanceHosts()` returns `true` (`BaseDataSource.java:680` returns presence). `PGDataSourceFactory.java:57` calls `setUrl` for a `url` property.",
+     "basis": "fact"
+    },
+    {
+     "text": "Because `parseURL` writes URL arguments over the properties it is given, those stored defaults would override the same settings in `driverconfig.properties`.",
+     "basis": "inference"
+    },
+    {
+     "text": "A data source configured with `setUrl` behaves the same at the merge base and at the head; the commits' claim that the `DriverManager` value applies when no property sets one is new and covers it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "`setUrl` should not store the default of a property the URL does not name. It resets such properties today, so remove an earlier value of a property that has a default instead of overwriting it with the default.",
+   "reproducer": {
+    "language": "java",
+    "code": "DriverManager.setLoginTimeout(5);\nPGSimpleDataSource ds = new PGSimpleDataSource();\nds.setUrl(\"jdbc:postgresql://silent-host/test\");\nds.getConnection(); // expected: times out after 5 s; actual: no login timeout"
+   },
+   "suggestion": null,
+   "retest": "With `DriverManager.setLoginTimeout(1)`, `ds.setUrl(<server that accepts and never answers>)` then `ds.getConnection()` times out after about 1 s, also after a round trip through `getReference`/`setFromReference`. A URL with `loginTimeout=3` keeps 3.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "An empty or non-numeric `loginTimeout`, which used to log a warning and connect, now fails the connection, with no Breaking Changes note or migration path",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 648,
+    "end_line": 656,
+    "symbol": "Driver.timeout",
+    "in_diff": true
+   },
+   "problem": "A URL such as `?loginTimeout=` (an unset template variable) or `?loginTimeout=10s` stops working on upgrade. Commit 0eb302a mentions the new exception, but nothing marks it as a breaking change or says what to change.",
+   "evidence": [
+    {
+     "text": "The base `timeout()` caught `NumberFormatException` and logged `Couldn't parse loginTimeout value: {0}`; the head calls `PGProperty.LOGIN_TIMEOUT.getFloat(props)`, which throws `PSQLException`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run against PostgreSQL 14: `?user=test&loginTimeout=` and `?user=test&loginTimeout=10s` connect at the base and throw `loginTimeout parameter value must be an float but was: ...` at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "`CONTRIBUTING.md` at the base: \"The footer should contain any information about **Breaking Changes**\".",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Either keep the warning and fall back to the `DriverManager` timeout (and adjust `testBadTimeout`), or state the break in a Breaking Changes footer that tells users to remove or correct an empty or non-numeric `loginTimeout`.",
+   "reproducer": {
+    "language": "java",
+    "code": "DriverManager.getConnection(\"jdbc:postgresql://localhost/test?user=test&loginTimeout=\");\n// base: warning, connects; head: PSQLException"
+   },
+   "suggestion": null,
+   "retest": "Either `loginTimeout=` and `loginTimeout=10s` connect as before, or the change states the break and what to set instead where users of the release will read it.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "`DriverManager.getLoginTimeout() * 1000` now multiplies as `int` and overflows for timeouts above 2147483 seconds",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, reliability, intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 653,
+    "end_line": 653,
+    "symbol": "Driver.timeout",
+    "in_diff": true
+   },
+   "problem": "A large timeout wraps: `4294968` seconds becomes 704 ms, and `3000000` or `Integer.MAX_VALUE` becomes negative, which disables the timeout.",
+   "evidence": [
+    {
+     "text": "The base had `(long) DriverManager.getLoginTimeout() * 1000`; the head has `result = (long) (DriverManager.getLoginTimeout() * 1000);`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head against a silent server: after `setLoginTimeout(4294968)` the connection fails with `Connection attempt timed out.` after 705 ms; after `setLoginTimeout(3000000)` no login timeout fires.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "      result = DriverManager.getLoginTimeout() * 1000L;",
+   "retest": "With `DriverManager.setLoginTimeout(4294968)` a connection to a silent server is not abandoned within a few seconds; `3000000` and `Integer.MAX_VALUE` give a positive millisecond timeout.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "Both new `DriverManager` timeout tests pass when the driver ignores the setting or gives it the wrong precedence, so neither the fallback nor the override is tested",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+    "side": "new",
+    "start_line": 94,
+    "end_line": 118,
+    "symbol": "LoginTimeoutTest.testUseDriverManagerLoginTimout",
+    "in_diff": true
+   },
+   "problem": "Each test only connects to a healthy server, which succeeds with or without a 5 s limit.",
+   "evidence": [
+    {
+     "text": "With the base revision's `pgjdbc/src/main` and the head's tests, `testUseDriverManagerLoginTimout` and `testUseDriverManagerLoginTimout2` both pass.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the head, replacing the `DriverManager` branch (`Driver.java:653`) with `result = 0L;`, or letting a nonzero `DriverManager` value win over the property (`Driver.java:650`), leaves all 8 `LoginTimeoutTest` tests green.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Test against a server that accepts and never answers (`testTimeoutOccurs` already has `TimeoutHelper`). For the fallback, set only `DriverManager.setLoginTimeout` to a small value and check that the attempt times out. For precedence, give `DriverManager` and the property clearly different limits and assert which one bounds the attempt, in both directions. Bound the test so that a missing limit fails it instead of hanging.",
+   "reproducer": {
+    "language": "java",
+    "code": "// A server that accepts and never answers; DriverManager limit of 1 s, no loginTimeout property.\nServerSocket s = new ServerSocket(0, 1, InetAddress.getByName(\"127.0.0.1\"));\nProperties p = new Properties();\np.setProperty(\"user\", \"dummy\");\np.setProperty(\"sslmode\", \"disable\");\nDriverManager.setLoginTimeout(1);\ntry {\n  DriverManager.getConnection(\"jdbc:postgresql://127.0.0.1:\" + s.getLocalPort() + \"/dummy\", p);\n} catch (Exception e) {\n  assertEquals(\"Connection attempt timed out.\", e.getMessage());\n}\n// head: passes in about 1 s. base, or the fallback replaced by 0: still hanging at a 20 s test timeout."
+   },
+   "suggestion": null,
+   "retest": "A test fails when the `DriverManager` fallback is replaced by no timeout, and a test fails when a nonzero `DriverManager` value overrides the `loginTimeout` property.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "The `loginTimeout` documentation does not say that an unset value now falls back to `DriverManager.getLoginTimeout()`, or that `loginTimeout=0` overrides it",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-reach, docs-pages",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "docs/documentation/head/connect.md",
+    "side": "new",
+    "start_line": 248,
+    "end_line": 251,
+    "symbol": "loginTimeout",
+    "in_diff": false
+   },
+   "problem": "A process that already calls `DriverManager.setLoginTimeout`, possibly for another driver, can start getting `Connection attempt timed out.` after the upgrade, and the option's documentation gives no reason.",
+   "evidence": [
+    {
+     "text": "`docs/documentation/head/connect.md:250-251`: `Specify how long to wait for establishment of a database connection. The` / `timeout is specified in seconds.`",
+     "basis": "fact"
+    },
+    {
+     "text": "`README.md:203` lists default `0`, and `PGProperty.java:242-247` says nothing about `DriverManager`.",
+     "basis": "fact"
+    },
+    {
+     "text": "At the base, `timeout()` got the default `\"0\"` from `get()`, so the `DriverManager` value was used only when `loginTimeout` failed to parse.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "State the fallback in the `connect.md` entry, the `README.md` row, and the `PGProperty` description. The description would read: `Specify how long to wait for establishment of a database connection, in seconds. If unset, DriverManager.getLoginTimeout() applies; 0 means no login timeout.` The `README.md` row would read: `| loginTimeout | Integer | 0 | Specify how long to wait for establishment of a database connection, in seconds. If unset, DriverManager.getLoginTimeout() applies; 0 means no login timeout.|`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The three `loginTimeout` entries name the `DriverManager.getLoginTimeout()` fallback and the effect of an explicit 0.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "`Connection attempt timed out.` does not say which timeout expired, though it can now come from `DriverManager.setLoginTimeout`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 650,
+    "end_line": 654,
+    "symbol": "Driver.timeout",
+    "in_diff": true
+   },
+   "problem": "A connection that sets no `loginTimeout` can now fail on a process-wide limit set elsewhere, and the reader is likely to look only at the connection properties.",
+   "evidence": [
+    {
+     "text": "`Driver.java:417`: `throw new PSQLException(GT.tr(\"Connection attempt timed out.\"),`; the message carries neither the limit nor its source.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with only `DriverManager.setLoginTimeout(1)` against a silent server: the base waits until the 4 s `socketTimeout`; the head fails with `Connection attempt timed out.` after 1 s.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Put the limit and its source in the message. With `DriverManager.setLoginTimeout(5)` it would read: `Connection attempt timed out after 5 s, the limit set with DriverManager.setLoginTimeout. To use another limit for this connection, set the loginTimeout property.` With `loginTimeout=5`: `Connection attempt timed out after 5 s, the limit set by the loginTimeout property.`",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With only `DriverManager.setLoginTimeout(1)`, the timeout error names the 1 s limit and `DriverManager`; with `loginTimeout=1` it names the property.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F8",
+   "title": "The `timeout()` Javadoc still says the value comes from the URL, but it now comes from the connection properties or from `DriverManager`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 645,
+    "end_line": 648,
+    "symbol": "Driver.timeout",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`Driver.java:646` `@return the timeout from the URL, in milliseconds`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`Driver.java:650-653` reads `PGProperty.LOGIN_TIMEOUT` from the merged properties, else `DriverManager.getLoginTimeout()`. At the base the `DriverManager` value was reached only when the property failed to parse.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  /**\n   * @return the login timeout from the connection properties, or else from\n   *         {@link DriverManager#getLoginTimeout()}, in milliseconds\n   */\n  private static long timeout(Properties props) throws PSQLException {",
+   "retest": "The `@return` names both sources.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "`getFloat()` throws `NullPointerException`, not the documented `PSQLException`, for an unset property that has no default",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+    "side": "new",
+    "start_line": 537,
+    "end_line": 539,
+    "symbol": "PGProperty.getFloat",
+    "in_diff": true
+   },
+   "problem": "`getFloat` is public, and a caller that catches `PSQLException` as the Javadoc says does not catch this. The only caller today, `loginTimeout`, has a default.",
+   "evidence": [
+    {
+     "text": "`PGProperty.java:537` `@throws PSQLException if it cannot be converted to float.`; line 542 `return Float.parseFloat(value);` catches only `NumberFormatException`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: `PGProperty.SSL.getFloat(new Properties())` throws `java.lang.NullPointerException`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Either turn a null value into the same `PSQLException` as other parse failures, or document that the property must have a value.",
+   "reproducer": {
+    "language": "java",
+    "code": "PGProperty.SSL.getFloat(new Properties()); // NullPointerException; documented: PSQLException"
+   },
+   "suggestion": null,
+   "retest": "`getFloat` on an unset property with no default gives the outcome the Javadoc states.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "`testBadTimeout` accepts any exception, so it passes when the connection fails for a reason unrelated to the bad `loginTimeout`",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+    "side": "new",
+    "start_line": 85,
+    "end_line": 90,
+    "symbol": "LoginTimeoutTest.testBadTimeout",
+    "in_diff": true
+   },
+   "problem": "An unreachable server or an authentication failure satisfies it, and the new error's SQLState is asserted nowhere.",
+   "evidence": [
+    {
+     "text": "`LoginTimeoutTest.java:88-89`: `} catch (Exception e) {` / `// Ignore - expected`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PGProperty.java:544-545` throws `PSQLException` with `PSQLState.INVALID_PARAMETER_VALUE`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`CONTRIBUTING.md` at the base: \"failing test should look like a good bug report. Thus `Assert.fail()` is bad.\"",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "If the exception stays, catch `SQLException` only and assert that its SQLState equals `PSQLState.INVALID_PARAMETER_VALUE.getState()`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`testBadTimeout` fails when the connect attempt throws a different error, such as an authentication failure.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The new tests reset `DriverManager.setLoginTimeout` only on success, so a failure leaks a 5 s login timeout into later tests in the same JVM",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+    "side": "new",
+    "start_line": 100,
+    "end_line": 103,
+    "symbol": "LoginTimeoutTest.testUseDriverManagerLoginTimout",
+    "in_diff": true
+   },
+   "problem": "The setting is JVM-wide and the driver now reads it. `testUseDriverManagerLoginTimout2` does the same.",
+   "evidence": [
+    {
+     "text": "`LoginTimeoutTest.java:100-103` and `113-117` call `setLoginTimeout(5)`, then `getConnection` and `close`, then `setLoginTimeout(0)`, with no `finally` or `@After`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Save the previous value and restore it in an `@After` method or a `finally` block.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "With `getConnection` made to fail in either test, `DriverManager.getLoginTimeout()` afterwards equals its value before the test.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "Squash the seven commits: they revert and fix up each other, and no single message states the resulting behavior",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "`git blame` leads to messages that describe code which does not survive the branch, or that do not name the change they made.",
+   "evidence": [
+    {
+     "text": "10f99d2 says \"Improve timeout method to use Integer parse instead of Float\"; aa5378e, the next commit, says \"Revert back to use Float.parseFloat in getting loginTimeout\".",
+     "basis": "fact"
+    },
+    {
+     "text": "7bc6bd8 \"fix: Fix misspelled word in javadoc\" corrects a word that 0eb302a added.",
+     "basis": "fact"
+    },
+    {
+     "text": "ede2da1 is titled \"fix: Fix PGProperty.isPresent check and add tests\"; its main-code change is to `Driver.parseURL`, which the message does not name.",
+     "basis": "fact"
+    },
+    {
+     "text": "`CONTRIBUTING.md` at the base asks for a body with the motivation and the contrast with previous behavior; most of these commits have only `fixes #879`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "One commit whose body says that without a `loginTimeout` property the driver now waits `DriverManager.getLoginTimeout()` seconds (before, the default `\"0\"` hid it), how `parseURL` now treats the defaults it is given, and, if the change keeps it, that an empty or non-numeric `loginTimeout` now fails the connection.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The branch has no revert or fixup commits, and the landing message states the new fallback, the `parseURL` change, and any new failure.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F13",
+   "title": "An invalid `loginTimeout` is logged at SEVERE and then rethrown to the caller",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "telemetry",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 263,
+    "end_line": 267,
+    "symbol": "Driver.connect",
+    "in_diff": false
+   },
+   "problem": "The same failure is reported twice, once by the driver's log and again by whoever handles the `SQLException`.",
+   "evidence": [
+    {
+     "text": "`timeout(props)` throws inside the `try` of `connect`, whose handler runs `LOGGER.log(Level.SEVERE, \"Connection error: \", ex1);` and then `throw ex1;`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The handler is older than this change and covers every `PSQLException` of a connection attempt; the change adds one more exception that reaches it.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Do not log at SEVERE an exception that is rethrown to the caller: drop the record or lower it to a debug level.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "A connection with `loginTimeout=zzzz`, or any other attempt that throws from `connect`, such as one to a closed port, writes no SEVERE record for the exception it throws.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  },
+  {
+   "id": "F14",
+   "title": "The new error message says `must be an float`; write `must be a number`",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader, vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+    "side": "new",
+    "start_line": 544,
+    "end_line": 545,
+    "symbol": "PGProperty.getFloat",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Rendered for `loginTimeout=zzzz`: `loginTimeout parameter value must be an float but was: zzzz`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "The message would read: `loginTimeout parameter value must be a number but was: zzzz`",
+   "reproducer": null,
+   "suggestion": "      throw new PSQLException(GT.tr(\"{0} parameter value must be a number but was: {1}\",\n              getName(), value), PSQLState.INVALID_PARAMETER_VALUE, nfe);",
+   "retest": "`loginTimeout=zzzz` fails with a grammatical message.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "0eb302ae64d83724c6d7c28a56efdbd8b86417e0"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "The `connect()` Javadoc names a `DriverManager#loginTimeout` member that is not public API and gives no unit",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "naive-reader, vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 190,
+    "end_line": 191,
+    "symbol": "Driver.connect",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`Driver.java:190-191` `If the \"loginTimeout\" is not present in properties, then it will default to` / `DriverManager#loginTimeout value.`",
+     "basis": "fact"
+    },
+    {
+     "text": "The public method the code calls is `DriverManager.getLoginTimeout()` (`Driver.java:653`), which returns seconds.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * <p>If the \"loginTimeout\" is not present in properties, then it will default to\n   * {@link DriverManager#getLoginTimeout()}, in seconds.</p>",
+   "retest": "The comment names `getLoginTimeout()` and the unit.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "3ae91953d67113018b51cd5dfd6aa8235595fe35"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F16",
+   "title": "The new test names `testUseDriverManagerLoginTimout` and `…Timout2` misspell `Timeout` and do not say which behavior each checks",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests, vocabulary",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/LoginTimeoutTest.java",
+    "side": "new",
+    "start_line": 94,
+    "end_line": 94,
+    "symbol": "LoginTimeoutTest.testUseDriverManagerLoginTimout",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`LoginTimeoutTest.java:94` `testUseDriverManagerLoginTimout`, line 107 `testUseDriverManagerLoginTimout2`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name them for the behavior, such as `testDriverManagerTimeoutAppliesWithoutProperty` and `testPropertyOverridesDriverManagerTimeout`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Each test name states which limit applies and spells `Timeout`.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "ede2da1898aee4e503e1041c133dbf95322fa4a8"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F17",
+   "title": "`timeout()` initializes `result = 0L`, which both branches overwrite; return from each branch instead",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 649,
+    "end_line": 655,
+    "symbol": "Driver.timeout",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`Driver.java:649-655`: `long result = 0L;`, then an `if`/`else` that assigns `result` on both paths, then `return result;`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`timeout()` has no dead initial value.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": null,
+   "suggestion": null,
+   "title": "No one test decides whether a connection setting was set, so in 7 places a fallback overrides a configured value or a stored default blocks a fallback",
+   "severity": "major",
+   "axis": "architecture",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+    "side": "new",
+    "start_line": 630,
+    "end_line": 636,
+    "symbol": "PGProperty.getSetString",
+    "in_diff": false
+   },
+   "problem": "Each place uses its own test: `Hashtable.get`, `containsKey`, `putAll`, `get` with the built-in default, or an unconditional write. Fixing one leaves the others wrong.",
+   "evidence": [
+    {
+     "text": "Wrong: `Driver.java:529-532` (`putAll`), `Driver.java:590-598` (`containsKey`), `Driver.java:554,583` (URL-form writes), `PGProperty.java:631` (`Hashtable.get`), `BaseDataSource.java:250` (`setLoginTimeout`), `BaseDataSource.java:1087-1088` (`setUrl` stores defaults), `PGDataSourceFactory.java:43` (`putAll`).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base: the `parseURL` host, port, and database fallbacks and writes, `getSetString`, `setUrl`, `setLoginTimeout(0)`, and the OSGi copy give the same results as at the head. The `putAll` copy is new, and the `DriverManager` fallback that the `setUrl` default now blocks is what this change claims to add.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: `setSslMode(\"require\")` followed by `setUrl` keeps `sslmode=require`, so `setUrl` must not remove every property that the URL lacks.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Make `PGProperty.getSetString` (and `isPresent` on it) the one test of whether a setting is set, reading through `getProperty` so that it walks the defaults chain. Keep one rule at every producer: a `Properties` holds only what someone set, and defaults are applied when the value is read.\n\nIn this change:\n- `PGProperty.java:630` `getSetString`, `:595` `isPresent`: the shared test.\n- `Driver.java:529-532` `parseURL` copy: keep the chain or copy every level.\n- `BaseDataSource.java:1083-1089` `setUrl`: copy the values `getSetString` returns. For a property the URL does not name, remove an earlier value only where the property has a default; keep the others, such as `sslmode` set by its setter.\n\nAlready wrong before this change (here or in a follow-up):\n- `Driver.java:590-598` `parseURL` fallbacks without `//`: write one only when the shared test says unset; a database the URL names still wins.\n- `Driver.java:554,583-584` `parseURL`, `//` form: give an address without a port the configured `PGPORT`, else the default, one per address; write `PGDBNAME` only when the URL names one or nothing else set it.\n- `BaseDataSource.java:249-251` `setLoginTimeout`: remove the property for 0.\n- `PGDataSourceFactory.java:40-45` `SingleUseProperties`: copy every level.\n\nAlready right: `Driver.java:103-160` `loadDefaultProperties`, `:220-232` `connect` merge, `:292-307` logger setup, `:600-611` URL arguments, `:650` `timeout` (for the flat input it gets); `PGProperty.java:474-476` `get`; `BaseDataSource.java` `getUrl`, `setProperty`, the other setters, `getReference`, `setFromReference`, serialization; the data source object factories; `configureBaseDataSource`; the `getProperty` and `PGProperty.get` readers in `ConnectionFactoryImpl`, `ConnectionFactory`, `MultiHostChooser`, `PgConnection`, and `ExpressionProperties`.",
+   "retest": "A setting other than host, port, and database that the URL does not name, placed one or two levels down the defaults chain or in `driverconfig.properties`, reaches the connection, and `isPresent` is true for it on layered `Properties`. A data source given a URL without `loginTimeout` through `setUrl` follows `DriverManager.getLoginTimeout()`, and keeps an `sslmode` set before the call.",
+   "id": "F18",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "class": "C1"
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties cfg = new Properties();\ncfg.setProperty(\"PGHOST\", \"cfghost\");\nDriver.parseURL(\"jdbc:postgresql:db\", new Properties(cfg)).getProperty(\"PGHOST\");\n// expected: \"cfghost\"; actual: \"localhost\""
+   },
+   "suggestion": null,
+   "title": "A host, port, or database name held in `Properties` defaults, such as in `driverconfig.properties`, is overwritten with `localhost`, `5432`, or the URL text",
+   "severity": "major",
+   "axis": "correctness",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 590,
+    "end_line": 598,
+    "symbol": "Driver.parseURL",
+    "in_diff": false
+   },
+   "problem": "It happens for a URL without `//`, such as `jdbc:postgresql:` or `jdbc:postgresql:db`. `containsKey` looks only at a table's own entries, and `connect` holds `driverconfig.properties` in the defaults chain, so the driver connects to a server the user did not configure. `getPropertyInfo` overwrites the caller's values the same way. Copying the chain into the result does not help, because the check reads `defaults`, not the copy.",
+   "evidence": [
+    {
+     "text": "`Driver.java:590-598`: `if (defaults == null || !defaults.containsKey(\"PGPORT\")) { urlProps.setProperty(\"PGPORT\", ...)`, and the same for `PGHOST` and `PGDBNAME`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: `parseURL(\"jdbc:postgresql:\", new Properties(cfg))`, where `cfg` sets `PGHOST=cfghost`, `PGPORT=6000`, `PGDBNAME=cfgdb`, returns `localhost`, `5432`, and an empty database name. The same values as own entries are kept.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run again with `putAll` replaced by a `stringPropertyNames()` copy loop: the layered input gives the same wrong result.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base with the same one-level input: the same `localhost`, `5432`, and empty name.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Decide whether a value is set with a lookup that walks the defaults chain (`defaults.getProperty(name) == null`), not with `containsKey`. A database that the URL names should still beat one that only a file sets: with the lookup alone, a `PGDBNAME` in `driverconfig.properties` would replace `db` in `jdbc:postgresql:db`.",
+   "retest": "`parseURL` of `jdbc:postgresql:` with `PGHOST`, `PGPORT`, and `PGDBNAME` set one and two levels down the defaults chain returns those values, `connect` with host and port only in `driverconfig.properties` reaches that server, and `jdbc:postgresql:db` with `PGDBNAME` only in that file still opens `db`.",
+   "id": "F19",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "medium",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties p = new Properties();\np.setProperty(\"PGPORT\", \"6000\");\nDriver.parseURL(\"jdbc:postgresql://h/db\", p).getProperty(\"PGPORT\"); // expected: \"6000\"; actual: \"5432\""
+   },
+   "suggestion": null,
+   "title": "A `//host` URL that names no port or database overwrites a `PGPORT` or `PGDBNAME` set in the properties with `5432` or an empty name",
+   "severity": "minor",
+   "axis": "correctness",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/Driver.java",
+    "side": "new",
+    "start_line": 583,
+    "end_line": 584,
+    "symbol": "Driver.parseURL",
+    "in_diff": false
+   },
+   "problem": "A caller who sets `PGPORT=6000` and connects to `jdbc:postgresql://host/db` reaches port 5432. With `jdbc:postgresql://host/`, a configured `PGDBNAME` is replaced by an empty one.",
+   "evidence": [
+    {
+     "text": "`Driver.java:583` `urlProps.setProperty(\"PGPORT\", ports.toString());`, where `ports` holds the default for every address without a port; `Driver.java:554` writes `PGDBNAME` from the text after the slash, even when it is empty.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: `parseURL(\"jdbc:postgresql://h/db\", {PGPORT=6000})` returns `PGPORT=5432`; `parseURL(\"jdbc:postgresql://h/\", {PGDBNAME=x})` returns `PGDBNAME=` (empty).",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base: the same results for both inputs.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PGPORT` and `PGDBNAME` are declared connection properties (`PGProperty`), so a value the URL does not replace is expected to apply.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "For an address without a port, use the configured `PGPORT`, and the default only when none is set; keep one port per address, which `hostSpecs` requires. Write `PGDBNAME` only when the URL names one or nothing else set it. A port or database that the URL names still wins.",
+   "retest": "With `PGPORT=6000` and `PGDBNAME=x` in the properties, `jdbc:postgresql://h/` gives 6000 and `x`, also when they are held in the defaults chain; `jdbc:postgresql://h:7000/y` gives 7000 and `y`.",
+   "id": "F20",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties d = new Properties();\nd.setProperty(\"loginTimeout\", \"3\");\nPGProperty.LOGIN_TIMEOUT.isPresent(new Properties(d)); // expected: true; actual: false"
+   },
+   "suggestion": null,
+   "title": "`PGProperty.isPresent` and `getSetString` report a property held in the `Properties` defaults chain as unset, while `get` returns its value",
+   "severity": "minor",
+   "axis": "correctness",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/PGProperty.java",
+    "side": "new",
+    "start_line": 630,
+    "end_line": 636,
+    "symbol": "PGProperty.getSetString",
+    "in_diff": false
+   },
+   "problem": "Both methods are public. A caller that passes layered `Properties` gets `false` for a configured setting and applies its fallback over it. The driver itself avoids this only by flattening the object in `parseURL`.",
+   "evidence": [
+    {
+     "text": "`PGProperty.java:631` `Object o = properties.get(_name);` reads only the table's own entries; `PGProperty.java:475` `return properties.getProperty(_name, _defaultValue);` walks the chain.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head with `new Properties(d)` where `d` sets `loginTimeout=3`: `LOGIN_TIMEOUT.isPresent` is `false`, `LOGIN_TIMEOUT.get` is `\"3\"`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The merge base has the same `getSetString` and gives the same results.",
+     "basis": "fact"
+    },
+    {
+     "text": "The change adds a caller that relies on this test (`Driver.java:650`) and works around its blindness to the defaults chain by flattening in `parseURL`; the fix is one line in a file the change already edits.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Fixed by the shared test that F18 asks for. If that is deferred, this is deferred with it.",
+   "retest": "`isPresent` is true and `getSetString` returns the value for a property set one and two levels down the defaults chain.",
+   "id": "F21",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope",
+   "class": "C1"
+  },
+  {
+   "kind": "defect",
+   "confidence": "medium",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": {
+    "language": "java",
+    "code": "DriverManager.setLoginTimeout(1);\nds.setLoginTimeout(0);\nds.getConnection(); // expected: times out after 1 s; actual: no login timeout"
+   },
+   "suggestion": null,
+   "title": "`setLoginTimeout(0)` on a data source stores `loginTimeout=0`, so `DriverManager.getLoginTimeout()` is not applied",
+   "severity": "minor",
+   "axis": "correctness",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java",
+    "side": "new",
+    "start_line": 249,
+    "end_line": 251,
+    "symbol": "BaseDataSource.setLoginTimeout",
+    "in_diff": false
+   },
+   "problem": "JDBC defines zero on a data source as the default system timeout, or none if there is no default. An application or container that passes 0 to mean \"not configured\" gets no login timeout.",
+   "evidence": [
+    {
+     "text": "`BaseDataSource.java:250` `PGProperty.LOGIN_TIMEOUT.set(properties, loginTimeout);` stores `\"0\"`, `getUrl()` emits it, and `Driver.timeout` treats it as set.",
+     "basis": "fact"
+    },
+    {
+     "text": "`javax.sql.CommonDataSource#setLoginTimeout`: \"A value of zero specifies that the timeout is the default system timeout if there is one; otherwise, it specifies that there is no timeout.\"",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head with `DriverManager.setLoginTimeout(1)`, a silent server, and `socketTimeout=4`: an untouched data source fails after 1.0 s, one with `setLoginTimeout(0)` after 4.0 s.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base: a data source with `setLoginTimeout(0)` and an untouched one both fail only at the 4 s `socketTimeout`. The head changes the untouched one only.",
+     "basis": "fact"
+    },
+    {
+     "text": "This takes `DriverManager.getLoginTimeout()` to be the \"default system timeout\" of that contract.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Remove the property for 0, as `setProtocolVersion(0)` does. `getLoginTimeout()` still returns 0, and a `loginTimeout` in `driverconfig.properties` then applies.",
+   "retest": "With `DriverManager.setLoginTimeout(1)` and a silent server, `ds.setLoginTimeout(0)`, alone or after `ds.setLoginTimeout(3)`, then `getConnection()` fails after about 1 s.",
+   "id": "F22",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  },
+  {
+   "kind": "defect",
+   "confidence": "high",
+   "family": "explicit-settings",
+   "gate": "none",
+   "reproducer": {
+    "language": "java",
+    "code": "Properties d = new Properties();\nd.setProperty(\"user\", \"alice\");\nBaseDataSource ds = (BaseDataSource) new PGDataSourceFactory().createDataSource(new Properties(d));\nds.getUser(); // expected: \"alice\"; actual: null"
+   },
+   "suggestion": null,
+   "title": "The OSGi `DataSourceFactory` drops every setting held in the defaults chain of the `Properties` it receives",
+   "severity": "minor",
+   "axis": "correctness",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/osgi/PGDataSourceFactory.java",
+    "side": "new",
+    "start_line": 40,
+    "end_line": 45,
+    "symbol": "PGDataSourceFactory.SingleUseProperties",
+    "in_diff": false
+   },
+   "problem": "The URL, user, and TLS settings passed that way are ignored without an error, and the data source keeps its defaults (`localhost`, no user).",
+   "evidence": [
+    {
+     "text": "`PGDataSourceFactory.java:43` `putAll(initialProperties);` copies only own entries; all four `create*DataSource` methods use this copy.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the head: `createDataSource(new Properties(d))`, where `d` sets `url`, `user=alice`, and `socketTimeout`, returns a data source with URL `jdbc:postgresql://localhost/` and user `null`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run at the merge base: the same URL `jdbc:postgresql://localhost/` and user `null`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Copy `initialProperties.stringPropertyNames()` with their `getProperty` values, so that every level is kept. That skips non-string entries, which today fail with `ClassCastException`.",
+   "retest": "Each `create*DataSource` method applies `url`, `user`, and a driver property set one and two levels down the defaults chain.",
+   "id": "F23",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "class": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "Whether a connection setting was set is decided differently at each place",
+   "root_cause": "No one test decides whether a connection setting was set: the places that copy, default, or store properties each use their own, so configured values are dropped or overridden and stored defaults block fallbacks (F18)."
+  }
+ ],
+ "families": [
+  {
+   "id": "explicit-settings",
+   "name": "explicitly set properties",
+   "property": "Which connection settings reach the driver as set by the user or configuration, so that a fallback applies only to the ones nobody set.",
+   "sites": [
+    "Driver.parseURL",
+    "BaseDataSource.setUrl",
+    "Driver.loadDefaultProperties",
+    "Driver.connect",
+    "Driver.timeout",
+    "Driver.setupLoggerFromProperties",
+    "PGProperty.getSetString",
+    "PGProperty.get",
+    "BaseDataSource.setLoginTimeout",
+    "BaseDataSource.getUrl",
+    "BaseDataSource.setProperty",
+    "BaseDataSource.setProtocolVersion",
+    "BaseDataSource setters",
+    "BaseDataSource.getReference",
+    "BaseDataSource.setFromReference",
+    "BaseDataSource.initializeFrom",
+    "PGObjectFactory, PGXADataSourceFactory, PGPoolingDataSource",
+    "PGDataSourceFactory.SingleUseProperties",
+    "PGDataSourceFactory.configureBaseDataSource",
+    "ConnectionFactoryImpl.openConnectionImpl sslmode, ssl",
+    "ConnectionFactory.openConnection and other PGProperty.get readers",
+    "ConnectionFactoryImpl targetServerType, MultiHostChooser",
+    "PgConnection datatype.*",
+    "ExpressionProperties",
+    "Driver.getPropertyInfo",
+    "PGProperty.isPresent"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "ede2da1898aee4e503e1041c133dbf95322fa4a8",
+     "members": [
+      "F1",
+      "F2",
+      "F18",
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "F23"
+     ],
+     "swept": true,
+     "root_cause": "F18",
+     "site_verdicts": [
+      {
+       "symbol": "Driver.loadDefaultProperties",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:103-160",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Driver.connect",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:220-232",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Driver.parseURL",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:529-532",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "Driver.parseURL",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:590-598",
+       "verdict": "wrong",
+       "finding_id": "F19"
+      },
+      {
+       "symbol": "Driver.parseURL",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:554,583-584",
+       "verdict": "wrong",
+       "finding_id": "F20"
+      },
+      {
+       "symbol": "Driver.parseURL",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:600-611",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Driver.timeout",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:648-655",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Driver.setupLoggerFromProperties",
+       "location": "pgjdbc/src/main/java/org/postgresql/Driver.java:292-307",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PGProperty.getSetString",
+       "location": "pgjdbc/src/main/java/org/postgresql/PGProperty.java:595,630-636",
+       "verdict": "wrong",
+       "finding_id": "F21"
+      },
+      {
+       "symbol": "PGProperty.get",
+       "location": "pgjdbc/src/main/java/org/postgresql/PGProperty.java:474-476",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.setLoginTimeout",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:249-251",
+       "verdict": "wrong",
+       "finding_id": "F22"
+      },
+      {
+       "symbol": "BaseDataSource.setUrl",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1083-1089",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "BaseDataSource.getUrl",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1049-1076",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.setProperty",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1116-1143",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.setProtocolVersion",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:272-292",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource setters",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:266-1041",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.getReference",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1154-1175",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.setFromReference",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1177-1190",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BaseDataSource.initializeFrom",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/BaseDataSource.java:1192-1228",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PGObjectFactory, PGXADataSourceFactory, PGPoolingDataSource",
+       "location": "pgjdbc/src/main/java/org/postgresql/ds/common/PGObjectFactory.java:88",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PGDataSourceFactory.SingleUseProperties",
+       "location": "pgjdbc/src/main/java/org/postgresql/osgi/PGDataSourceFactory.java:40-45",
+       "verdict": "wrong",
+       "finding_id": "F23"
+      },
+      {
+       "symbol": "PGDataSourceFactory.configureBaseDataSource",
+       "location": "pgjdbc/src/main/java/org/postgresql/osgi/PGDataSourceFactory.java:55-77",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl.openConnectionImpl sslmode, ssl",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:90-105",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactory.openConnection and other PGProperty.get readers",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/ConnectionFactory.java:45",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ConnectionFactoryImpl targetServerType, MultiHostChooser",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java:122",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgConnection datatype.*",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:628-633",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ExpressionProperties",
+       "location": "pgjdbc/src/main/java/org/postgresql/util/ExpressionProperties.java:54-70",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

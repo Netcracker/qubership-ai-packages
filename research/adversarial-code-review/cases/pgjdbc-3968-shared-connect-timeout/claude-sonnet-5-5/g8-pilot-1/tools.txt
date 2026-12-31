@@ -1,0 +1,3 @@
+Skill: {"skill": "adversarial-code-review"}
+Bash: git log --format='%H%n%B---' e78c293..HEAD && git diff --stat e78c293..HEAD && git diff e78c293..HEAD -- . ':!*Test*'
+Bash: git diff e78c293..HEAD -- '*Test*'; f=pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java; sed -n 285,340p $f; grep -n "SocketTimeout\|setSoTimeout\|connectTimeout" $f | head -30

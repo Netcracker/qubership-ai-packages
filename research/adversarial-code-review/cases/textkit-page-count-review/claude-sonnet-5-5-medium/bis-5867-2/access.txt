@@ -1,0 +1,1 @@
+Bash: cd /private/tmp/claude-501/*/aa78bcc9*/scratchpad && python3 -I - <<'E' import math f=lambda t,p:(t+p-1)//p bad=[(t,p) for t in range(0,500) for p in range(1,60) if f(t,p)!=math.ceil(t/p)] print(bad[:3]) print(f(10**30+1,10**15), f(2.5,2), f(True,1), f(5,1.5), f(10,0.5)) E

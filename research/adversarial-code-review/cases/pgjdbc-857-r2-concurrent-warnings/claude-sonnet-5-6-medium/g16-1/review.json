@@ -1,0 +1,731 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "",
+  "repository": "pgjdbc",
+  "title": "Make warnings available as soon as received; support concurrent read/clear"
+ },
+ "revision": {
+  "base": "9f72201458d1ce0837e9525d947dcea2828b9475",
+  "head": "e93883c6f074ce24c2646ee875db8bf2ce070718"
+ },
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 173 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 65 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "no trust boundary, input handling, secrets, or dependency changes"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changes"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no Helm chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record file changes"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "JaCoCo coverage of the head: 3744 tests, 0 failures, 5 skipped, 16/18 changed executable lines and 4/4 branches covered; no mutation tool in the build"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "ResultSet warning chain swept, root-cause finding F1"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "result": "request_changes",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "`ResultSet.getWarnings()` loses the warnings of earlier cursor fetches and brings back cleared ones, because each `CursorResultHandler` assigns its own chain to `ResultSet.warnings`.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle,correctness,change-reach,compatibility,tests",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1775,
+    "end_line": 1779,
+    "symbol": "PgResultSet.CursorResultHandler.handleWarning",
+    "in_diff": true
+   },
+   "problem": "With autocommit off and a fetch size, the first warning of each fetch replaces what earlier fetches left there. After `clearWarnings()` during a fetch, the next warning of that fetch publishes the handler's old head again, cleared warnings included. No test runs this handler.",
+   "evidence": [
+    {
+     "text": "`PgResultSet.java:1777-1778`: `super.handleWarning(warning);` `PgResultSet.this.warnings = this.getWarning();`. A new `CursorResultHandler` is built for every fetch (lines 801 and 1848). The removed `handleCompletion` called `PgResultSet.this.addWarning(warning)`, which appends.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with fetch size 1 over three rows that each raise a notice: `rs.getWarnings()` is [w3] at e93883c6 and [w2, w3] at 9f722014. With fetch size 2 over six rows: [w5, w6] against [w3, w4, w5, w6].",
+     "basis": "fact"
+    },
+    {
+     "text": "Run with a fetch that raises w3, sleeps, then raises w4: another thread reads [w3] and calls `rs.clearWarnings()`; after `next()` returns, `rs.getWarnings()` is [w3, w4].",
+     "basis": "fact"
+    },
+    {
+     "text": "JaCoCo over the full suite (3744 tests) reports lines 1777-1778 as not executed.",
+     "basis": "fact"
+    },
+    {
+     "text": "The JDBC contract of `ResultSet#getWarnings` says \"The warning chain is automatically cleared each time a new row is read\". The driver does that at neither revision: a later fetch without warnings keeps the old chain. So the loss above is a regression from 9f722014, not the specified clearing.",
+     "basis": "fact"
+    },
+    {
+     "basis": "fact",
+     "text": "The chain has no single owner: `ResultHandlerBase.handleWarning` (`core/ResultHandlerBase.java:41-48`) builds one per handler, `CursorResultHandler.handleWarning` assigns that chain's head to `warnings` (`jdbc/PgResultSet.java:108`), `getWarnings()` (line 2548) returns the field, and `clearWarnings()` (line 2553) only sets it to null. A new handler is built for each fetch (lines 801 and 1848)."
+    },
+    {
+     "basis": "fact",
+     "text": "`PgResultSet.addWarning` (`PgResultSet.java:2558-2564`), which appends to the field, has no caller in the repository at e93883c6."
+    },
+    {
+     "basis": "fact",
+     "text": "At 9f722014 `handleCompletion` appended each fetch's chain after the fetch's messages had been read, so chains accumulated across fetches and a later fetch did not restore a cleared chain."
+    },
+    {
+     "basis": "fact",
+     "text": "Run at e93883c6 with fetch size 1 over four rows that each raise a notice, calling `rs.isLast()` after each `next()` so that `isLast()` does the later fetches: `rs.getWarnings()` is [w4]."
+    }
+   ],
+   "proposed_solution": "Give the result set's chain one owner: a `volatile PGSQLWarningWrapper` field in `PgResultSet`, with `addWarning` as its only writer apart from `clearWarnings()`. `addWarning` reads the field into a local once, then creates the holder or appends to it in constant time. `CursorResultHandler.handleWarning` only calls `addWarning`, without `super.handleWarning`, so no per-fetch chain exists. `getWarnings()` returns the holder's first warning, and `clearWarnings()` drops the holder.\n\nCalling the current `addWarning` for every warning is not enough: `setNextWarning` on the head walks the whole chain each time (quadratic for a notice per row), and the method reads the field again after its null check, so a concurrent clear can cause a `NullPointerException`. The field is `protected` today and can become private: the constructor of `PgResultSet` is package-private and no class in the repository extends it. Add a test that fetches in several round trips, each raising a notice.\n\nSites, under `pgjdbc/src/main/java/org/postgresql/`:\n- Change: `jdbc/PgResultSet.java:108` (field), `:1776` (`CursorResultHandler.handleWarning`), `:2548` (`getWarnings`), `:2553` (`clearWarnings`), `:2558` (`addWarning`).\n- Callers that keep building a handler per fetch: `jdbc/PgResultSet.java:801` (`isLast`), `:1848` (`next`).\n- Right as they are: `core/v3/QueryExecutorImpl.java:2219` (notice dispatch), `core/ResultHandlerDelegate.java:41` (wrapper used by `fetch`), `core/ResultHandlerBase.java:41` (no longer used for this chain), `jdbc/PgStatement.java:151` (a new result set starts with no warnings), `jdbc/PgStatement.java:218` and `jdbc/BatchResultHandler.java:128` (execution warnings go to the statement), `jdbc/PgConnection.java:426` (refcursor execution warnings go to the connection).",
+   "reproducer": {
+    "language": "java",
+    "code": "// function w(i): RAISE NOTICE 'w%', i; RETURN i\ncon.setAutoCommit(false);\nStatement s = con.createStatement();\ns.setFetchSize(1);\nResultSet rs = s.executeQuery(\"select w(i) from generate_series(1,3) i\");\nwhile (rs.next()) { }\nrs.getWarnings(); // e93883c6: w3; expected: w2, w3"
+   },
+   "suggestion": null,
+   "retest": "A test with autocommit off and fetch size 1 over three rows that each raise a notice asserts that `rs.getWarnings()` holds the notices of rows 2 and 3, in order, after the last row; it fails at e93883c6. Neighbors: the same when `rs.isLast()` triggers the fetches; a chain obtained from `getWarnings()` between two `next()` calls gains the later notice; with a fetch that raises w3, sleeps, then raises w4, `clearWarnings()` between them leaves only w4. The field that carries the chain to readers is `volatile` or locked on both sides.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7762346fdd23b63fb92ba9b8e7055e596484074a"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "`testConcurrentWarningReadAndClear` passes without the thread-safety fix it is meant to check.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 491,
+    "end_line": 511,
+    "symbol": "StatementTest.testConcurrentWarningReadAndClear",
+    "in_diff": true
+   },
+   "problem": "A regression of the concurrent read/clear fix would leave the test green.",
+   "evidence": [
+    {
+     "text": "With `PgStatement` and `PgResultSet` as at 7762346 (before the concurrency fix) the test passed 500 of 500 runs; with those of 9f722014, 50 of 50; at e93883c6, 200 of 200.",
+     "basis": "fact"
+    },
+    {
+     "text": "Calling `addWarning` in a loop while another thread calls `clearWarnings()` threw `NullPointerException` in 5 of 20 runs with the 7762346 code and in none of 20 at e93883c6.",
+     "basis": "fact"
+    },
+    {
+     "text": "The test makes `clearWarnings()` run only from the reader, and nothing orders or repeats the window between the null check and the append in `addWarning` often enough to hit it.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Add coverage that hits the race without depending on server timing, such as many repetitions of `addWarning` on one thread against `clearWarnings()` on another.",
+   "reproducer": {
+    "language": "java",
+    "code": "// final PgStatement s; thread 2: while (!stop) s.clearWarnings();\nfor (int i = 0; i < 200000; i++) {\n  s.addWarning(new SQLWarning(\"x\")); // 7762346: NullPointerException in some runs; expected: never\n}"
+   },
+   "suggestion": null,
+   "retest": "A test fails (NullPointerException or a lost warning) in a recorded share of runs with `addWarning`/`clearWarnings` as in 7762346, and passes in as many runs on the fix.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "`ResultSet.warnings` is written by the fetching thread and read by other threads without `volatile` or a lock, so a warning is not guaranteed to be visible during a long fetch.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 1778,
+    "end_line": 1778,
+    "symbol": "PgResultSet.CursorResultHandler.handleWarning",
+    "in_diff": true
+   },
+   "problem": "A thread polling `rs.getWarnings()` during a fetch may keep seeing `null` or a stale head.",
+   "evidence": [
+    {
+     "text": "`PgResultSet.java:108` is `protected SQLWarning warnings = null;`, read by `getWarnings()` and set to null by `clearWarnings()` with no synchronization. `PgStatement.warnings` became `volatile` in this change.",
+     "basis": "fact"
+    },
+    {
+     "text": "The Java memory model gives no happens-before edge between the write at line 1778 and a concurrent `getWarnings()`.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "F1's fix covers this: the field that holds the chain there is `volatile`. If F1's fix is deferred, this is deferred with it.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Every field that carries the ResultSet warning chain from the fetching thread to a reader is `volatile`, or guarded by one lock on both sides.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7762346fdd23b63fb92ba9b8e7055e596484074a"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "The `clearWarnings()` Javadoc does not say when to re-check the old chain, so a caller who follows it can still lose warnings.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle,naive-reader",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgStatement.java",
+    "side": "new",
+    "start_line": 572,
+    "end_line": 579,
+    "symbol": "PgStatement.clearWarnings",
+    "in_diff": true
+   },
+   "problem": "The executing thread may append to the old chain after a single check made right after the clear. The text also has `value is holds`, and `#clearWarnings()` renders literally.",
+   "evidence": [
+    {
+     "text": "`PgStatement.java:543-547` copies `this.warnings` to a local and then appends to it, so an append can follow `warnings = null`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit e93883c fixes this ordering in the test: the reader calls `statement.getWarnings()` before `lastProcessed.getNextWarning()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "A caller that sees a null `getNextWarning()` right after clearing and drops the reference misses a warning appended just after.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "  /**\n   * Clears the warning chain.<p>\n   * Clearing warnings while the query is executing is safe, but a warning that arrives around this\n   * call may be linked to the old chain, which {@link #getWarnings()} no longer returns. To see it,\n   * keep the last warning you processed, and on each poll call {@code getWarnings()} first and only\n   * then {@link SQLWarning#getNextWarning()} on the kept warning. Keep doing so until\n   * {@code getWarnings()} returns a new chain or the execution has finished.\n   */\n  public void clearWarnings() throws SQLException {",
+   "retest": "The Javadoc says that the old chain is read after `getWarnings()`, and is re-read until a new chain appears or execution ends.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "4fbdf295e9d5fe9ce064a11cf1b77cc88edc86e1"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "`PGSQLWarningWrapper` is added as a public class in `org.postgresql.util`, although only `PgStatement` uses it.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/PGSQLWarningWrapper.java",
+    "side": "new",
+    "start_line": 16,
+    "end_line": 16,
+    "symbol": "PGSQLWarningWrapper",
+    "in_diff": true
+   },
+   "problem": "Once released, this implementation detail is API that the driver has to keep; the package also holds types applications use, such as `PGobject` and `PSQLException`.",
+   "evidence": [
+    {
+     "text": "`public class PGSQLWarningWrapper` has a public constructor and public methods; in `pgjdbc/src/main/java` its only user is `org/postgresql/jdbc/PgStatement.java`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`PgStatement`'s only constructor is package-private, so the `protected volatile PGSQLWarningWrapper warnings` field needs no public type.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Make the class package-private in `org.postgresql.jdbc`, next to `PgStatement`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No public class holds the warning chain, in `org.postgresql.util` or elsewhere.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "4fbdf295e9d5fe9ce064a11cf1b77cc88edc86e1"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "`PGSQLWarningWrapper` does not document that only one thread may call `addWarning` while others read.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/util/PGSQLWarningWrapper.java",
+    "side": "new",
+    "start_line": 10,
+    "end_line": 16,
+    "symbol": "PGSQLWarningWrapper",
+    "in_diff": true
+   },
+   "problem": "The object is shared between the executing thread and readers, and a second writer would lose warnings.",
+   "evidence": [
+    {
+     "text": "`PGSQLWarningWrapper.java:19` `private SQLWarning lastWarning;` is neither volatile nor locked; the class comment (lines 11-14) speaks only of setting and clearing the chain atomically.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Say in the class comment that `addWarning` is confined to one writing thread and that `getFirstWarning` may be called from any thread.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The class comment names which methods may be called from which threads.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "4fbdf295e9d5fe9ce064a11cf1b77cc88edc86e1"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "The test's Javadoc says the reader must reach the end of the warning chain before clearing it, but the code clears as soon as it has processed the head.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 462,
+    "end_line": 467,
+    "symbol": "StatementTest.testConcurrentWarningReadAndClear",
+    "in_diff": true
+   },
+   "problem": "The test is presented as the pattern to copy, and the stated drawback describes a different algorithm.",
+   "evidence": [
+    {
+     "text": "The loop clears on `if (warn == statement.getWarnings())` (line 501), and `getWarnings()` returns the head of the chain (`warnWrap.getFirstWarning()`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Describe what the loop does: it clears after processing the first warning of a chain, then follows the old chain through `getNextWarning()` while newer warnings start a new one.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The comment's account of when the chain is cleared matches the condition in the loop.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "4fbdf295e9d5fe9ce064a11cf1b77cc88edc86e1"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F8",
+   "title": "`testWarningsAreAvailableAsap` decides \"during execution\" by a fixed 1000 ms delay.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 440,
+    "end_line": 446,
+    "symbol": "StatementTest.testWarningsAreAvailableAsap",
+    "in_diff": true
+   },
+   "problem": "On a loaded host the read can run before the notices arrive and fail a correct driver, or run after the 2 s statement has finished and pass a driver that delivers warnings only at completion.",
+   "evidence": [
+    {
+     "text": "`getWarnings()` is read once, 1000 ms after scheduling, against `pg_sleep(2)`; nothing checks that `execute()` is still running.",
+     "basis": "fact"
+    },
+    {
+     "text": "A scheduling delay of about 1 s in either direction would change the verdict.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Poll `getWarnings()` with a bounded wait while `execute()` runs, and hold the statement on a server-side step that the test releases only after the read, such as an advisory lock.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The test reads the warning while the statement is provably still running, with no fixed delay deciding the result, and fails with the main sources of 9f722014.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "7762346fdd23b63fb92ba9b8e7055e596484074a"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "The new tests do not shut down their executors on every path; a failing concurrent test leaves its reader thread polling for the rest of the test JVM.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "concurrency-lifecycle,tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 470,
+    "end_line": 470,
+    "symbol": "StatementTest.testConcurrentWarningReadAndClear",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`StatementTest.java:470` creates `Executors.newSingleThreadExecutor()` and the method never shuts it down; `get(2, TimeUnit.SECONDS)` at line 519 does not cancel the task.",
+     "basis": "fact"
+    },
+    {
+     "text": "`testWarningsAreAvailableAsap` calls `executorService.shutdown()` only after `execute()` and `future.get()` succeed.",
+     "basis": "fact"
+    },
+    {
+     "text": "If a warning is lost, `while (warnings < iterations)` never ends, since closing the connection does not mark the statement closed.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Call `shutdownNow()` in a `finally` block in both tests.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "Both tests stop their executor on every exit path, including a timed-out `get`.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "Squash `fix: Incorporate PR feedback, fix test race condition` into the commit it corrects.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "code_settled",
+   "location": null,
+   "problem": "The changelog is built from commit subjects, so a review fixup of code added in this branch would appear in the release notes as a fix of its own.",
+   "evidence": [
+    {
+     "text": "CONTRIBUTING.md: \"we use the git commit messages to **generate the change log**\"; `release_notes.sh` runs `git shortlog` over every non-merge commit subject.",
+     "basis": "fact"
+    },
+    {
+     "text": "e93883c changes only code and tests that the two earlier commits of this branch added or rewrote.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "No commit of the branch is only review feedback on another commit of the branch.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "e93883c6f074ce24c2646ee875db8bf2ce070718"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "The new warning assertions pass the actual value as `expected`, so a failure reports the two swapped.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 452,
+    "end_line": 455,
+    "symbol": "StatementTest.testWarningsAreAvailableAsap",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "`StatementTest.java:452-455` call `assertEquals(message, warning.getMessage(), \"Test 1\")` and the same for `\"Test 2\"`; JUnit 4 takes `(message, expected, actual)`. Line 513 is swapped too.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Swap the arguments at line 513 as well.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "In all three assertions the literal is the expected argument.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "The new tests leave the functions `notify_then_sleep` and `notify_loop` in the test database.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/StatementTest.java",
+    "side": "new",
+    "start_line": 427,
+    "end_line": 436,
+    "symbol": "StatementTest.testWarningsAreAvailableAsap",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Both tests run `CREATE OR REPLACE FUNCTION`; neither they nor `tearDown` drop the function.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Drop each function after its test, or create it in `pg_temp`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "After the two tests, `pg_proc` holds neither function.",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "ResultSet warnings lack the statement's concurrent chain holder",
+   "root_cause": "F1: the cursor-fetch handler publishes its private per-fetch chain into a plain field instead of appending to one thread-safe chain that the result set owns."
+  }
+ ],
+ "families": [
+  {
+   "id": "D1",
+   "name": "ResultSet warning chain",
+   "property": "Which warnings ResultSet.getWarnings() returns to a reader as cursor fetches deliver them and clearWarnings() runs.",
+   "sites": [
+    "PgResultSet.CursorResultHandler.handleWarning",
+    "PgResultSet.warnings",
+    "PgResultSet.getWarnings",
+    "PgResultSet.clearWarnings",
+    "ResultHandlerBase.handleWarning",
+    "ResultHandlerDelegate.handleWarning",
+    "QueryExecutorImpl.processResults",
+    "PgStatement.createResultSet",
+    "PgStatement.StatementResultHandler.handleWarning",
+    "BatchResultHandler.handleWarning",
+    "PgConnection.execSQLQuery"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "e93883c6f074ce24c2646ee875db8bf2ce070718",
+     "members": [
+      "F1",
+      "F3"
+     ],
+     "swept": true,
+     "root_cause": "F1",
+     "site_verdicts": [
+      {
+       "symbol": "PgResultSet.warnings",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:108",
+       "verdict": "wrong",
+       "finding_id": "F3"
+      },
+      {
+       "symbol": "PgResultSet.CursorResultHandler.handleWarning",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1776",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "PgResultSet.getWarnings",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2548",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgResultSet.clearWarnings",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2553",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ResultHandlerBase.handleWarning",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/ResultHandlerBase.java:41",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ResultHandlerDelegate.handleWarning",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/ResultHandlerDelegate.java:41",
+       "verdict": "right"
+      },
+      {
+       "symbol": "QueryExecutorImpl.processResults",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/v3/QueryExecutorImpl.java:2219",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgStatement.createResultSet",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgStatement.java:151",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgStatement.StatementResultHandler.handleWarning",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgStatement.java:218",
+       "verdict": "right"
+      },
+      {
+       "symbol": "BatchResultHandler.handleWarning",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/BatchResultHandler.java:128",
+       "verdict": "right"
+      },
+      {
+       "symbol": "PgConnection.execSQLQuery",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgConnection.java:426",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": []
+}

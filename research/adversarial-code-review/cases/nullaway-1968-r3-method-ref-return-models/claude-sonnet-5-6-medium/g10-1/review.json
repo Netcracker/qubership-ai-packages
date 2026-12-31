@@ -1,0 +1,1162 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "/var/tmp/eval-247/tmp/tmp.QKVeVRRSy9/repo",
+  "repository": "NullAway",
+  "title": "Apply conditional library return models to method references"
+ },
+ "revision": {
+  "base": "5ba2b547cecb789fbd8371e37205edfdbba9fa03",
+  "head": "2ad2feed93c5e583a46690ed3ca775cd94ee6056"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 445 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 1394 lines (0%), scanned only: 0, shards/unread.md; run a second time because the first checklist record was incomplete"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 0 of 445 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 445 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 445 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 445 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "security",
+   "status": "skipped",
+   "reason": "the change crosses no trust boundary and adds no dependency or input from outside the compiled source"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, shared state, or resource ownership changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction file or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "diff coverage 153/156 lines, 96/102 branches; mutation 54 of 61 killed (cached PIT 1.30.2); 1178 tests, 0 failures, 21 skipped; buildWithNullAway passed"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "method-reference return nullness swept (13 sites), root-cause finding F15"
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "title": "The `getOrDefault` refinement for method references applies to any two-parameter `getOrDefault` of a `Map` subtype and replaces its declared or modeled return",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1908,
+    "end_line": 1918,
+    "in_diff": true,
+    "symbol": "resolveMemberReference"
+   },
+   "problem": "`isMapMethod` checks only the name, the parameter count, and that the owner is a `Map` subtype. The hint then replaces the method's return nullness: a nullable override, overload, or modeled method is accepted where the functional interface promises non-null, and a static method that never returns null is reported.",
+   "evidence": [
+    {
+     "text": "With the reproducer (JSpecify mode, `OnlyNullMarked=true`), 5ba2b547 reports `referenced method returns @Nullable, but functional interface method java.util.function.BiFunction.apply(String,String) returns @NonNull` on `return m::getOrDefault;`, and the same message for the unbound `Lossy::getOrDefault`. 2ad2feed reports neither. Both report an unrelated parameter warning on the override, caused by the reproducer's `Object k`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:1406-1407`: `Handler.NullnessHint hint = resolvedReference.returnNullnessHint(); return hint.equals(Handler.NullnessHint.UNKNOWN) ? result : hint.toNullness();`",
+     "basis": "fact"
+    },
+    {
+     "text": "A direct call `m.getOrDefault(\"k\",\"v\").hashCode()` on the same override is reported at neither revision (`AccessPathNullnessPropagation.java:1154-1163` overwrites the hint for every `getOrDefault`). The method-reference check did not share that gap before this change.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullabilityUtil.java:546-555`: `isMapMethod` compares the simple name and the parameter count and tests that the owner is a subtype of `java.util.Map`; it tests neither overriding nor `static`.",
+     "basis": "fact"
+    },
+    {
+     "text": "JSpecify mode with `JSpecifyExperimental=true`, `class Over extends HashMap<String,String> { @Nullable String getOrDefault(String k, Integer d) }`: `BiFunction<String,Integer,String> f = o::getOrDefault` is reported at 5ba2b547 and not at 2ad2feed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Same flags, `class Stat extends HashMap<String,String> { static String getOrDefault(int a, @Nullable Integer b) { return \"\"; } }`: `BiFunction<Integer,@Nullable Integer,String> f = Stat::getOrDefault` is not reported at 5ba2b547 and is reported at 2ad2feed as `referenced method returns @Nullable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Same flags, an override `String getOrDefault(Object k, String d)` in a `HashMap<String,String>` subclass that a library model lists in `nullableReturns`: a reference to it is reported at 5ba2b547 and not at 2ad2feed.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fixed by F15, whose verdict applies the map rule only to instance methods that override `Map.getOrDefault` and keeps a declared or modeled `@Nullable` return. If F15 is deferred, take the `getOrDefault` refinement for method references (`GenericsChecks.java:1908-1918`) out of this change.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked class Test {\n  static class Lossy extends HashMap<String, String> {\n    @Override public @Nullable String getOrDefault(Object k, String d) { return null; }\n  }\n  BiFunction<String, String, String> ref(Lossy m) {\n    // expected: referenced method returns @Nullable ... (reported at base)\n    // actual at head: no diagnostic\n    return m::getOrDefault;\n  }\n\n  static class Stat extends HashMap<String, String> {\n    static String getOrDefault(int a, @Nullable Integer b) { return \"\"; }\n  }\n  BiFunction<Integer, @Nullable Integer, String> stat() {\n    return Stat::getOrDefault; // expected: no diagnostic (none at base); head: reported\n  }\n}"
+   },
+   "suggestion": null,
+   "retest": "In JSpecify mode, `m::getOrDefault` is reported for a `HashMap<String, String>` subclass whose override returns `@Nullable String`, and so are the unbound `Lossy::getOrDefault`, a `@Nullable` overload `getOrDefault(String, Integer)`, and an override that a library model lists in `nullableReturns`; a reference to a static `getOrDefault` that returns non-null is not reported.",
+   "family": "f1",
+   "gate": "none",
+   "class": "C1",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F1"
+  },
+  {
+   "axis": "architecture,simplicity",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "title": "The method-reference hint ignores library-model nullness on functional interface parameters, so a reference that receives null is accepted as returning non-null",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 257,
+    "end_line": 271,
+    "symbol": "onMethodReferenceReturnNullnessHint",
+    "in_diff": true
+   },
+   "problem": "The reference is accepted as non-null although it can receive null. The `getOrDefault` default-parameter hint has the same gap. The base revision reports both references in JSpecify mode, and the equivalent lambdas are still reported.",
+   "reproducer": {
+    "language": "java",
+    "code": "// Library model: explicitlyNullableParameters = {com.uber.Probe.Modeled#apply(java.lang.Object): 0}\nclass Probe {\n  interface Modeled { String apply(Object o); }\n  Modeled ref() { return String.class::cast; }              // head: no diagnostic; expected: error\n  Modeled lambda() { return o -> String.class.cast(o); }    // head: error\n}"
+   },
+   "evidence": [
+    {
+     "text": "`LibraryModelsHandler.java:257-258` tests `Nullness.paramHasNullableAnnotation(functionalInterfaceMethod, functionalParameterIndex, config)` and `:264-269` the substituted type; `GenericsChecks.java:1942-1950` does the same for the `getOrDefault` default. Neither consults the library models.",
+     "basis": "fact"
+    },
+    {
+     "text": "The override check computes these parameters' nullness with `handler.onOverrideMethodInvocationParametersNullability` (`NullAway.java:936-941`), which applies library models.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run in JSpecify mode with the model added to the test library models: at 2ad2feed `ref()` gets no diagnostic and `lambda()` gets `returning @Nullable expression from method with @NonNull return type`; at 5ba2b547 both are reported.",
+     "basis": "fact"
+    },
+    {
+     "text": "Same run with a model on parameter 1 of `interface ModeledDefault { String apply(String key, String def); }`: `return m::getOrDefault;` (`Map<String,String> m`) is reported at 5ba2b547 and not at 2ad2feed, while `(k, d) -> m.getOrDefault(k, d)` is reported at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "Both hints also repeat the rule that combines the inputs (nullable, then unknown, then non-null): `GenericsChecks.java:1951-1957`, `LibraryModelsHandler.java:259-272`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fixed by F15, which computes the functional interface method's parameter nullness once, with handler and library-model overrides, for every reader. If F15 is deferred, this change must not force a non-null result where a library model overrides the functional interface method's parameter: the hint stays `UNKNOWN` there.",
+   "retest": "With a library model that marks the functional interface parameter @Nullable, both `String.class::cast` into `Modeled` and `m::getOrDefault` into `ModeledDefault` (default parameter modeled) report that the referenced method returns @Nullable.",
+   "family": "f1",
+   "gate": "none",
+   "suggestion": null,
+   "class": "C1",
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F2"
+  },
+  {
+   "axis": "telemetry",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "title": "The method-reference return diagnostic says the referenced method \"returns @Nullable\" without naming the parameter that now decides it",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/NullAway.java",
+    "side": "new",
+    "start_line": 1406,
+    "end_line": 1407,
+    "in_diff": true,
+    "symbol": "getOverridingMethodReturnNullness"
+   },
+   "problem": "The result can now depend on one argument, such as the default of `Objects::toString`, so a reader of the message cannot tell which input to change.",
+   "reproducer": {
+    "language": "java",
+    "code": "BiFunction<@Nullable Object, @Nullable String, String> f() {\n  return Objects::toString;\n  // now: referenced method returns @Nullable, but functional interface method\n  // java.util.function.BiFunction.apply(@Nullable Object,@Nullable String) returns @NonNull\n  // only parameter 2 matters, and the message does not say so\n}"
+   },
+   "evidence": [
+    {
+     "text": "`NullAway.java:1338` builds the fixed text `referenced method returns @Nullable, but functional interface method `; the test `objectsToStringMethodRefReturnFollowsDefaultNullness` expects it for this input.",
+     "basis": "fact"
+    },
+    {
+     "text": "5ba2b547 reports the same text for this reference, when the result did not depend on the argument; at 2ad2feed the same reference with a non-null default is accepted (test `nonNullDefault`).",
+     "basis": "fact"
+    },
+    {
+     "text": "`Java8Tests.optionalMethodReferenceUsesDeclarationParameterNullness` expects `NullableParameter.apply(String) returns @NonNull` for `optional::orElse`, where the cause, a javax `@Nullable` on that parameter, is not printed.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Where a parameter of the functional interface method makes the hint nullable, carry that parameter to the message. For the reproducer:\n\n`referenced method returns @Nullable because parameter 2 of functional interface method java.util.function.BiFunction.apply(@Nullable Object,@Nullable String) is @Nullable, but that method returns @NonNull`\n\nWhere no parameter is the cause, the current text stays. Test expectations that match the current text need the same update.",
+   "retest": "The diagnostic for `Objects::toString` into `BiFunction<@Nullable Object, @Nullable String, String>` identifies the second parameter as the cause, and the one for `Class::cast` into `BiFunction<Class<String>, @Nullable Object, String>` identifies its second parameter too.",
+   "gate": "none",
+   "suggestion": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F3"
+  },
+  {
+   "axis": "least-surprise",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "title": "On a raw Map, getOrDefault is non-null as a direct call but @Nullable as a method reference",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1955,
+    "end_line": 1957,
+    "symbol": "getMapGetOrDefaultReturnNullnessHint",
+    "in_diff": true
+   },
+   "problem": "The same raw receiver and arguments give opposite answers in the two forms.",
+   "reproducer": {
+    "language": "java",
+    "code": "String direct(Map raw) { return (String) raw.getOrDefault(\"k\", \"v\"); }          // no diagnostic\nBiFunction<Object, Object, Object> ref(Map raw) { return raw::getOrDefault; }  // error: referenced method returns @Nullable"
+   },
+   "evidence": [
+    {
+     "text": "Run in JSpecify mode: at 2ad2feed and at 5ba2b547 only `ref` is reported.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.getMapValueNullnessHint` returns `UNKNOWN` for a raw receiver; the direct read turns that into non-null, while `NullAway.java:1407` keeps the referenced method's `@Nullable` return for `UNKNOWN`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The `rawMap` case of `boundGetOrDefaultMethodRefReturnNullness` expects the diagnostic on the reference.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Decide one answer for a raw receiver and apply it in both forms, updating the `rawMap` expectation if the reference becomes accepted, or record in a comment why the two differ.",
+   "retest": "On a raw Map, the direct call and `raw::getOrDefault` with a non-null default give the same result, or a comment states why they differ.",
+   "family": "f1",
+   "origin": "preexisting",
+   "disposition": "follow_up",
+   "gate": "none",
+   "suggestion": null,
+   "class": null,
+   "introduced_by": null,
+   "id": "F4"
+  },
+  {
+   "axis": "naive-reader",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "gate": "none",
+   "title": "The doc comment on the public record `ResolvedMethodReference` does not say what its components hold or when `qualifierType` is null.",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/ResolvedMethodReference.java",
+    "side": "new",
+    "start_line": 8,
+    "end_line": 18,
+    "symbol": "ResolvedMethodReference",
+    "in_diff": true
+   },
+   "problem": "A new caller can dereference a null `qualifierType`, or take the hint for the method's declared return nullness, and cannot tell which method `methodType` describes.",
+   "evidence": [
+    {
+     "text": "`ResolvedMethodReference.java:9-10` reads in full: \"Resolved method-reference types and return-nullness hint. In JSpecify mode the types preserve nullness from the ground target type; otherwise the method types are the declared types.\" The six components have no `@param`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1867-1874` computes `qualifierType` only `if (config.isJSpecifyMode() && !referencedMethod.isStatic())`, from `getTreeType`, which can return null.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1899-1919`: the hint stays `UNKNOWN` for varargs, and for `Map.getOrDefault` in JSpecify mode it includes a refinement that comes from no handler.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add an `@param` for each component: `methodType` is the referenced method's type; `qualifierType` is null outside JSpecify mode, for a static referenced method, and where the qualifier's type is unavailable; `functionalInterfaceMethodType` is that method as a member of the target; `isUnbound` means the first functional interface parameter is the receiver; `returnNullnessHint` is `UNKNOWN` when nothing refines the return, including every varargs case.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The record's doc comment states, for `qualifierType`, the cases in which it is null, and says which method `methodType` describes.",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F5"
+  },
+  {
+   "axis": "comments",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "gate": "none",
+   "title": "`LibraryModels` says the model applies to method references, but no refinement happens for varargs references or raw target types.",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/LibraryModels.java",
+    "side": "new",
+    "start_line": 116,
+    "end_line": 116,
+    "in_diff": true,
+    "symbol": "nullImpliesNullParameters"
+   },
+   "problem": "`LibraryModels` is the interface model authors implement. An author who sees an error on a varargs reference or a raw target cannot learn from this contract that the model is skipped there.",
+   "evidence": [
+    {
+     "text": "`LibraryModels.java:112`: \"The model also applies to method references\"; lines 112-123 name no varargs or raw-target exclusion.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1900` calls the hook only `if (!referencedMethod.isVarArgs() && !functionalInterfaceMethod.isVarArgs())`, and `GenericsChecks.java:1852` returns null for `targetType.isRaw()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`Handler.java:133-135` states these exclusions.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * parameters and do not count the receiver parameter of the functional interface method.\n   * The model is not applied where the referenced method or the functional interface method is\n   * varargs, or where the target type is raw.",
+   "retest": "The `nullImpliesNullParameters` Javadoc names the varargs and raw-target exclusions, or both cases apply the model.",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F6"
+  },
+  {
+   "axis": "comments",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "gate": "none",
+   "title": "The `getTypeNullnessHint` doc says wildcards use their effective upper bound, but only when wildcard handling is enabled, which is off by default.",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 3925,
+    "end_line": 3927,
+    "symbol": "getTypeNullnessHint",
+    "in_diff": true
+   },
+   "problem": "With `HandleWildcardGenerics` off, a wildcard such as `? extends @Nullable Object` skips the bound and yields `FORCE_NONNULL`. A caller of this public method would rely on the bound being read.",
+   "evidence": [
+    {
+     "text": "`GenericsChecks.java:3972` guards the bound lookup with `if (config.handleWildcardGenerics() && GenericsUtils.asWildcard(type) != null)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ErrorProneCLIFlagsConfig.java:313`: `flags.getBoolean(FL_HANDLE_WILDCARD_GENERICS).orElse(jspecifyExperimental)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run in JSpecify mode with `HandleWildcardGenerics=false`: `Function<? extends @Nullable Object, String> d() { return String.class::cast; }` is accepted at 2ad2feed.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * Determines whether a substituted input type guarantees a non-null value. When wildcard support\n   * is enabled, wildcards and captured wildcards use the nullness of their effective upper bound. An\n   * unsubstituted type variable with a nullable upper bound leaves its nullness unresolved unless\n   * its use is explicitly non-null.",
+   "retest": "The doc comment conditions the wildcard-bound rule on wildcard support, or the method reads the bound with the flag off.",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F7"
+  },
+  {
+   "axis": "comments",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "gate": "none",
+   "title": "The handler doc says a nullable-bounded type variable leaves nullness unresolved, but outside JSpecify mode it is treated as non-null.",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 225,
+    "end_line": 229,
+    "symbol": "onMethodReferenceReturnNullnessHint",
+    "in_diff": true
+   },
+   "problem": "The \"Otherwise ... except\" sentence reads as covering both modes. Outside JSpecify mode the loop never inspects parameter types, so an unannotated determining input yields `FORCE_NONNULL`, which replaces the referenced method's return nullness.",
+   "evidence": [
+    {
+     "text": "`LibraryModelsHandler.java:261-263`: `if (!config.isJSpecifyMode()) { continue; }` comes before the only call to `getTypeNullnessHint`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`LibraryModelsHandler.java:272` returns `FORCE_NONNULL` when `hasUnknownParameterNullness` was never set.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": null,
+   "suggestion": "   * <p>A determining parameter with a declaration-level {@code @Nullable} annotation produces\n   * {@code HINT_NULLABLE}; outside JSpecify mode, every other parameter is treated as non-null. In\n   * JSpecify mode, a nullable substituted parameter type also produces {@code HINT_NULLABLE}, using\n   * effective upper bounds for wildcards and captured wildcards when wildcard support is enabled,\n   * and a type variable with a nullable upper bound leaves its nullness unresolved unless its use is\n   * explicitly {@code @NonNull}.",
+   "retest": "The doc comment limits the type-variable exception to JSpecify mode, or the legacy path returns `UNKNOWN` for such a parameter.",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F8"
+  },
+  {
+   "title": "No test covers a library model with more than one determining parameter on a method reference, so consulting only the first one would pass the suite",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java",
+    "side": "new",
+    "start_line": 251,
+    "end_line": 272,
+    "in_diff": true
+   },
+   "problem": "Custom `LibraryModels` can list two or more indexes. A later change could then accept a `@Nullable` second argument where the function returns non-null, and no test would fail.",
+   "reproducer": {
+    "language": "java",
+    "code": "// test model: nullImpliesNullParameters() lists indexes 0 and 1 of com.uber.Test.pick(Object,Object)\nstatic @Nullable String pick(@Nullable Object a, @Nullable Object b) { return null; }\nBiFunction<Object, Object, String> bothNonNull() { return Test::pick; }  // expected: no diagnostic\nBiFunction<Object, @Nullable Object, String> secondNullable() {\n  return Test::pick;  // expected: referenced method returns @Nullable\n}"
+   },
+   "evidence": [
+    {
+     "text": "All four built-in models in `NULL_IMPLIES_NULL_PARAMETERS` (`LibraryModelsHandler.java:1137-1143`) list one index each, and `TestLibraryModels.nullImpliesNullParameters()` returns `ImmutableSetMultimap.of()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the loop at `LibraryModelsHandler.java:251-271` made to stop after the first index, `./gradlew --offline :nullaway:test` succeeds.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the two-index model added, the reproducer's two results hold at 2ad2feed.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add a two-index model to the test library models and a method-reference case in which only the second determining argument is nullable, beside an all-non-null control.",
+   "suggestion": null,
+   "retest": "A test in which a modeled method has two determining parameters, only the second functional-interface argument is @Nullable and the function returns non-null expects a diagnostic, and fails when the hint consults only the first index.",
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F9"
+  },
+  {
+   "title": "The diff-coverage exclusion \"Raw Map\" hides a reachable line: a direct getOrDefault on a raw Map runs it, and no test does",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 54,
+    "end_line": 56,
+    "in_diff": true,
+    "symbol": "getMapValueType"
+   },
+   "problem": "Without the size check a direct `getOrDefault` call on a raw `Map` or a raw subclass crashes the checker, and no test would notice the check being lost.",
+   "reproducer": {
+    "language": "java",
+    "code": "@NullMarked\nclass Test {\n  @SuppressWarnings(\"rawtypes\")\n  static class RawSub extends HashMap {}\n  void direct(Map map) { map.getOrDefault(\"k\", \"v\").hashCode(); }  // no diagnostic\n  void sub(RawSub map) { map.getOrDefault(\"k\", \"v\").hashCode(); }  // no diagnostic\n}"
+   },
+   "evidence": [
+    {
+     "text": "Diff coverage reports `GenericsUtils.java:56` `return null; // diff-coverage: ignore -- Invalid/raw receiver.` as not executed.",
+     "basis": "fact"
+    },
+    {
+     "text": "With the `size() != 2` condition removed, the source above (JSpecify mode, `OnlyNullMarked`) fails with `java.lang.IndexOutOfBoundsException: Index: 1, Size: 0`; at 2ad2feed it compiles without a diagnostic.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add the raw-receiver direct-read case and drop the ignore comments on lines 55 and 56.",
+   "suggestion": null,
+   "retest": "A test calls getOrDefault directly on a raw Map (and on a class extending raw HashMap), expects no diagnostic, and fails with the raw-type check removed.",
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F10"
+  },
+  {
+   "axis": "simplicity",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "title": "The record component ResolvedMethodReference.functionalInterfaceMethod is never read; remove it",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/ResolvedMethodReference.java",
+    "side": "new",
+    "start_line": 15,
+    "end_line": 15,
+    "symbol": "ResolvedMethodReference",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "A search of `nullaway/src` for `functionalInterfaceMethod()` finds no call.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Drop the component and the matching constructor argument in GenericsChecks.resolveMemberReference.",
+   "retest": "Every component of ResolvedMethodReference has a reader.",
+   "gate": "none",
+   "suggestion": null,
+   "reproducer": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F11"
+  },
+  {
+   "axis": "simplicity",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "title": "The override check resolves a method reference twice in JSpecify mode and repeats the target-type lookup",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/NullAway.java",
+    "side": "new",
+    "start_line": 1400,
+    "end_line": 1405,
+    "in_diff": true,
+    "symbol": "getOverridingMethodReturnNullness"
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "Where the functional interface method returns non-null, `getOverridingMethodReturnNullness` (`NullAway.java:1392-1402`) looks up the target type and calls `resolveMemberReference`; `checkParamOverriding`, called later from the same `checkOverriding`, does both again for the same tree (`NullAway.java:849-869`). `NullAway.java:1332-1336` repeats the lookup a third time.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Look up the target type and resolve the reference once in checkOverriding, and pass the result to the return check, the message, and checkParamOverriding.",
+   "retest": "One check of a method reference calls `resolveMemberReference` once and looks up its target type in one place.",
+   "gate": "none",
+   "suggestion": null,
+   "reproducer": null,
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F12"
+  },
+  {
+   "title": "The wildcard getOrDefault test splices its expected diagnostics into the source with .replace() under a boolean flag",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/jspecify/MapNullableValuesTests.java",
+    "side": "new",
+    "start_line": 58,
+    "end_line": 65,
+    "in_diff": true,
+    "symbol": "checkGetOrDefaultWildcardValues"
+   },
+   "problem": "The reader cannot see either compiled source with its expectations: the flag decides what each case asserts.",
+   "reproducer": null,
+   "evidence": [
+    {
+     "text": "`checkGetOrDefaultWildcardValues(boolean handleWildcards)` replaces `// CALL_DIAGNOSTIC` and `// REFERENCE_DIAGNOSTIC` with a `// BUG:` marker or an empty string (`MapNullableValuesTests.java:58-65`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Write the source out with literal markers for the enabled case, and a separate literal source for the disabled case.",
+   "suggestion": null,
+   "retest": "Each of the two tests shows its source and its expected diagnostics literally, with no flag-driven replacement.",
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F13"
+  },
+  {
+   "title": "MethodReferenceResolutionTests has no supported reference as a control, so its silence does not show that the checker reaches the hook at all",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "location": {
+    "path": "nullaway/src/test/java/com/uber/nullaway/generics/MethodReferenceResolutionTests.java",
+    "side": "new",
+    "start_line": 48,
+    "end_line": 55,
+    "in_diff": true,
+    "symbol": "checkUnsupportedHints"
+   },
+   "problem": "The test alone cannot tell an exclusion from resolution returning early for every reference.",
+   "reproducer": null,
+   "evidence": [
+    {
+     "text": "`HintExclusionChecker` only throws from the hook and returns `NO_MATCH`; the source lists four excluded references and none that must reach the hook.",
+     "basis": "fact"
+    },
+    {
+     "text": "Other tests would catch a resolver that never calls the hook, so the gap is in this test only.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Count or record the hook calls and assert that one supported reference reaches it while the four excluded ones do not.",
+   "suggestion": null,
+   "retest": "The test fails if the hook is called for none of the references in its source, and fails if it is called for an excluded one.",
+   "gate": "none",
+   "class": null,
+   "family": null,
+   "origin": "change",
+   "introduced_by": null,
+   "disposition": null,
+   "id": "F14"
+  },
+  {
+   "title": "Whether a method reference returns non-null is decided by separate paths that read different inputs, so verdicts differ from the equivalent lambda or call and between the override check and inference",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture,simplicity",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1899,
+    "end_line": 1918,
+    "symbol": "resolveMemberReference",
+    "in_diff": true
+   },
+   "problem": "The inputs are the referenced method's declared or modeled return, the target type, library models on the interface parameters, contracts, filter facts, and map values. Fixing one path leaves the others wrong.",
+   "evidence": [
+    {
+     "text": "The override check reads the resolver's hint and then the computed nullness that `ContractHandler` and `StreamNullabilityPropagator` set (`NullAway.java:1326-1329`); inference reads only the hint (`GenericsUtils.java:535-545`).",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1901-1918` merges the handler hint and the `getOrDefault` hint by `NullnessHint` precedence, and `NullAway.java:1406-1407` lets the result replace the declared or modeled return.",
+     "basis": "fact"
+    },
+    {
+     "text": "Library-model nullness of the interface parameters (`LibraryModelsHandler.java:262-271`, `GenericsChecks.java:1942-1950`, `ContractHandler.java:206-222`) is read by none of the three; the override check applies it through `handler.onOverrideMethodInvocationParametersNullability` (`NullAway.java:936-941`).",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:1392-1396` and `ContractHandler.java:213-216` take the target type from the reference tree, which in a `return` statement has lost a wildcard bound's `@Nullable`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Decide the verdict in one place, `GenericsChecks.resolveMemberReference`, and have the override check and inference read it. It should:\n- take the interface parameter nullness from one computation: the ground target type (in a `return`, derived from the return type of the enclosing method or lambda), substitution, the declaration, and handler and library-model overrides;\n- apply the map rule only to instance methods that override `Map.getOrDefault`, never let that rule turn a declared or modeled `@Nullable` return into non-null, let a nullable map value or default win over a conditional model's non-null verdict, and apply the default-parameter part outside JSpecify mode too.\n\nContract and filter facts belong in the same place, supplied through the hint hook instead of `setComputedNullness`, including for raw-target and varargs references, which the hook skips today; a filter fact applies only to a path rooted at the filtered element. Those cases predate this change (F17, F18, F21) and can follow separately.\n\nSites, under `nullaway/src/main/java/com/uber/nullaway/`: `generics/GenericsChecks.java:1847` (`resolveMemberReference`), `:1934` (`getMapGetOrDefaultReturnNullnessHint`), `:3936` (`getTypeNullnessHint`), `:1781` (`handleMethodRefInGenericMethodInference`), `:2774` (nested-nullability check); `handlers/LibraryModelsHandler.java:235`; `handlers/CompositeHandler.java:109`; `NullAway.java:1384` (`getOverridingMethodReturnNullness`), `:1142` (`getMethodReturnNullness`), `:1326` (`checkOverriding`); `handlers/contract/ContractHandler.java:139`; `handlers/StreamNullabilityPropagator.java:552`; `generics/GenericsUtils.java:499` (`processMethodRefTypeRelations`).",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The override check and generic inference read one verdict for a method reference, and it matches the lambda or direct-call form for: a library-modeled `@Nullable` interface parameter with a modeled method and with `getOrDefault`; a returned reference targeting `? extends @Nullable Object`; a modeled `getOrDefault` with nullable map values; `getOrDefault` methods that do not override `Map.getOrDefault`.",
+   "introduced_by": null,
+   "disposition": null,
+   "origin": "change",
+   "class": "C1",
+   "id": "F15"
+  },
+  {
+   "title": "A library model's non-null verdict on a `getOrDefault` reference overrides the nullable map value, so a reference that can return null is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1910,
+    "end_line": 1918,
+    "symbol": "resolveMemberReference",
+    "in_diff": true
+   },
+   "problem": "`merge` ranks `FORCE_NONNULL` above `HINT_NULLABLE`, so a model that lists the default parameter of a `getOrDefault` method in `nullImpliesNullParameters` beats the map-value hint. The direct call on the same receiver is still reported.",
+   "evidence": [
+    {
+     "text": "`Handler.java`, `NullnessHint.merge`: the higher priority wins, `FORCE_NONNULL` (2) over `HINT_NULLABLE` (1); `GenericsChecks.java:1910-1918` merges the model's hint with the map-value hint.",
+     "basis": "fact"
+    },
+    {
+     "text": "JSpecify mode, model `nullImpliesNullParameters = {H.Both#getOrDefault(java.lang.Object,java.lang.String): 1}`, `class Both extends HashMap<String, @Nullable String>` with an override `String getOrDefault(Object k, String d)`: at 2ad2feed `m::getOrDefault` and `Both::getOrDefault` are not reported with the model and are reported without it; the direct call is reported with it. 5ba2b547 reports neither reference.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `@Nullable` on that override's return, `m::getOrDefault` is reported at 5ba2b547 and not at 2ad2feed.",
+     "basis": "fact"
+    },
+    {
+     "text": "Commit b6bb320 says the change shares \"a receiver-based map-value hint\" between direct reads and method references.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AccessPathNullnessPropagation.java:1154-1164` assigns the `getOrDefault` hint over the handlers' hint for a direct call.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fixed by F15, in which a nullable map value or default wins over a conditional model. If F15 is deferred, take the `getOrDefault` refinement for method references out of this change, and narrow the claim of commit b6bb320 to direct reads.",
+   "reproducer": {
+    "language": "java",
+    "code": "// model: nullImpliesNullParameters Both#getOrDefault(Object,String) -> 1\nstatic class Both extends HashMap<String, @Nullable String> {\n  @Override public String getOrDefault(Object k, String d) { return d; }\n}\nBiFunction<String, String, String> ref(Both m) {\n  return m::getOrDefault; // expected: error; head: no diagnostic\n}\nvoid direct(Both m) { m.getOrDefault(\"k\", \"v\").hashCode(); } // reported"
+   },
+   "suggestion": null,
+   "retest": "With that model, `m::getOrDefault` on `Both` is reported, and so is the unbound `Both::getOrDefault` into a `(Both, String, String) -> String` interface.",
+   "introduced_by": null,
+   "disposition": null,
+   "origin": "change",
+   "class": "C1",
+   "id": "F16"
+  },
+  {
+   "title": "A `@Contract` method reference ignores library-model nullness on the functional interface parameter, so a reference that receives null is accepted",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture,simplicity",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/contract/ContractHandler.java",
+    "side": "new",
+    "start_line": 200,
+    "end_line": 226,
+    "symbol": "funcInterfaceParamIsNonNull",
+    "in_diff": false
+   },
+   "problem": "`funcInterfaceParamIsNonNull` reads the declaration annotation and the generic type only, so the contract marks the reference non-null although a library model makes the interface parameter `@Nullable`.",
+   "evidence": [
+    {
+     "text": "JSpecify mode, model `explicitlyNullableParameters = {H.Modeled#apply(java.lang.Object): 0}`, `@Contract(\"!null -> !null\") static @Nullable String conv(@Nullable Object o)`: `Modeled contractRef() { return H::conv; }` is reported at neither 5ba2b547 nor 2ad2feed.",
+     "basis": "fact"
+    },
+    {
+     "text": "`ContractHandler.java:206-222` never calls `handler.onOverrideMethodInvocationParametersNullability`, which the override check applies to the same parameters (`NullAway.java:936-941`).",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Read the functional interface parameter nullness from the same computation the override check uses, including handler and library-model overrides.",
+   "reproducer": {
+    "language": "java",
+    "code": "interface Modeled { String apply(Object o); } // model: parameter 0 is @Nullable\n@Contract(\"!null -> !null\")\nstatic @Nullable String conv(@Nullable Object o) { ... }\nModeled ref() { return H::conv; } // expected: error; actual: none"
+   },
+   "suggestion": null,
+   "retest": "With that model, `H::conv` into `Modeled` is reported; so is a two-parameter contract method whose second interface parameter is the modeled one.",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "origin": "preexisting",
+   "class": null,
+   "id": "F17"
+  },
+  {
+   "title": "A stream filter on an unrelated receiver's method marks a method reference of the same name as returning non-null",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/handlers/StreamNullabilityPropagator.java",
+    "side": "new",
+    "start_line": 583,
+    "end_line": 597,
+    "symbol": "onMatchMethodReference",
+    "in_diff": false
+   },
+   "problem": "The filter fact is matched by method name and parameter count only, not by the path's receiver.",
+   "evidence": [
+    {
+     "text": "JSpecify mode with `JSpecifyExperimental=true`, `@Nullable String name()` on both `Item` and the enclosing class: `s.filter(i -> name() != null).<String>map(Item::name);` is reported at neither 5ba2b547 nor 2ad2feed; without the filter it is reported at both, and `.<String>map(i -> i.name())` after the same filter is reported at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`StreamNullabilityPropagator.java:576-597` checks that the access path has one element, a method with the referenced method's simple name and no parameters, then calls `setComputedNullness(tree, Nullness.NONNULL)`; it never reads the path's root.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Apply the filter fact only where the access path is rooted at the filtered element (the filter lambda's parameter) and names the referenced method.",
+   "reproducer": {
+    "language": "java",
+    "code": "s.filter(i -> name() != null)   // this.name(), not i.name()\n .<String>map(Item::name);      // expected: error; actual: none"
+   },
+   "suggestion": null,
+   "retest": "The snippet is reported, and so is the same with `filter(i -> other.name() != null)` for a local `other`; `filter(i -> i.name() != null)` stays accepted.",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "origin": "preexisting",
+   "class": null,
+   "id": "F18"
+  },
+  {
+   "title": "A method reference returned as `Function<? extends @Nullable Object, R>` is checked with a non-null input, while the same reference in a field or argument is checked with a nullable one",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/NullAway.java",
+    "side": "new",
+    "start_line": 1392,
+    "end_line": 1406,
+    "symbol": "getOverridingMethodReturnNullness",
+    "in_diff": true
+   },
+   "problem": "The target type read from a returned reference has lost the bound's `@Nullable`, so the new hint sees a non-null input and replaces the method's `@Nullable` return with non-null; the base reports these references. Code NullAway checks cannot pass `null` through the wildcard type, so the cost is that the verdict depends on where the reference stands.",
+   "evidence": [
+    {
+     "text": "JSpecify mode, `OnlyNullMarked=true`, with `HandleWildcardGenerics` false or true: `Function<? extends @Nullable Object, Object> opt(Optional<Object> o) { return o::orElse; }` is reported at 5ba2b547 (`... Function.apply(Object) returns @NonNull`) and not at 2ad2feed.",
+     "basis": "fact"
+    },
+    {
+     "text": "With `JSpecifyExperimental=true`, `return String.class::cast;` into `Function<? extends @Nullable Object, String>` or `Function<?, String>` is reported at 5ba2b547 and not at 2ad2feed; the same reference in a field, local, or argument position is reported at 2ad2feed with `apply(@Nullable Object)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "In a field, `o -> o.toString()` and `Object::toString` with this target are rejected at both revisions; in a `return` both are accepted at both revisions, so the lost annotation is older than the change and the change extends it to the return-nullness check. `f.apply(null)` on such a parameter is rejected at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`NullAway.java:1392-1396` reads `getInferredPolyExpressionType(memberReferenceTree)`, then `ASTHelpers.getType(memberReferenceTree)`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fixed by F15, which derives the ground target type of a returned reference from the enclosing return type. If F15 is deferred, the hint for a returned reference should stay `UNKNOWN` where the target type has a wildcard, which keeps the declared or modeled return.",
+   "reproducer": {
+    "language": "java",
+    "code": "Function<? extends @Nullable Object, Object> opt(Optional<Object> o) {\n  // expected: referenced method returns @Nullable (reported at base)\n  // actual at head: no diagnostic\n  return o::orElse;\n}"
+   },
+   "suggestion": null,
+   "retest": "In JSpecify mode, `return o::orElse;` into `Function<? extends @Nullable Object, Object>` and the field initializer form of the same target give the same verdict, with `HandleWildcardGenerics` true and false.",
+   "introduced_by": null,
+   "disposition": null,
+   "origin": "change",
+   "class": "C1",
+   "id": "F19"
+  },
+  {
+   "title": "Outside JSpecify mode, `m::getOrDefault` with a `@Nullable` default parameter is accepted although the equivalent lambda is reported",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java",
+    "side": "new",
+    "start_line": 1908,
+    "end_line": 1909,
+    "symbol": "resolveMemberReference",
+    "in_diff": true
+   },
+   "problem": "The default-parameter rule is inside the `config.isJSpecifyMode()` condition, but a nullable default makes a direct call nullable in both modes.",
+   "evidence": [
+    {
+     "text": "`interface F { String apply(String k, @Nullable String d); }`: in legacy mode `F ref(Map<String, String> m) { return m::getOrDefault; }` is reported at neither 5ba2b547 nor 2ad2feed, and `(k, d) -> m.getOrDefault(k, d)` is reported at both. At 2ad2feed JSpecify mode reports both forms.",
+     "basis": "fact"
+    },
+    {
+     "text": "`AccessPathNullnessPropagation.java:1154-1164`: outside JSpecify mode only the default argument decides the result of a direct `getOrDefault` call.",
+     "basis": "fact"
+    },
+    {
+     "text": "`GenericsChecks.java:1908` guards the whole `getOrDefault` refinement with `config.isJSpecifyMode()`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Fixed by F15, which applies the default-parameter part of the map rule in both modes. If F15 is deferred, this case is deferred with it.",
+   "reproducer": {
+    "language": "java",
+    "code": "interface F { String apply(String k, @Nullable String d); }\nF ref(Map<String, String> m) { return m::getOrDefault; } // expected: error; actual: none (legacy mode)"
+   },
+   "suggestion": null,
+   "retest": "In legacy mode that reference is reported, and so is the unbound `Map::getOrDefault` into `(Map<String,String>, String, @Nullable String) -> String`.",
+   "introduced_by": null,
+   "disposition": "extend_scope",
+   "origin": "preexisting",
+   "class": "C1",
+   "id": "F20"
+  },
+  {
+   "title": "Generic inference treats a `@Contract(\"!null -> !null\")` method reference as nullable even for a non-null input",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "f1",
+   "gate": "none",
+   "location": {
+    "path": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java",
+    "side": "new",
+    "start_line": 535,
+    "end_line": 545,
+    "symbol": "processMethodRefTypeRelations",
+    "in_diff": true
+   },
+   "problem": "Inference reads only the resolver's hint, which the contract handler does not supply, so the result of the generic call is reported where the lambda form is not. The change's `LibraryModels` Javadoc names this limit and links issue #1986.",
+   "evidence": [
+    {
+     "text": "`ap(\"x\", I::conv).length()` is reported (`dereferenced expression ... is @Nullable`) at 5ba2b547 and 2ad2feed; `ap(\"x\", o -> I.conv(o)).length()` is not (JSpecify mode).",
+     "basis": "fact"
+    },
+    {
+     "text": "`ContractHandler` implements `onMatchMethodReference` but not `onMethodReferenceReturnNullnessHint`.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Have the contract handler answer through the method-reference hint, so inference and the override check read one result. Issue #1986, whose content this review could not read, may already track it.",
+   "reproducer": {
+    "language": "java",
+    "code": "ap(\"x\", I::conv).length(); // expected: none; actual: dereferenced expression is @Nullable"
+   },
+   "suggestion": null,
+   "retest": "`ap(\"x\", I::conv).length()` is accepted and `ap(nullableString, I::conv).length()` reported.",
+   "introduced_by": null,
+   "disposition": "follow_up",
+   "origin": "preexisting",
+   "class": null,
+   "id": "F21"
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "Method-reference return nullness is decided by several paths with different inputs",
+   "root_cause": "No single place computes a method reference's return nullness from all its inputs, so each path misses some and combines the rest its own way; F15 gives that mechanism."
+  }
+ ],
+ "families": [
+  {
+   "id": "f1",
+   "name": "method-reference return nullness",
+   "property": "Whether a method reference returns non-null, given the referenced method's declaration and the nullness of the functional interface method's inputs.",
+   "sites": [
+    "GenericsChecks.resolveMemberReference",
+    "GenericsChecks.getMapGetOrDefaultReturnNullnessHint",
+    "LibraryModelsHandler.onMethodReferenceReturnNullnessHint",
+    "NullAway.getOverridingMethodReturnNullness",
+    "GenericsChecks.getTypeNullnessHint",
+    "CompositeHandler.onMethodReferenceReturnNullnessHint",
+    "NullAway.getMethodReturnNullness",
+    "NullAway.checkOverriding",
+    "ContractHandler.onMatchMethodReference",
+    "StreamNullabilityPropagator.onMatchMethodReference",
+    "GenericsUtils.processMethodRefTypeRelations",
+    "GenericsChecks.handleMethodRefInGenericMethodInference",
+    "GenericsChecks.compareGenericTypeParameterNullabilityForCall"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "2ad2feed93c5e583a46690ed3ca775cd94ee6056",
+     "members": [
+      "F1",
+      "F2",
+      "F4",
+      "F15",
+      "F16",
+      "F17",
+      "F18",
+      "F19",
+      "F20",
+      "F21"
+     ],
+     "fixes": [],
+     "swept": true,
+     "root_cause": "F15",
+     "site_verdicts": [
+      {
+       "symbol": "GenericsChecks.resolveMemberReference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1847",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "GenericsChecks.getMapGetOrDefaultReturnNullnessHint",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1934",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "GenericsChecks.getTypeNullnessHint",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:3936",
+       "verdict": "right"
+      },
+      {
+       "symbol": "LibraryModelsHandler.onMethodReferenceReturnNullnessHint",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/LibraryModelsHandler.java:235",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "CompositeHandler.onMethodReferenceReturnNullnessHint",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/CompositeHandler.java:109",
+       "verdict": "right"
+      },
+      {
+       "symbol": "NullAway.getOverridingMethodReturnNullness",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:1384",
+       "verdict": "wrong",
+       "finding_id": "F19"
+      },
+      {
+       "symbol": "NullAway.getMethodReturnNullness",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:1142",
+       "verdict": "right"
+      },
+      {
+       "symbol": "NullAway.checkOverriding",
+       "location": "nullaway/src/main/java/com/uber/nullaway/NullAway.java:1326",
+       "verdict": "right"
+      },
+      {
+       "symbol": "ContractHandler.onMatchMethodReference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/contract/ContractHandler.java:139",
+       "verdict": "wrong",
+       "finding_id": "F17"
+      },
+      {
+       "symbol": "StreamNullabilityPropagator.onMatchMethodReference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/handlers/StreamNullabilityPropagator.java:552",
+       "verdict": "wrong",
+       "finding_id": "F18"
+      },
+      {
+       "symbol": "GenericsUtils.processMethodRefTypeRelations",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsUtils.java:499",
+       "verdict": "wrong",
+       "finding_id": "F21"
+      },
+      {
+       "symbol": "GenericsChecks.handleMethodRefInGenericMethodInference",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:1781",
+       "verdict": "right"
+      },
+      {
+       "symbol": "GenericsChecks.compareGenericTypeParameterNullabilityForCall",
+       "location": "nullaway/src/main/java/com/uber/nullaway/generics/GenericsChecks.java:2774",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": []
+}

@@ -1,0 +1,1240 @@
+{
+ "schema_version": 1,
+ "target": {
+  "platform": "local",
+  "url": "",
+  "repository": "pgjdbc",
+  "title": "fix: skip sub-query FROM when resolving the updatable table"
+ },
+ "revision": {
+  "base": "3a699d57d957ca0c2b86e619d001a8763a130027",
+  "head": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+ },
+ "result": "request_changes",
+ "scope_exclusions": [],
+ "axes": [
+  {
+   "axis": "correctness",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "tests",
+   "status": "ran",
+   "reason": "single, profile medium; not read: 0 of 265 lines (0%), scanned only: 0, shards/unread.md; coverage ran 0 of 108 changed lines and 193 mutants were not reached, because no PostgreSQL server was available"
+  },
+  {
+   "axis": "change-description",
+   "status": "ran",
+   "reason": "single, profile medium"
+  },
+  {
+   "axis": "comments",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "change-reach",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "reliability",
+   "status": "ran",
+   "reason": "group-1, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "architecture",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "docs-pages",
+   "status": "ran",
+   "reason": "group-1, profile medium"
+  },
+  {
+   "axis": "intent-scope",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "vocabulary",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "telemetry",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "security",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "least-surprise",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "compatibility",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "performance",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "simplicity",
+   "status": "ran",
+   "reason": "group-2, profile medium; not read: 0 of 175 lines (0%), scanned only: 0, shards/unread.md"
+  },
+  {
+   "axis": "result-fidelity",
+   "status": "ran",
+   "reason": "group-2, profile medium"
+  },
+  {
+   "axis": "problem-fit",
+   "status": "skipped",
+   "reason": "bug fix; no speed, memory, capacity or usability claim and no feature request"
+  },
+  {
+   "axis": "concurrency-lifecycle",
+   "status": "skipped",
+   "reason": "no threads, locks, shared state or resource ownership changed"
+  },
+  {
+   "axis": "naive-reader",
+   "status": "skipped",
+   "reason": "no doc comment or output text added or changed"
+  },
+  {
+   "axis": "formats",
+   "status": "skipped",
+   "reason": "no hand-written format changed"
+  },
+  {
+   "axis": "helm-charts",
+   "status": "skipped",
+   "reason": "no chart changed"
+  },
+  {
+   "axis": "agent-instructions",
+   "status": "skipped",
+   "reason": "no instruction or decision record changed"
+  },
+  {
+   "axis": "measurements",
+   "status": "ran",
+   "reason": "cribro diff coverage and PIT ran; without a PostgreSQL server no test reached the changed code, and UpdateableResultTest failed in class setup"
+  },
+  {
+   "axis": "family-sweep",
+   "status": "ran",
+   "reason": "D1 (SQL lexing in the table scan): root-cause finding F16. D2 (which FROM names the updatable table): no root-cause finding, one computation."
+  }
+ ],
+ "open_questions": [],
+ "previous_findings": [],
+ "reviewer": {
+  "model": "claude-sonnet-5-6"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "title": "The new scanner ignores backslash escapes, so a \\' in an E'' literal (or in any literal with standard_conforming_strings=off) hides the real FROM.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, architecture, compatibility, tests, change-description",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2155,
+    "end_line": 2170,
+    "symbol": "skipQuoted",
+    "in_diff": true
+   },
+   "problem": "After \\' the scan is out of step with the literal. A query that was updatable before can now be reported as not updatable, and literal text can be read as SQL. The commit message says parentheses inside string literals are not counted.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name, E'it\\'s' from updateable where id = 1`, `select E'\\'(' , id, name from updateable` and `select id, name, 'it\\'(' from updateable` give updateable at the merge base and null at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/core/Parser.java:434-466` (parseSingleQuotes) treats backslash as an escape in E'' literals and when standardConformingStrings is false; `skipQuoted` handles only doubled quotes. The connection's setting is available as `BaseConnection.getStandardConformingStrings()`.",
+     "basis": "fact"
+    },
+    {
+     "text": "parseSingleQuotes returns at the first quote of a doubled `''` (pgjdbc/src/main/java/org/postgresql/core/Parser.java:456-457), and `E''` is detected only from the character before the opening quote (pgjdbc/src/main/java/org/postgresql/core/Parser.java:434-440).",
+     "basis": "fact"
+    },
+    {
+     "text": "Calling parseSingleQuotes once per segment would therefore read the part of an E'' literal after a `''` as a plain literal, where `\\'` ends it.",
+     "basis": "inference"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `findTableName` returns null for `select E'a'<newline>'\\'' , id from updateable` (a literal continued on the next line); the merge-base StringTokenizer loop returns updateable.",
+     "basis": "fact"
+    },
+    {
+     "text": "That the backend keeps escape mode across a continued literal comes from the reviewer's knowledge of its lexer.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Take literal boundaries from the single lexer of F16, in the mode the literal opened with (E'', or connection.getStandardConformingStrings() false), across doubled quotes and continuation lines. If F16 is deferred, this is deferred with it.",
+   "reproducer": {
+    "language": "sql",
+    "code": "// standard_conforming_strings=on\nselect E'\\'(' , id, name from updateable      // current: null, expected: updateable\n// standard_conforming_strings=off\nselect id, name, 'it\\'(' from updateable      // current: null, expected: updateable"
+   },
+   "suggestion": null,
+   "retest": "With standard_conforming_strings on, `select id, name, E'it\\'s' from updateable` and `select E'a''\\'(' , id, name from updateable` resolve to updateable (both give null now); with it off, so does `select id, name, 'it\\'(' from updateable`; with it on, `select E'a'<newline>'\\'' , id from updateable` resolves to updateable too.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F2",
+   "title": "Tagged dollar quotes such as $q$...$q$ are never recognized, because dollarQuoteTagEnd consumes the closing $ of the tag as an identifier character.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "intent-scope",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2192,
+    "end_line": 2192,
+    "symbol": "dollarQuoteTagEnd",
+    "in_diff": true
+   },
+   "problem": "A parenthesis or a FROM inside a tagged literal is still read: the real table is hidden, or a word inside the literal becomes the table that updateRow() targets. The commit message says dollar-quoted strings are not counted; only $$ works.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2192` loops `while (j < length && isIdentifierPart(sql.charAt(j)))`, and `isIdentifierPart` (line 2250) accepts '$'.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, $q$($q$ as x, name from updateable` gives updateable at the merge base and null at the head; `select id, $q$ from second $q$ as x, name from updateable` gives second at both; the `$$($$` form gives updateable.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/core/Parser.java:993-994` (isDollarQuoteContChar) excludes '$' from tag characters.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "sql",
+    "code": "// current: second; expected: updateable\nselect id, $q$ from second $q$ as x, name from updateable"
+   },
+   "suggestion": "    while (j < length && sql.charAt(j) != '$' && isIdentifierPart(sql.charAt(j))) {",
+   "retest": "`select id, $q$($q$ as x, name from updateable` and `select id, $tag_1$ from second $tag_1$, name from updateable` resolve to updateable.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F3",
+   "title": "A SELECT wrapped in parentheses is no longer updatable, because its FROM is at depth one.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, compatibility, change-description",
+   "class": "C2",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "`(select ... from t where ...)`, also with an outer ORDER BY, finds no table, so updateRow() throws \"ResultSet is not updateable.\" where it worked before.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `(select id, name from updateable where id = 1)`, `(select id, name from updateable where id = 1) order by id` and `( select id, name from updateable )` give updateable at the merge base and null at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "That the server accepts a parenthesized SELECT as a statement comes from the reviewer's knowledge of PostgreSQL's grammar; no server was run.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Parentheses that open the statement itself should not count as sub-query nesting, while a select-list sub-query inside them is still skipped. The table name then also has to end at `)`: skipReferenceToken stops only at whitespace, so `(select * from updateable)` would otherwise resolve to `updateable)`. Unwrapping must not make `(select id, name from updateable) union select id1, name1 from second` updatable (F17).",
+   "reproducer": {
+    "language": "sql",
+    "code": "// current: null; expected: updateable\n(select id, name from updateable where id = 1) order by id"
+   },
+   "suggestion": null,
+   "retest": "`(select id, name from updateable where id = 1) order by id` and `((select id, name from updateable))` resolve to updateable; updateRow() on `(select id, name from updateable) union select id1, name1 from second` still writes to neither table.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F4",
+   "title": "A query over a CTE now resolves to the CTE's name, so it stops being updatable, or targets a real table that the CTE shadows.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility, change-description",
+   "class": "C2",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "`with x as (select ... from updateable) select * from x` was updatable and now fails with \"No eligible primary or unique key found for table x.\". If the CTE has the name of a real table and the result includes that table's key columns, updateRow() writes to a table the query never read. The commit message says a CTE body's FROM is ignored, not that such queries stop working.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `with x as (select * from updateable where id = 1) select * from x` gives updateable at the merge base and x at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `with updateable as (select id1 as id, name1 as name from second where id1 = 1) select id, name from updateable` gives second at the merge base and updateable at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "The errors and the write follow from isUpdateable() looking up keys for the resolved name. Not run against a server.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Never treat a name that the statement's WITH clause defines as a table. Then either resolve through the CTE to the table it reads, or report the result set as not updatable and say in the commit message which queries stop being updatable and what error they get.",
+   "reproducer": {
+    "language": "sql",
+    "code": "-- merge base: updateable; head: x\nwith x as (select id, name from updateable where id = 1) select id, name from x\n\n-- merge base: second; head: the real table updateable, which the query never reads\nwith updateable as (select id1 as id, name1 as name from second where id1 = 1) select id, name from updateable"
+   },
+   "suggestion": null,
+   "retest": "The first query updates updateable or is rejected for a documented reason; the second never issues UPDATE against the real updateable. Neighbor: the same two with a second CTE listed before the one selected from.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F5",
+   "title": "A column written as qualifier.from, such as m.from, is now taken as the FROM clause, so the table resolves to \"from\".",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "compatibility",
+   "class": "C2",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "The scanner treats `.` as a separator. updateRow() then fails for a query that worked before.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select m.id, m.from from msgs m` gives msgs at the merge base and from at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "That PostgreSQL accepts a reserved word as a column name after a dot comes from the reviewer's knowledge of its grammar; no server was run.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "A word that follows a `.` (with optional whitespace or comments) is part of a qualified name and must not start the FROM clause.",
+   "reproducer": {
+    "language": "sql",
+    "code": "// current: from; expected: msgs\nselect m.id, m.from from msgs m"
+   },
+   "suggestion": null,
+   "retest": "`select m.id, m.from from msgs m` and `select m.id, m . from from msgs m` resolve to msgs.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F6",
+   "title": "A -- comment ended by a bare carriage return now swallows the rest of the query, including FROM.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, compatibility, architecture",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2201,
+    "end_line": 2201,
+    "symbol": "skipLineComment",
+    "in_diff": true
+   },
+   "problem": "With CR line endings no table is found, and a query that was updatable is rejected.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2201` stops only at '\\n'; `Parser.parseLineComment` (`pgjdbc/src/main/java/org/postgresql/core/Parser.java:537`) stops at '\\r' or '\\n'.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name -- c\\r from updateable where id = 1` and `select id -- note\\rfrom updateable where id = 1` give updateable at the merge base and null at the head.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "java",
+    "code": "// current: null; expected: updateable\n\"select id -- note\\rfrom updateable where id = 1\""
+   },
+   "suggestion": "    while (i < length && sql.charAt(i) != '\\n' && sql.charAt(i) != '\\r') {",
+   "retest": "`select id -- note\\rfrom updateable where id = 1` and `select id, name from -- c\\r updateable` resolve to updateable.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F7",
+   "title": "A FROM outside parentheses that does not open the FROM clause, as in IS [NOT] DISTINCT FROM, is still taken as the table's FROM.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness, architecture, intent-scope",
+   "class": "C2",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "The word after it becomes the table. The primary-key lookup then fails for a table the query never reads, or, if that name is a table with a matching key, updateRow() writes to it.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2098` returns at the first depth-zero word equal to `from`, whatever precedes it.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name, name is distinct from other as d from updateable` gives other, and `select id, name as from from updateable` gives from, both at the merge base and at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "That PostgreSQL accepts `AS from` as a column label comes from the reviewer's knowledge of its grammar; no server was run.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Do not start the FROM clause at the FROM of IS DISTINCT FROM or IS NOT DISTINCT FROM, nor at a `from` that is the label after AS, with comments allowed between the words.",
+   "reproducer": {
+    "language": "sql",
+    "code": "// current: other; expected: updateable\nselect id, name, name is distinct from other as d from updateable\n// current: from; expected: updateable\nselect id, name as from from updateable"
+   },
+   "suggestion": null,
+   "retest": "Both queries resolve to updateable, and so does `select id, name is not /* c */ distinct from nm, name from updateable`.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F8",
+   "title": "The table name is cut at whitespace only, so `updateable/* c */`, `public . updateable`, `updateable*` and `ONLY (updateable)` resolve to the wrong name.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "least-surprise, correctness",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2125,
+    "end_line": 2136,
+    "symbol": "skipReferenceToken",
+    "in_diff": true
+   },
+   "problem": "The key lookup runs for `public`, `updateable*` or `(updateable)` and the result set is rejected; `s . t` can resolve to a table named `s`. Each is a valid way to name one table.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2130` ends the name only at whitespace.",
+     "basis": "fact"
+    },
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name from updateable/* c */ where id = 1` gives `updateable/*` at both; `from updateable-- c` followed by a newline gives `updateable--` at both.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2128-2134` ends the reference only at whitespace.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `from public . updateable` gives `public`; `from public.<newline>updateable` gives `public.`; `from public/* c */.updateable` gives `public/*`; `from updateable*` gives `updateable*`; `from only (updateable)` gives `(updateable)`; `from only(updateable)` gives `only(updateable)`.",
+     "basis": "fact"
+    },
+    {
+     "text": "That the server accepts whitespace and comments around the dot, `t*` and `ONLY (t)` comes from the reviewer's knowledge of its grammar.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Read the reference by its grammar from the lexemes of F16: an identifier or quoted identifier (also `U&\"...\"`), optionally dot and identifier with whitespace or comments between, with `ONLY (name)` and a trailing `*`. Stopping the name at comment starts alone leaves the other forms wrong. If F16 is deferred, this is deferred with it.",
+   "reproducer": {
+    "language": "sql",
+    "code": "-- current: updateable/*; expected: updateable\nselect id, name from updateable/* c */ where id = 1\n-- current: public; expected: public.updateable\nselect id, name from public . updateable"
+   },
+   "suggestion": null,
+   "retest": "`from updateable/* c */ where`, `from updateable-- c` followed by a newline, `from updateable*` and `from only (updateable)` look up keys for updateable; `from public . updateable` and `from public /* c */ . updateable` for public.updateable.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F16",
+   "title": "The updatable-table scan adds a second SQL lexer that disagrees with the backend on literals, dollar tags, comments, identifiers and whitespace; take those boundaries from one place in core/Parser.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "architecture",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2081,
+    "end_line": 2104,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "Each difference can hide the real FROM or make text inside a literal or identifier the table that updateRow() targets. Reusing Parser's primitives as they are would carry some of those errors over.",
+   "evidence": [
+    {
+     "text": "The change adds private skip and character helpers at `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2138-2251` beside `Parser`'s primitives at `pgjdbc/src/main/java/org/postgresql/core/Parser.java:431-600` and `:892-996`; F1, F2, F6, F12 and F19 are inputs they get wrong.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe run against `Parser` compiled from the reviewed head: `parseJdbcSql` splits `select /*/ ; */ ?` into two statements, turns `select E'a''\\'?' , ?` into `select E'a''\\'$1' , ?` (the same over a continuation line), and leaves `?` unreplaced in `select 1 as x\u2192$$, ? as y`.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/core/Parser.java:892-894` (isSpace) omits vertical tab, and `:945` and `:955` use Java's identifier rules.",
+     "basis": "fact"
+    },
+    {
+     "text": "The backend's reading of these inputs comes from the reviewer's knowledge of its lexer.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "One lexer in `org.postgresql.core.Parser`: given an offset and standard_conforming_strings, it returns the kind and end of the next lexeme (whitespace, comment, literal with its escape mode, quoted identifier, dollar quote, identifier, other) by the backend's rules; the table scan keeps only depth, FROM and name handling. It needs these corrections to the existing primitives, which also change what `parseJdbcSql` does with such input: carry E'' mode across `''` and continuation lines, do not close a comment on `/*/`, count every non-ASCII character as an identifier character, and count vertical tab as whitespace.\n\nSites:\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2075` findTableName\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2109` readTableReference\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2125` skipReferenceToken\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2138` skipWhitespaceAndComments\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2155` skipQuoted\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2172` skipDollarQuoted (right)\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2182` dollarQuoteTagEnd\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2198` skipLineComment\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2207` skipBlockComment (right)\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2224` skipIdentifier\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2233` isLineCommentStart, isBlockCommentStart (right)\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2241` isSqlWhitespace\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2245` isIdentifierStart, isIdentifierPart\n- `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2030` quotelessTableName (right)\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:431` parseSingleQuotes\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:477` parseDoubleQuotes (right)\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:492` parseDollarQuotes\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:533` parseLineComment (right)\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:553` parseBlockComment\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:892` isSpace\n- `pgjdbc/src/main/java/org/postgresql/core/Parser.java:937` identifier and dollar tag character tests",
+   "reproducer": {
+    "language": "sql",
+    "code": "-- each resolves wrongly at the head; expected: updateable\nselect id, name, E'it\\'s' from updateable\nselect id, $q$($q$ as x, name from updateable\nselect id -- note\\r from updateable"
+   },
+   "suggestion": null,
+   "retest": "`select E'a''\\'(' , id, name from updateable`, `select id, $\u2192$ from second $\u2192$, name from updateable`, `select id -- c\\r from updateable` and `select id, name from updateable<FF>where id = 1` resolve to updateable, and where the scan calls Parser, `select /*/ ; */ ?` stays one statement.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "title": "A set-operation or join query is treated as backed by one table, so updateRow() writes there even for data that table did not supply.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "For `select id, name from updateable union all select id1, name1 from second`, updating a row that came from `second` changes the `updateable` row with the same id.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2098-2099` returns at the first depth-zero FROM and never looks at what follows the reference; `singleTable` is set to true at `:2071` and never cleared.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `findTableName` returns `updateable` for the `union all` and `except` forms, for `from updateable u join second s on ...`, for `from updateable u, second s`, and for `select 1 as id, 'a' as name union all select id, name from updateable`.",
+     "basis": "fact"
+    },
+    {
+     "text": "For `(select id, name from updateable) union select id1, name1 from second` the merge-base loop returns `updateable)`, which the key lookup rejects; the head returns `second` (both run, no server).",
+     "basis": "fact"
+    },
+    {
+     "text": "The wrong write follows from updateRow() building `UPDATE updateable ... where id = ?` from the current row. Not run against a server.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Never write a value to a table that did not supply it: report a statement with a depth-zero set operator as not updatable; for a comma or JOIN, either do the same or allow only columns that come from the chosen table. Refusing every join also stops updates that work today, where all columns come from the first table.",
+   "reproducer": {
+    "language": "sql",
+    "code": "-- merge base and head: updateable; expected: not updatable\nselect id, name from updateable union all select id1, name1 from second\n-- merge base: rejected; head: second; expected: not updatable\n(select id, name from updateable) union select id1, name1 from second"
+   },
+   "suggestion": null,
+   "retest": "updateRow() on both queries above throws instead of writing; after changing name in `select u.id, s.name1 as name from updateable u, second s`, updateRow() does not write it to updateable.",
+   "id": "F17",
+   "class": "C2",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "title": "In `UPDATE ... FROM ... RETURNING` and `INSERT ... SELECT ... FROM ... RETURNING`, the source table is taken as the updatable table.",
+   "kind": "defect",
+   "severity": "major",
+   "confidence": "medium",
+   "axis": "correctness",
+   "family": "D2",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2097,
+    "end_line": 2100,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "The result rows belong to the statement's target, but updateRow() looks up keys for and writes to the table read in FROM, when its key columns are among the result columns.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2098-2099` returns at the first depth-zero FROM whatever the statement is.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `findTableName` returns `second` for `update updateable set name = s.name1 from second s where ... returning updateable.id, updateable.name` and for `insert into updateable(id, name) select id1, name1 from second returning *`.",
+     "basis": "fact"
+    },
+    {
+     "text": "For `with c as (select id from updateable) update updateable set name = s.name1 from second s returning updateable.id, updateable.name` the merge-base loop returns `updateable)`, which the key lookup rejects; the head returns `second` (both run, no server).",
+     "basis": "fact"
+    },
+    {
+     "text": "That executeQuery with CONCUR_UPDATABLE reaches this path for a RETURNING statement, and that a write then hits the source table, is read from the code; not run against a server.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Never write to a table that a data-modifying statement only reads: take its target (after UPDATE, INSERT INTO, DELETE FROM) or report the result set as not updatable. The second also stops insertRow() on a `DELETE FROM ... RETURNING` result, which resolves to the target today.",
+   "reproducer": {
+    "language": "java",
+    "code": "// current: second; expected: updateable, or not updatable\nupdate updateable set name = s.name1 from second s where s.id1 = updateable.id returning updateable.id, updateable.name"
+   },
+   "suggestion": null,
+   "retest": "updateRow() never writes to `second` for `update updateable set name = s.name1 from second s where s.id1 = updateable.id returning updateable.id, updateable.name`, for the same preceded by `with c as (select id from updateable)`, or for `insert into updateable(id, name) select id1, name1 from second returning *`.",
+   "id": "F18",
+   "class": "C2",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F9",
+   "title": "The commit message's example could not have issued an UPDATE against second: the old code fails in the primary-key lookup before any UPDATE.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "axis": "change-description",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": null,
+   "problem": "A reader of git log would believe this query shape wrote to the wrong table.",
+   "evidence": [
+    {
+     "text": "The message says of its example: \"updateRow() then issued UPDATE against the wrong table, and the primary-key lookup in isUpdateable() reported \"No eligible primary or unique key found\"\".",
+     "basis": "fact"
+    },
+    {
+     "text": "isUpdateable() throws that error (`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:1948`) unless the resolved table's key columns, or oid, are in the result set. The test schema defines second as \"id1 int primary key, name1 text\" (`pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java:59`), and the example does not select id1.",
+     "basis": "fact"
+    },
+    {
+     "text": "The lookup for second therefore throws before any UPDATE is built. Not run against a server.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "Tie each symptom to its condition: the example fails with \"No eligible primary or unique key found for table second.\"; an UPDATE reaches the sub-query's table only when that table's key columns are also in the result set.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The message ties each symptom to a condition under which the old code produces it.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F10",
+   "title": "No test covers the skipping of comments, dollar-quoted strings, a from inside a literal, or a CTE body, although the commit message claims it.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2081,
+    "end_line": 2089,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "A regression in any of these branches would let updateRow() target the wrong table or find none while every added test passes.",
+   "evidence": [
+    {
+     "text": "The commit message says: \"parentheses inside string literals, quoted identifiers, dollar-quoted strings and comments are not counted\" and \"a FROM nested in a select-list sub-query (or a CTE body) is ignored\".",
+     "basis": "fact"
+    },
+    {
+     "text": "The queries of the four added tests (`pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java:157-222`) contain no `--`, `/*`, `$` or `with`, and none has the word `from` inside a literal, quoted identifier or comment.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Add updatable-ResultSet cases for each, including a nested block comment and a tagged dollar quote.",
+   "reproducer": {
+    "language": "sql",
+    "code": "// each must update updateable; none of these inputs is tested\nselect id, -- ( from second\\n name from updateable where id = 1\nselect id, /* a /* b */ from second ( */ name from updateable where id = 1\nselect id, $q$ ( from second $q$ as c, name from updateable where id = 1\nselect id, 'x from second' as c, name from updateable where id = 1\nwith s as (select name1 from second) select id, name from updateable where id = 1"
+   },
+   "suggestion": null,
+   "retest": "Tests call updateRow() on a query of each kind (line comment, nested block comment, tagged dollar quote, from in a literal, CTE) and assert the row in updateable changed; each fails if the scanner stops skipping that construct.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F11",
+   "title": "No test or commit message covers the new reading of the table name: comments between FROM and the name, and quoted names with spaces.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "tests, intent-scope",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2109,
+    "end_line": 2122,
+    "symbol": "readTableReference",
+    "in_diff": true
+   },
+   "problem": "Both change which statements updateRow() accepts, beyond skipping a sub-query's FROM, and nothing keeps them working. The ONLY branch is tested only in its plain form.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name from \"my table\"` gives `\"my` at the merge base and `\"my table\"` at the head; `select * from /* c */ second` gives `/*` at the merge base and second at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "None of the four added tests in `pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java` uses either form.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Name both in the commit message and add a test for each.",
+   "reproducer": {
+    "language": "sql",
+    "code": "select * from /* c */ second\nselect * from only -- c\\n second\nselect * from \"my table\"  -- needs a table of that name with a primary key"
+   },
+   "suggestion": null,
+   "retest": "updateRow() tests over a comment before the table name (with and without ONLY) and over a quoted name containing a space update that table, and the commit message mentions both.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F12",
+   "title": "The new identifier test is narrower than PostgreSQL's, so the tail of an identifier can be read as the keyword FROM.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "class": "C1",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2245,
+    "end_line": 2251,
+    "symbol": "isIdentifierStart",
+    "in_diff": true
+   },
+   "problem": "Combining marks, non-ASCII symbols and U+00A0 are split off an identifier, so an alias ending in `from` after one yields the table \"from\"; a dollar tag made of such characters is not recognized.",
+   "evidence": [
+    {
+     "text": "Run of the head's findTableName (copied with its helpers into a driver class, no server) beside a copy of the merge-base StringTokenizer loop: `select id, name, 1 as x\u20acfrom from updateable`, the same with `x\u2192from`, and with a decomposed \u00e9 before `from`, give updateable at the merge base and from at the head.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2245-2251` uses isLetter and isLetterOrDigit.",
+     "basis": "fact"
+    },
+    {
+     "text": "That the backend accepts every non-ASCII character in an identifier comes from the reviewer's knowledge of its lexer.",
+     "basis": "inference"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `findTableName` returns `from` for `select 1 as a<U+00A0>from from updateable`, and `second` for `select id, $\u2192$ from second $\u2192$, name from updateable`, because the dollar tag is checked with the same two methods.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Treat every character above ASCII as an identifier character, as the backend does. Parser.isIdentifierContChar is not enough: it follows Java's rules, which leave out symbols such as `\u2192`.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "`select id, name, 1 as x\u20acfrom from updateable`, `select id, name, 1 as x\u2192from from updateable`, `select 1 as a<U+00A0>from from updateable` and `select id, $\u2192$ from second $\u2192$, name from updateable` resolve to updateable.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "title": "The table scan does not treat form feed (or vertical tab) as whitespace, so it becomes part of the table name.",
+   "kind": "defect",
+   "severity": "minor",
+   "confidence": "high",
+   "axis": "correctness",
+   "family": "D1",
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2242,
+    "end_line": 2242,
+    "symbol": "isSqlWhitespace",
+    "in_diff": true
+   },
+   "problem": "`from updateable<FF>where ...` looks up a table named `updateablewhere`, and the result set is rejected.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2242` lists space, tab, CR and LF only; `Parser.isSpace` (`pgjdbc/src/main/java/org/postgresql/core/Parser.java:893`) also includes `\\f`.",
+     "basis": "fact"
+    },
+    {
+     "text": "Probe run against the classes compiled from the reviewed head (no server): `findTableName(\"select id, name from updateable\\fwhere id = 1\")` returns `updateable\\fwhere`.",
+     "basis": "fact"
+    },
+    {
+     "text": "The merge-base StringTokenizer loop, delimiters space, CR, LF and tab, returns the same `updateable\\fwhere` (run).",
+     "basis": "fact"
+    },
+    {
+     "text": "That the backend's lexer treats form feed, and since PostgreSQL 16 vertical tab, as whitespace comes from the reviewer's knowledge.",
+     "basis": "inference"
+    }
+   ],
+   "proposed_solution": "",
+   "reproducer": {
+    "language": "java",
+    "code": "// current: updateable\\fwhere; expected: updateable\n\"select id, name from updateable\\fwhere id = 1\""
+   },
+   "suggestion": "    return c == ' ' || c == '\\t' || c == '\\r' || c == '\\n' || c == '\\f' || c == 0x0B;",
+   "retest": "The query above resolves to updateable, and so does the same with `\\u000B`.",
+   "id": "F19",
+   "class": "C1",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "extend_scope"
+  },
+  {
+   "id": "F13",
+   "title": "findTableName has no doc comment saying that only a depth-zero FROM counts and that reading the reference also sets onlyTable.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "medium",
+   "axis": "comments",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2075,
+    "end_line": 2075,
+    "symbol": "findTableName",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "None of the methods added at `pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2075-2251` has a comment; readTableReference assigns `onlyTable = \"ONLY \"` at line 2119.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "State what is returned (the reference after the first FROM outside parentheses, literals and comments, or null) and that a leading ONLY sets onlyTable.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "findTableName's doc comment states what it returns and that it sets onlyTable.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F14",
+   "title": "The three parenthesis tests repeat one body, and the sub-query test re-inlines the new assertUpdateableName helper.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "tests",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java",
+    "side": "new",
+    "start_line": 181,
+    "end_line": 196,
+    "symbol": "testUpdateWithParenthesisInStringLiteral",
+    "in_diff": true
+   },
+   "problem": "They differ only in the query and the row id, so each further lexical case would be another copy.",
+   "evidence": [
+    {
+     "text": "`pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java:180-231`: three methods with identical insert, execute, updateRow and assert steps.",
+     "basis": "fact"
+    },
+    {
+     "text": "`pgjdbc/src/test/java/org/postgresql/test/jdbc2/UpdateableResultTest.java:167-171` repeats what assertUpdateableName (lines 233-239) does.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Make the query the parameter of one parameterized test or helper, with a name per case, and use assertUpdateableName in testUpdateWithScalarSubqueryInSelectList.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "The insert, update and verify sequence appears once for the cases that differ only in query and id, and each case is reported under its own name.",
+   "origin": "change",
+   "introduced_by": {
+    "commit": "88ea54facd0e7e800ce9761eb5767f4963349d54"
+   },
+   "disposition": null
+  },
+  {
+   "id": "F15",
+   "title": "singleTable is only ever assigned true, so the \"not a single table\" branch in isUpdateable is unreachable; remove the field.",
+   "kind": "defect",
+   "severity": "nit",
+   "confidence": "high",
+   "axis": "simplicity",
+   "class": null,
+   "family": null,
+   "gate": "none",
+   "location": {
+    "path": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java",
+    "side": "new",
+    "start_line": 2071,
+    "end_line": 2071,
+    "symbol": "parseQuery",
+    "in_diff": true
+   },
+   "problem": "",
+   "evidence": [
+    {
+     "text": "The field is private (`pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:107`), its only assignment is `singleTable = true;` (line 2071) and its only read is `if (!singleTable)` (line 1861).",
+     "basis": "fact"
+    },
+    {
+     "text": "The merge base also only assigns true.",
+     "basis": "fact"
+    }
+   ],
+   "proposed_solution": "Remove the field and the unreachable `if (!singleTable)` branch.",
+   "reproducer": null,
+   "suggestion": null,
+   "retest": "PgResultSet has no singleTable field that is only assigned true, and no branch that reads it.",
+   "origin": "preexisting",
+   "introduced_by": null,
+   "disposition": "follow_up"
+  }
+ ],
+ "classes": [
+  {
+   "id": "C1",
+   "title": "PgResultSet has its own SQL lexer that departs from the backend's rules",
+   "root_cause": "The table scan has its own SQL lexer and name reader (F16) instead of taking lexeme boundaries from one place in core/Parser that follows the backend's rules."
+  },
+  {
+   "id": "C2",
+   "title": "Depth and spelling alone decide which FROM names the table",
+   "root_cause": "findTableName takes the first depth-zero word `from` without looking at the statement's structure: its kind, set operators, joins, WITH clause, or where the word stands in the SELECT list."
+  }
+ ],
+ "families": [
+  {
+   "id": "D1",
+   "name": "SQL lexing in the table scan",
+   "property": "Where each literal, quoted identifier, dollar quote, comment and identifier in the query begins and ends, as the backend reads it.",
+   "sites": [
+    "findTableName",
+    "skipQuoted",
+    "skipDollarQuoted",
+    "dollarQuoteTagEnd",
+    "skipLineComment",
+    "skipReferenceToken",
+    "isIdentifierStart",
+    "isIdentifierPart",
+    "readTableReference",
+    "skipWhitespaceAndComments",
+    "skipBlockComment",
+    "skipIdentifier",
+    "isLineCommentStart",
+    "isBlockCommentStart",
+    "isSqlWhitespace",
+    "quotelessTableName",
+    "Parser.parseSingleQuotes",
+    "Parser.parseDoubleQuotes",
+    "Parser.parseDollarQuotes",
+    "Parser.parseLineComment",
+    "Parser.parseBlockComment",
+    "Parser.isSpace",
+    "Parser.isIdentifierStartChar",
+    "Parser.isIdentifierContChar"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "88ea54facd0e7e800ce9761eb5767f4963349d54",
+     "members": [
+      "F1",
+      "F2",
+      "F6",
+      "F8",
+      "F12",
+      "F16",
+      "F19"
+     ],
+     "swept": true,
+     "site_verdicts": [
+      {
+       "symbol": "findTableName",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2075",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "readTableReference",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2109",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "skipReferenceToken",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2125",
+       "verdict": "wrong",
+       "finding_id": "F8"
+      },
+      {
+       "symbol": "skipWhitespaceAndComments",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2138",
+       "verdict": "wrong",
+       "finding_id": "F19"
+      },
+      {
+       "symbol": "skipQuoted",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2155",
+       "verdict": "wrong",
+       "finding_id": "F1"
+      },
+      {
+       "symbol": "skipDollarQuoted",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2172",
+       "verdict": "right"
+      },
+      {
+       "symbol": "dollarQuoteTagEnd",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2182",
+       "verdict": "wrong",
+       "finding_id": "F2"
+      },
+      {
+       "symbol": "skipLineComment",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2198",
+       "verdict": "wrong",
+       "finding_id": "F6"
+      },
+      {
+       "symbol": "skipBlockComment",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2207",
+       "verdict": "right"
+      },
+      {
+       "symbol": "skipIdentifier",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2224",
+       "verdict": "wrong",
+       "finding_id": "F12"
+      },
+      {
+       "symbol": "isLineCommentStart",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2233",
+       "verdict": "right"
+      },
+      {
+       "symbol": "isBlockCommentStart",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2237",
+       "verdict": "right"
+      },
+      {
+       "symbol": "isSqlWhitespace",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2241",
+       "verdict": "wrong",
+       "finding_id": "F19"
+      },
+      {
+       "symbol": "isIdentifierStart",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2245",
+       "verdict": "wrong",
+       "finding_id": "F12"
+      },
+      {
+       "symbol": "isIdentifierPart",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2249",
+       "verdict": "wrong",
+       "finding_id": "F12"
+      },
+      {
+       "symbol": "quotelessTableName",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2030",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Parser.parseSingleQuotes",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:431",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "Parser.parseDoubleQuotes",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:477",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Parser.parseDollarQuotes",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:492",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "Parser.parseLineComment",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:533",
+       "verdict": "right"
+      },
+      {
+       "symbol": "Parser.parseBlockComment",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:553",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "Parser.isSpace",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:892",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "Parser.isIdentifierStartChar",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:937",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      },
+      {
+       "symbol": "Parser.isIdentifierContChar",
+       "location": "pgjdbc/src/main/java/org/postgresql/core/Parser.java:954",
+       "verdict": "wrong",
+       "finding_id": "F16"
+      }
+     ],
+     "root_cause": "F16"
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "name": "which FROM names the updatable table",
+   "property": "Which FROM opens the statement's own FROM clause and names the table that backs the result set.",
+   "sites": [
+    "findTableName",
+    "readTableReference"
+   ],
+   "recurring": false,
+   "rounds": [
+    {
+     "head": "88ea54facd0e7e800ce9761eb5767f4963349d54",
+     "members": [
+      "F3",
+      "F4",
+      "F5",
+      "F7",
+      "F17",
+      "F18"
+     ],
+     "swept": true,
+     "site_verdicts": [
+      {
+       "symbol": "findTableName",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2075",
+       "verdict": "wrong",
+       "finding_id": "F17"
+      },
+      {
+       "symbol": "readTableReference",
+       "location": "pgjdbc/src/main/java/org/postgresql/jdbc/PgResultSet.java:2109",
+       "verdict": "right"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unchecked": [
+  "updateRow(), the primary-key lookup and the added tests in UpdateableResultTest were not run, because there was no PostgreSQL server; table-name resolution was checked by running the scanning code on its own.",
+  "Which of the example queries PostgreSQL accepts, and how it splits them into tokens, rests on the reviewers' knowledge; neither a server nor the PostgreSQL documentation was available.",
+  "The text of issue #3463 was not available, so whether the change closes it was judged from the commit message alone."
+ ]
+}
