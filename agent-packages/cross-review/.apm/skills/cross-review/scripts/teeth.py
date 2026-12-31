@@ -31,9 +31,10 @@ checkout can change its answer with the tree byte-identical, and no key computed
 that. So the cheap path is one call per round with every revert in it, which pays for one baseline
 and keeps it honest, rather than many calls sharing a stale one.
 
-A failure counts only if the same test passed in the baseline. Use classname.name in expect, or
-a short name unique across both runs. Omit expect to accept any new failure. Each report must
-identify each test by its class and name or, where no class is present, a unique name.
+A failure counts only if the same test passed in the baseline. Every revert names in expect the
+tests that have to fail once the fix is undone, as classname.name or a short name unique across both
+runs. Without the names, one flaky test anywhere in the suite would pass for a tooth. Each report
+must identify each test by its class and name or, where no class is present, a unique name.
 
 The config names one command, one glob for the reports it writes, and the reverts to try:
 
@@ -47,6 +48,7 @@ The config names one command, one glob for the reports it writes, and the revert
                     "find": "UTF_8",
                     "replace": "US_ASCII"}]},
         {"id": "all fixes at once",
+         "expect": ["DecoderTest.acceptsUtf8", "DecoderTest.rejectsTruncatedInput"],
          "restore_from": "origin/master",
          "paths": ["codec/src/main/java/Decoder.java"]}
       ]
@@ -270,7 +272,7 @@ def verdict_for(revert, outcomes, baseline):
         for name in (test[1], qualified(test)):
             names.setdefault(name, set()).add(test)
     missing, already, ambiguous = [], [], []
-    for name in revert.get("expect", []):
+    for name in revert["expect"]:
         matches = names.get(name, set())
         if len(matches) > 1:
             ambiguous.append(name)
@@ -328,8 +330,9 @@ def selected_reverts(config, only, baseline_only):
         if rid in ids:
             raise SystemExit(f"duplicate revert id: {rid}")
         ids.add(rid)
-        if "expect" in item and not strings(item["expect"]):
-            raise SystemExit(f"{rid}: expect must list one or more test names")
+        if not strings(item.get("expect")):
+            raise SystemExit(f"{rid}: expect must list the tests that have to fail once the fix is undone, "
+                             "as classname.name or a short name unique across both runs")
         if "paths" in item or "restore_from" in item:
             if not strings(item.get("paths")) or not strings([item.get("restore_from")]):
                 raise SystemExit(f"{rid}: restore_from requires a ref and a list of paths")
