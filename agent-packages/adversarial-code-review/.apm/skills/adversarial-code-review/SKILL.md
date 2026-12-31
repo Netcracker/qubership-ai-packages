@@ -67,8 +67,11 @@ Identify the hosting platform before collecting data or creating a workspace. Fo
 ## Collect the review input
 
 The review's directory is `${XDG_CACHE_HOME:-$HOME/.cache}/adversarial-code-review/<platform>-<owner>-<repo>-<number>/`.
-Each round gets a subdirectory, `round-<n>-<head:8>/`, numbered after the highest existing one; the briefs below call it
-`<work>`. Write what you collect to `<work>/input.md`. Where an earlier round exists, its `review.json` is `<previous>`.
+It holds private discussions, so give it mode 700, an existing one included. Each round gets a subdirectory,
+`round-<n>-<head:8>/`, numbered after the highest existing one; the briefs below call it `<work>`. Create it with
+`mkdir` without `-p`: where that fails because the directory exists, another review has just taken the number, so take
+the next one. Write what you collect to `<work>/input.md`. Where an earlier round exists, its `review.json` is
+`<previous>`.
 
 1. The repository and request identity, title, description, linked work, and stated intent.
 2. The platform-authoritative revision: GitHub base and head SHAs; GitLab base, start, and head SHAs as its reference
