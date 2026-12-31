@@ -135,7 +135,7 @@ jobs:
           key: sb-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/marketplace.yml') }}
       - name: Install sb
         if: ${{ steps.sb.outputs.cache-hit != 'true' }}
-        run: cargo install --locked --root ~/.local/share/sb ast-bro@4.2.0
+        run: cargo install --locked --root ~/.local/share/sb ast-bro@4.11.0
       - name: Add sb to PATH
         run: echo "$HOME/.local/share/sb/bin" >> "$GITHUB_PATH"
       # The scripts skills ship promise Node 22 or later: run their suites on 22 first, then make test on 24.
