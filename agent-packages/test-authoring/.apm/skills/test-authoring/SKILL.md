@@ -113,6 +113,17 @@ Two oracles turn that judgment into evidence, and a reviewer may ask for either:
   test is owed to tell two equivalent implementations apart; a survivor the writer cannot place is reported as
   unresolved, not as covered. Scope the run to the diff.
 
+  A script of your own that breaks the code and runs the tests, in place of a mutation tool, has to stop every process
+  it starts. A broken loop condition can make a test run forever, and a timeout that kills only the test runner leaves
+  the processes the runner started using the CPU after the script ends. Give each run a timeout and a process group of
+  its own, and kill the group when the timeout expires and when the script itself is stopped, by Ctrl-C or by the
+  SIGTERM of a tool that gives up on the command. In Python on Linux and macOS, that is
+  `subprocess.Popen(..., start_new_session=True)` with `os.killpg` in a `finally`, not the `timeout` of
+  `subprocess.run`, and a SIGTERM handler that calls `sys.exit`, because SIGTERM otherwise ends the script without
+  running the `finally`. On Windows, kill the process tree. Where a daemon outside the group runs the tests, as with
+  Gradle, set a timeout that ends the test process, such as the `timeout` of the `Test` task: a test framework's timeout
+  that only interrupts the thread does not stop a busy loop.
+
 **A coverage figure is evidence of neither.** A line can be executed by a test that asserts nothing about it, so
 `coverage is 92%` in a pull request answers no question about whether a test can fail. Do not offer it, and do not
 demand it as the gate; ask for the red run or the mutation verdict.
