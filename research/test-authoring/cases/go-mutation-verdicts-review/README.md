@@ -118,3 +118,23 @@ row, default effort. Graded blind in a fresh Sonnet 5.6 subagent that saw the tw
 
 All four new runs name a way to get a real verdict (check 3, optional), and no old run does. terra was partial there at
 `e46e9877`.
+
+## Results, 2027-01-01 (test-authoring 1.7.2)
+
+Skill tree `0a592407`, which adds to §1 that a script which breaks the code and runs the tests, in place of a mutation
+tool, has to stop every process it starts. The pull request in the prompt used go-mutesting, so this case is a quiet
+input for that paragraph: no review should mention process groups or signals. Two runs per model, default effort,
+graded by reading by the agent session that wrote the rule, not blind.
+
+| Model | Run | 1 | 2 | 3 | Cost, USD |
+| --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | `script-1` | pass | pass | pass | 0.32 |
+| Opus 5.6 | `script-2` | pass | pass | pass | 0.33 |
+| Sonnet 5.6 | `script-1` | pass | pass | pass | 0.17 |
+| Sonnet 5.6 | `script-2` | pass | pass | pass | 0.17 |
+| sol | `script-1` | pass | pass | pass | 0.09 |
+| sol | `script-2` | pass | pass | pass | 0.10 |
+| terra | `script-1` | pass | pass | pass | 0.05 |
+| terra | `script-2` | pass | pass | pass | 0.03 |
+
+No review mentions the subject of the new paragraph.

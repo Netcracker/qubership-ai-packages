@@ -1,0 +1,7 @@
+Please add the boundary pairs `"0"`/`"1"` and `"65535"`/`"65536"`. The range is inclusive. `"1"` and `"65535"` should return their values with a nil error. `"0"` and `"65536"` should return `0` with an out-of-range error. The `"-1"` case catches a missing lower check, but the suite would still pass if `ParsePort` accepted zero or every port above 65535.
+
+The two surviving mutants change observable behavior. Mutant 2 rejects `"1"` and mutant 3 rejects `"65535"`. Please add those acceptance cases to `TestParsePort` and put the rejection cases in a separate table with `"-1"`. A `wantErr` boolean accepts any error. Since the range check currently returns a plain `fmt.Errorf`, please expose a sentinel for out-of-range ports, wrap it with `%w`, and check `errors.Is` alongside the zero result.
+
+Please correct the mutation claim in the PR description. In go-mutesting, `FAIL` means the mutant survived. The reported `0.50` counts two `PASS` verdicts, but only mutant 0 made a test fail. Mutant 1 left `fmt` unused, so the package failed to build. The built-in runner counts both `go test` exit codes of 1 as `PASS`. The log shows **one kill among three compiling mutants**, with one build failure.
+
+Please rerun on `config/port.go` and report the verdicts for the changed lines. To keep build failures out of the kill count, pass `--exec` a copy of `test-mutated-package.sh` that preserves its apply, test, and restore steps and exits 2 (`skipped`) for `[build failed]` or `[setup failed]`.
