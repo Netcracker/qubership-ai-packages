@@ -1,0 +1,109 @@
+{
+ "run_id": "rb422ca17",
+ "slot": "M14",
+ "arm": "C",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a query",
+    "request spans and logs record the token of a signed URL as REDACTED: HEAD asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a refused token"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: PUT webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PATCH webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: GET webhook"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: POST webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PUT webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PATCH webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: GET webhook"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "request spans and logs POST /api/observability/v1/traces?v=1 starts 0 server span(s)"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request spans and logs POST /api/observability/v1/traces starts 0 server span(s)",
+    "request spans and logs POST /api/observability/v1/traces?v=1 starts 0 server span(s)"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: POST webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PUT webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: PATCH webhook",
+    "request spans and logs record the token of a signed URL as REDACTED: GET webhook"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a query",
+    "request spans and logs record the token of a signed URL as REDACTED: HEAD asset",
+    "request spans and logs record the token of a signed URL as REDACTED: GET asset with a refused token"
+   ]
+  }
+ ]
+}

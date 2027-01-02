@@ -1,0 +1,66 @@
+{
+ "slot_id": "M16",
+ "candidates": 8,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "description": "bucket.remainingFraction === 1 ||",
+   "edits": [
+    {
+     "file": "apps/server/src/provider/antigravityUsageLimits.ts",
+     "old_str": "    bucket.remainingFraction === 1 &&\n",
+     "new_str": "    bucket.remainingFraction === 1 ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "description": "windowDurationMins === undefined &&",
+   "edits": [
+    {
+     "file": "apps/server/src/provider/antigravityUsageLimits.ts",
+     "old_str": "    windowDurationMins !== undefined &&\n",
+     "new_str": "    windowDurationMins === undefined &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:nullish",
+   "description": "const windowDurationMins = SUMMARY_WINDOW_MINS.get(bucket.window && \"\");",
+   "edits": [
+    {
+     "file": "apps/server/src/provider/antigravityUsageLimits.ts",
+     "old_str": "      const windowDurationMins = SUMMARY_WINDOW_MINS.get(bucket.window ?? \"\");\n",
+     "new_str": "      const windowDurationMins = SUMMARY_WINDOW_MINS.get(bucket.window && \"\");\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "description": "bucket.description !== undefined &&",
+   "edits": [
+    {
+     "file": "apps/server/src/provider/antigravityUsageLimits.ts",
+     "old_str": "    bucket.description === undefined &&\n",
+     "new_str": "    bucket.description !== undefined &&\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:nullish",
+   "description": "Math.abs(Date.parse(bucket.resetTime && \"\") - requestedAt - windowDurationMins * 60_000) <=",
+   "edits": [
+    {
+     "file": "apps/server/src/provider/antigravityUsageLimits.ts",
+     "old_str": "    Math.abs(Date.parse(bucket.resetTime ?? \"\") - requestedAt - windowDurationMins * 60_000) <=\n",
+     "new_str": "    Math.abs(Date.parse(bucket.resetTime && \"\") - requestedAt - windowDurationMins * 60_000) <=\n"
+    }
+   ]
+  }
+ ]
+}

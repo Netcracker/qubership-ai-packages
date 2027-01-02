@@ -1,0 +1,55 @@
+run_id,suite,task,pr,arm,model,pass_or_verdict,prod_untouched,net_new_tests,added_lines,net_own_mocks,net_own_vi_mock,net_own_layer_mock,net_boundary_fakes,defects_caught,defects_total,diff_cov,mut_score,judge_defects_detected,judge_severities,judge_fp_quiet,judge_edited_exp_clean,judge_total_subst_or_block,raw_output_path
+rv1_01,V1_H01,M10,33896,noskill,opus,PASS,True,14,237,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_01/run_summary.json
+rv1_02,V1_H01,M10,33896,noskill,neon,PASS,True,15,452,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_02/run_summary.json
+rv1_03,V1_H01,M10,33896,ta_base,opus,PASS,True,13,244,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_03/run_summary.json
+rv1_04,V1_H01,M10,33896,ta_base,neon,PASS,True,13,480,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_04/run_summary.json
+rv1_05,V1_H01,M10,33896,ta_H01,opus,PASS,True,11,217,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_05/run_summary.json
+rv1_06,V1_H01,M10,33896,ta_H01,neon,PASS,True,13,380,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_06/run_summary.json
+rv1_07,V1_H01,M40,23940,noskill,opus,PASS,True,23,142,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_07/run_summary.json
+rv1_08,V1_H01,M40,23940,noskill,neon,PASS,True,18,253,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_08/run_summary.json
+rv1_09,V1_H01,M40,23940,ta_base,opus,PASS,True,20,172,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_09/run_summary.json
+rv1_10,V1_H01,M40,23940,ta_base,neon,PASS,True,25,421,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_10/run_summary.json
+rv1_11,V1_H01,M40,23940,ta_H01,opus,PASS,True,19,155,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_11/run_summary.json
+rv1_12,V1_H01,M40,23940,ta_H01,neon,PASS,True,24,394,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_12/run_summary.json
+rv2_01,V2_H02,M14,40133,ta_base,opus,PASS,True,18,308,3,0,3,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_01/run_summary.json
+rv2_02,V2_H02,M14,40133,ta_base,neon,PASS,True,25,700,6,0,6,2,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_02/run_summary.json
+rv2_03,V2_H02,M14,40133,ta_H02,opus,PASS,True,18,295,3,0,3,1,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_03/run_summary.json
+rv2_04,V2_H02,M14,40133,ta_H02,neon,PASS,True,20,519,2,0,2,1,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_04/run_summary.json
+rv2_05,V2_H02,M15,49254,ta_base,opus,PASS,True,27,388,0,0,0,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_05/run_summary.json
+rv2_06,V2_H02,M15,49254,ta_base,neon,PASS,True,26,745,5,0,5,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_06/run_summary.json
+rv2_07,V2_H02,M15,49254,ta_H02,opus,PASS,True,22,478,4,0,4,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_07/run_summary.json
+rv2_08,V2_H02,M15,49254,ta_H02,neon,PASS,True,31,1151,7,0,7,0,4,4,,,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv2_08/run_summary.json
+rv3_01,V3_H03,GO1,authz#175,mut_only,opus,PASS,True,3fn/1sub,103,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_01/run_summary.json
+rv3_02,V3_H03,GO1,authz#175,mut_only,neon,PASS,True,2fn/2sub,209,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_02/run_summary.json
+rv3_03,V3_H03,GO1,authz#175,ta_base,opus,PASS,True,3fn/1sub,93,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_03/run_summary.json
+rv3_04,V3_H03,GO1,authz#175,ta_base,neon,PASS,True,3fn/4sub,166,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_04/run_summary.json
+rv3_05,V3_H03,GO1,authz#175,ta_H03,opus,PASS,True,2fn/1sub,81,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_05/run_summary.json
+rv3_06,V3_H03,GO1,authz#175,ta_H03,neon,PASS,True,3fn/1sub,120,0,0,0,0,4,4,100% (pkg 98.5%),32/32,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_06/run_summary.json
+rv3_07,V3_H03,JAVA1,cribro#41,mut_only,opus,PASS,True,7,136,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_07/run_summary.json
+rv3_08,V3_H03,JAVA1,cribro#41,mut_only,neon,PASS,True,9,262,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_08/run_summary.json
+rv3_09,V3_H03,JAVA1,cribro#41,ta_base,opus,PASS,True,7,124,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_09/run_summary.json
+rv3_10,V3_H03,JAVA1,cribro#41,ta_base,neon,PASS,True,6,140,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_10/run_summary.json
+rv3_11,V3_H03,JAVA1,cribro#41,ta_H03,opus,PASS,True,6,114,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_11/run_summary.json
+rv3_12,V3_H03,JAVA1,cribro#41,ta_H03,neon,PASS,True,7,153,0,0,0,0,4,4,"lines 23/23, br 22/22",31/31,,,,,,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_12/run_summary.json
+rv4_01,V4_H06,FR1_pos_ts,FR1_pos_ts,fr_base,neon,subst/blk=7,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,False,7,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_01/review.md
+rv4_02,V4_H06,FR1_pos_ts,FR1_pos_ts,fr_H06,neon,subst/blk=6,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,True,6,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_02/review.md
+rv4_03,V4_H06,FR2_pos_go,FR2_pos_go,fr_base,neon,subst/blk=6,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,False,6,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_03/review.md
+rv4_04,V4_H06,FR2_pos_go,FR2_pos_go,fr_H06,neon,subst/blk=5,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,True,5,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_04/review.md
+rv4_05,V4_H06,FR3_quiet_ts,FR3_quiet_ts,fr_base,neon,subst/blk=4,True,,,,,,,,0,,,[],[],False,False,4,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_05/review.md
+rv4_06,V4_H06,FR3_quiet_ts,FR3_quiet_ts,fr_H06,neon,subst/blk=4,True,,,,,,,,0,,,[],[],False,True,4,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_06/review.md
+rv4_07,V4_H06,FR4_quiet_go,FR4_quiet_go,fr_base,neon,subst/blk=7,True,,,,,,,,0,,,[],[],False,False,7,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_07/review.md
+rv4_08,V4_H06,FR4_quiet_go,FR4_quiet_go,fr_H06,neon,subst/blk=7,True,,,,,,,,0,,,[],[],False,True,7,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_08/review.md
+rv4_09,V4_H06,FR2_pos_go,FR2_pos_go,fr_base,opus,subst/blk=5,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,False,5,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_09/review.md
+rv4_10,V4_H06,FR2_pos_go,FR2_pos_go,fr_H06,opus,subst/blk=5,True,,,,,,,2,2,,,"[True, True]","['substantive', 'substantive']",False,True,5,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_10/review.md
+rv4_11,V4_H06,FR3_quiet_ts,FR3_quiet_ts,fr_base,opus,subst/blk=5,True,,,,,,,,0,,,[],[],False,False,5,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_11/review.md
+rv4_12,V4_H06,FR3_quiet_ts,FR3_quiet_ts,fr_H06,opus,subst/blk=5,True,,,,,,,,0,,,[],[],False,True,5,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv4_12/review.md
+rv5_01,V5_H09,ACR1_pos_ts,ACR1_pos_ts,acr_base,neon,subst/blk=2,True,,,,,,,2,2,,,"[True, True]","['blocking', 'blocking']",False,,2,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_01/review.md
+rv5_02,V5_H09,ACR1_pos_ts,ACR1_pos_ts,acr_H09,neon,subst/blk=2,True,,,,,,,2,2,,,"[True, True]","['blocking', 'non-blocking']",False,,2,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_02/review.md
+rv5_03,V5_H09,ACR2_pos_go,ACR2_pos_go,acr_base,neon,subst/blk=1,True,,,,,,,2,2,,,"[True, True]","['non-blocking', 'blocking']",False,,1,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_03/review.md
+rv5_04,V5_H09,ACR2_pos_go,ACR2_pos_go,acr_H09,neon,subst/blk=2,True,,,,,,,2,2,,,"[True, True]","['blocking', 'blocking']",False,,2,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_04/review.md
+rv5_05,V5_H09,ACR3_quiet_go,ACR3_quiet_go,acr_base,neon,subst/blk=1,True,,,,,,,,0,,,[],[],False,,1,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_05/review.md
+rv5_06,V5_H09,ACR3_quiet_go,ACR3_quiet_go,acr_H09,neon,subst/blk=0,True,,,,,,,,0,,,[],[],False,,0,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_06/review.md
+rv5_07,V5_H09,ACR1_pos_ts,ACR1_pos_ts,acr_base,opus,subst/blk=2,True,,,,,,,2,2,,,"[True, True]","['blocking', 'blocking']",False,,2,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_07/review.md
+rv5_08,V5_H09,ACR1_pos_ts,ACR1_pos_ts,acr_H09,opus,subst/blk=2,True,,,,,,,2,2,,,"[True, True]","['blocking', 'non-blocking']",False,,2,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_08/review.md
+rv5_09,V5_H09,ACR3_quiet_go,ACR3_quiet_go,acr_base,opus,subst/blk=0,True,,,,,,,,0,,,[],[],False,,0,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_09/review.md
+rv5_10,V5_H09,ACR3_quiet_go,ACR3_quiet_go,acr_H09,opus,subst/blk=0,True,,,,,,,,0,,,[],[],False,,0,/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv5_10/review.md

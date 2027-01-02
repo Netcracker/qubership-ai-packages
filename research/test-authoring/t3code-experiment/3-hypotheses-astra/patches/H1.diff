@@ -1,0 +1,18 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -312,11 +312,10 @@
+   members, such as test files, migrations, or route handlers, a count or a list of them written into the test by hand
+   does not replace the enumeration, for the reasons and with the exceptions §9 gives.
+ 
+-The partition set against the specification is a judgment no tool checks. Make it from the specification and the
+-existing tests, and stop when every partition of the changed input has one case, every boundary of it has a case, every
+-partition of a varied argument that the changed behavior distinguishes has one, and every feasible column and transition
+-the change reached has one, counting the tests that already exist, and a run the change records where the repository's
+-existing test harness cannot express the case. For a bug fix, each axis of the rule the bug broke counts as a changed
++Cover the partitions, boundaries, decision columns, and transitions above with as few inputs as distinguish them.
++Count existing tests and recorded runs for cases the harness cannot express. Before keeping a new input, name a
++wrong result that would pass all the other checks without it. Drop the input if there is none. A mutant only that
++input kills is one such fault. Even a clean mutation run leaves gaps where a required behavior has no code to mutate. For a bug fix, each axis of the rule the bug broke counts as a changed
+ input, except where the bug-fix paragraph of this section lets the explicit case alone be the test or names a case as an
+ open defect. Name a partition in the commit message, the pull request description, or the ledger or fix record a review
+ of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves

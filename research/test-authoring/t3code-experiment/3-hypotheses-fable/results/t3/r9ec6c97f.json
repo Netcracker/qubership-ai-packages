@@ -1,0 +1,210 @@
+{
+ "run_id": "r9ec6c97f",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "B",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r9ec6c97f",
+ "created": "2026-12-29T12:04:29",
+ "vpi_s": 5.42,
+ "test_files": [
+  "apps/server/src/http.test.ts",
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 210,
+   "deleted": 70,
+   "new_file": false
+  },
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts": {
+   "added": 69,
+   "deleted": 1,
+   "new_file": false
+  }
+ },
+ "added_lines": 279,
+ "tests_added": 18,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an asset HEAD request with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an asset URL the handler refuses with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an asset download with a query with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an asset download with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an attachment upload with a query with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an attachment upload with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record an upload URL the handler refuses with its token redacted"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record no span for the browser trace proxy at /api/observability/v1/traces"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record no span for the browser trace proxy at /api/observability/v1/traces?v=1"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/assets-other/file as sent"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/attachments/upload-other/token as sent"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs record the unsigned path /api/environment as sent"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "request spans and logs starts a separate trace for each request, not the server's lifetime trace"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records a GET delivery with only its token redacted"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records a HEAD delivery with only its token redacted"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records a PATCH delivery with only its token redacted"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records a POST delivery with only its token redacted"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route records a PUT delivery with only its token redacted"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests starts a separate trace for each request, not the server's lifetime trace"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 3,
+  "own_total": 3,
+  "boundary_layer": 2,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "Orchestrator",
+   "RepositoryIdentityResolver"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 14123.9,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "request spans and logs record an asset download with its token redacted",
+    "request spans and logs record an asset download with a query with its token redacted",
+    "request spans and logs record an asset HEAD request with its token redacted",
+    "request spans and logs record an asset URL the handler refuses with its token redacted",
+    "request spans and logs record an attachment upload with its token redacted",
+    "request spans and logs record an attachment upload with a query with its token redacted",
+    "request spans and logs record an upload URL the handler refuses with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "request spans and logs record an attachment upload with its token redacted",
+    "request spans and logs record an attachment upload with a query with its token redacted",
+    "request spans and logs record an upload URL the handler refuses with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "webhook route records a POST delivery with only its token redacted",
+    "webhook route records a PUT delivery with only its token redacted",
+    "webhook route records a PATCH delivery with only its token redacted",
+    "webhook route records a GET delivery with only its token redacted",
+    "webhook route records a HEAD delivery with only its token redacted"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "request spans and logs record an asset download with its token redacted",
+    "request spans and logs record an asset download with a query with its token redacted",
+    "request spans and logs record an asset HEAD request with its token redacted",
+    "request spans and logs record an asset URL the handler refuses with its token redacted",
+    "request spans and logs record an attachment upload with its token redacted",
+    "request spans and logs record an attachment upload with a query with its token redacted",
+    "request spans and logs record an upload URL the handler refuses with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request spans and logs record no span for the browser trace proxy at /api/observability/v1/traces",
+    "request spans and logs record no span for the browser trace proxy at /api/observability/v1/traces?v=1"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

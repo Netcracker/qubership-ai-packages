@@ -1,0 +1,95 @@
+{
+ "run_id": "r0e77e676",
+ "slot": "M55",
+ "arm": "A",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress keeps the update id of a completed update when the socket is then lost"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when the stream ends after progress without \u2026"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer with streamed progress a boot-service update that loses its socket after progress completes once the target version is ready",
+    "updateServer with streamed progress a respawn update that loses its socket after progress completes once the target version is ready",
+    "updateServer with streamed progress reports an unconfirmed outcome 32 minutes after the socket was lost"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress a respawn update that loses its socket after progress completes once the target version is ready"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress reports an unconfirmed outcome 32 minutes after the socket was lost"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost a boot-service update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost a respawn update that loses its socket after progress completes once the host is compatible"
+   ]
+  }
+ ]
+}

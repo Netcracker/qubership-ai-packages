@@ -1,0 +1,14 @@
+--- a/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
++++ b/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
+@@ -163,8 +163,9 @@
+ 
+ ### Verification and documentation
+ 
+-Check that tests have descriptive names, cover behavior and regression paths, and would catch an incorrect
+-implementation. Check that documentation covers compatibility promises, operational steps, and user-visible effects.
++Check test names and regression coverage. Where the change connects two components, trace the value between them
++in the test. If the test supplies the value the changed connection must carry, name a wrong value the change
++could pass undetected and ask for a check through the connection. Skip the request where another test checks it. Check that documentation covers compatibility promises, operational steps, and user-visible effects.
+ Distinguish evidence supplied by CI, builds, manual checks, screenshots, benchmarks, and before/after comparisons from
+ verification actually performed during this review. Treat CI status as supporting evidence, not the review result. For
+ every command the change adds or edits in a page, a comment, a help text, or a recipe, and every command whose outcome

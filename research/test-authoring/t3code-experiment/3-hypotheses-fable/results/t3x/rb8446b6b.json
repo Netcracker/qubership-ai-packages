@@ -1,0 +1,114 @@
+{
+ "run_id": "rb8446b6b",
+ "slot": "M14",
+ "arm": "C",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (HEAD valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET invalid token)"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PUT)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PATCH)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (GET)",
+    "signed URL redaction redacts the webhook token on HEAD probes without invoking the webhook handler"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PUT)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PATCH)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (GET)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST with query)",
+    "signed URL redaction redacts the webhook token on HEAD probes without invoking the webhook handler"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests omits HTTP server spans for OTLP traces proxy (with query)"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests omits HTTP server spans for OTLP traces proxy (without query)",
+    "untraced requests omits HTTP server spans for OTLP traces proxy (with query)"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PUT)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PATCH)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (GET)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST with query)",
+    "signed URL redaction redacts the webhook token on HEAD probes without invoking the webhook handler"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (HEAD valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET invalid token)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+ .../Adapters/ClaudeAdapterV2.test.ts               | 313 ++++++++++++++++++++-
+ .../orchestration-v2/Adapters/ClaudeAdapterV2.ts   |  76 ++++-
+ .../Orchestrator.control-reads.test.ts             |  57 ++++
+ apps/server/src/orchestration-v2/Orchestrator.ts   |   2 +
+ .../orchestration-v2/RemoteDelegatedTask.test.ts   |  36 +++
+ 5 files changed, 481 insertions(+), 3 deletions(-)

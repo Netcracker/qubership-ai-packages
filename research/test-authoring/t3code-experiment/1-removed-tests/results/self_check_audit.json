@@ -1,0 +1,101 @@
+{
+  "seed": 2026122899,
+  "random_10": [
+    {
+      "id": "R01",
+      "part": 1,
+      "item": "tip_plus23d GitHubPullRequestApi.test.ts (#62368)",
+      "label": "c",
+      "verified": true
+    },
+    {
+      "id": "R02",
+      "part": 1,
+      "item": "tip_plus23d DesktopBackendConfiguration.test.ts (#61421)",
+      "label": "b",
+      "verified": true
+    },
+    {
+      "id": "R03",
+      "part": 1,
+      "item": "+7d threadFindText.test.ts (#53085)",
+      "label": "b",
+      "verified": true
+    },
+    {
+      "id": "R04",
+      "part": 1,
+      "item": "+1d ServerEnvironment.test.ts (#49799)",
+      "label": "c",
+      "verified": true
+    },
+    {
+      "id": "R05",
+      "part": 1,
+      "item": "+14d serviceLauncher.test.ts (#25999)",
+      "label": "b",
+      "verified": true
+    },
+    {
+      "id": "R06",
+      "part": 2,
+      "item": "pre_pr run 46029957902 (#29357)",
+      "label": "unmerged_or_unclear",
+      "verified": true
+    },
+    {
+      "id": "R07",
+      "part": 2,
+      "item": "pre_pr run 46540335112 (#46372)",
+      "label": "flake",
+      "verified": true
+    },
+    {
+      "id": "R08",
+      "part": 2,
+      "item": "pre_pr run 46244968911 (#45399)",
+      "label": "infrastructure",
+      "verified": true
+    },
+    {
+      "id": "R09",
+      "part": 4,
+      "item": "post_49319 idx=61 (#53315)",
+      "label": "mocks_imports_setup_only",
+      "verified": true
+    },
+    {
+      "id": "R10",
+      "part": 4,
+      "item": "post_49319 idx=79 (#49654)",
+      "label": "mocks_imports_setup_only",
+      "verified": true
+    }
+  ],
+  "class_a_claims_checked": [
+    {
+      "id": "A01",
+      "item": "+3d fileMetadata.test.ts (#49750)",
+      "label": "a",
+      "verified": true,
+      "still_unfixed_at_tip": true
+    },
+    {
+      "id": "A02",
+      "item": "tip_plus23d pullRequestMarkdown.test.ts (#65162)",
+      "label": "a",
+      "verified": true,
+      "still_unfixed_at_tip": true
+    },
+    {
+      "id": "A03",
+      "item": "+7d source-control-azure-devops/definition.test.ts (#52646)",
+      "label": "disputed(a/b)",
+      "verified": true
+    }
+  ],
+  "corrections_random_10": 0,
+  "corrections_class_a": 0,
+  "correction_rate_random_10": "0/10 (0.0%, 95% Wilson CI [0.0%, 27.8%])",
+  "correction_rate_all_13": "0/13 (0.0%, 95% Wilson CI [0.0%, 22.8%])"
+}

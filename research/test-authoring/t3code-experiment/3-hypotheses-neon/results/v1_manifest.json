@@ -1,0 +1,110 @@
+[
+  {
+    "run_id": "rv1_01",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "noskill",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_01"
+  },
+  {
+    "run_id": "rv1_02",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "noskill",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_02"
+  },
+  {
+    "run_id": "rv1_03",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "ta_base",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_03"
+  },
+  {
+    "run_id": "rv1_04",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "ta_base",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_04"
+  },
+  {
+    "run_id": "rv1_05",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "ta_H01",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_05"
+  },
+  {
+    "run_id": "rv1_06",
+    "suite": "V1_H01",
+    "task": "M10",
+    "pr": 33896,
+    "arm": "ta_H01",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_06"
+  },
+  {
+    "run_id": "rv1_07",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "noskill",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_07"
+  },
+  {
+    "run_id": "rv1_08",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "noskill",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_08"
+  },
+  {
+    "run_id": "rv1_09",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "ta_base",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_09"
+  },
+  {
+    "run_id": "rv1_10",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "ta_base",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_10"
+  },
+  {
+    "run_id": "rv1_11",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "ta_H01",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_11"
+  },
+  {
+    "run_id": "rv1_12",
+    "suite": "V1_H01",
+    "task": "M40",
+    "pr": 23940,
+    "arm": "ta_H01",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv1_12"
+  }
+]

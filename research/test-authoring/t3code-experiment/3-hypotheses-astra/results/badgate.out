@@ -1,0 +1,15 @@
+machine-run: running astra-base (pid 2275870)
+Traceback (most recent call last):
+  File "/home/t3/research/2026-12-29-skill-hypotheses-astra/scripts/score.py", line 50, in <module>
+    for t in held:run(t,'base'+t)
+                  ~~~^^^^^^^^^^^^
+  File "/home/t3/research/2026-12-29-skill-hypotheses-astra/scripts/score.py", line 39, in run
+    for k,m in enumerate(gate[t]):assert test('gate'+str(k),edit(src,m))==1
+                                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/t3/research/2026-12-29-skill-hypotheses-astra/scripts/score.py", line 34, in test
+    raise RuntimeError(out)
+RuntimeError: # example.org/lab [example.org/lab.test]
+./code.go:19:2: "unicode" imported and not used
+FAIL	example.org/lab [build failed]
+
+machine-run: finished astra-base (exit 1)

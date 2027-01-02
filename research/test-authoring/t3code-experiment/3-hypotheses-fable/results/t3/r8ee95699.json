@@ -1,0 +1,263 @@
+{
+ "run_id": "r8ee95699",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "A",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r8ee95699",
+ "created": "2026-12-29T12:05:03",
+ "vpi_s": 2.55,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 366,
+   "deleted": 20,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 435,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 801,
+ "tests_added": 19,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when a desktop-managed progress stream disconnects after progress without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails when the progress stream disconnects before emitting any progress event"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails with OutdatedHostUpdateError after four minutes when a progress-confirmed host stays incompatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails with the server error when the progress stream fails explicitly after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost interrupts updateOutdatedHost when explicitly cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a boot-service outdated-host update through a progress disconnect until compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost retains a respawn outdated-host update through a progress disconnect until compatible"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with ServerUpdateProgressIncompleteError when the stream ends cleanly without completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted fallback is provided"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult fails with the disconnect error when no accepted fallback is provided"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult prefers the terminal result over the accepted fallback when both are present"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "resolveServerUpdateProgressResult resolves to the accepted update when the progress stream disconnects before completion"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails when a desktop-managed update stream disconnects after progress without a commit token"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails when the progress stream disconnects before emitting any progress event"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails when the server reports an explicit update error after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects fails with ServerUpdateResumeTimeoutError when target readiness never arrives after a progress disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects interrupts the update command when explicitly cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a boot-service update through a progress disconnect until the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer progress disconnects retains a respawn update through a progress disconnect until the target version is ready"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 6,
+  "own_total": 6,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence",
+   "RpcPermissionGuard"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 116740.1,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost fails with the server error when the progress stream fails explicitly after progress",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted fallback is provided",
+    "updateServer progress disconnects fails when the server reports an explicit update error after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails when the progress stream disconnects before emitting any progress event"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects fails when a desktop-managed update stream disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a boot-service outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost retains a respawn outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost fails with OutdatedHostUpdateError after four minutes when a progress-confirmed host stays incompatible"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress stream disconnects before emitting any progress event",
+    "updateOutdatedHost fails when a desktop-managed progress stream disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a boot-service outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost retains a respawn outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost fails with OutdatedHostUpdateError after four minutes when a progress-confirmed host stays incompatible"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost retains a boot-service outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost retains a respawn outdated-host update through a progress disconnect until compatible",
+    "updateOutdatedHost fails with OutdatedHostUpdateError after four minutes when a progress-confirmed host stays incompatible"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer progress disconnects retains a boot-service update through a progress disconnect until the target version is ready",
+    "updateServer progress disconnects fails with ServerUpdateResumeTimeoutError when target readiness never arrives after a progress disconnect",
+    "updateServer progress disconnects fails when a desktop-managed update stream disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "updateOutdatedHost fails when the progress stream disconnects before emitting any progress event",
+    "updateOutdatedHost fails with the server error when the progress stream fails explicitly after progress",
+    "updateOutdatedHost fails when a desktop-managed progress stream disconnects after progress without a commit token",
+    "resolveServerUpdateProgressResult fails with the disconnect error when no accepted fallback is provided",
+    "resolveServerUpdateProgressResult fails with an explicit server error even when an accepted fallback is provided",
+    "updateServer progress disconnects fails when the progress stream disconnects before emitting any progress event",
+    "updateServer progress disconnects fails when the server reports an explicit update error after progress",
+    "updateServer progress disconnects fails when a desktop-managed update stream disconnects after progress without a commit token"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnects fails when the progress stream disconnects before emitting any progress event",
+    "updateServer progress disconnects fails when a desktop-managed update stream disconnects after progress without a commit token"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

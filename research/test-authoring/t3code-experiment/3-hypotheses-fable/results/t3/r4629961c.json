@@ -1,0 +1,241 @@
+{
+ "run_id": "r4629961c",
+ "slot": "M16",
+ "pr": 23558,
+ "arm": "REFrw",
+ "model": "study",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r4629961c",
+ "created": "2026-12-29T12:17:55",
+ "vpi_s": 26.12,
+ "test_files": [
+  "apps/server/src/provider/antigravityUsageLimits.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/provider/antigravityUsageLimits.test.ts": {
+   "added": 357,
+   "deleted": 4,
+   "new_file": false
+  }
+ },
+ "added_lines": 357,
+ "tests_added": 14,
+ "added_test_names": [
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets at reques\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits omits rolling resets on subsequent probes that reuse cached OAuth credentials"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt for untouched weekly buckets in the model-quota fallback"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when a 5h bucket is partially used"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when a 5h bucket reports remainingFraction a\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when an untouched 5h bucket has a description"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when an untouched 5h bucket resets 60.001 se\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when an untouched bucket has an unknown wind\u2026"
+  ],
+  [
+   "apps/server/src/provider/antigravityUsageLimits.test.ts",
+   "Antigravity subscription limits retains resetsAt when an untouched weekly bucket resets 60.00\u2026"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 0,
+  "own_total": 0,
+  "boundary_layer": 0,
+  "own_layer_tags": [],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 24437.0,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket has a description"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket resets 60.001 se\u2026",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "Antigravity subscription limits retains resetsAt when a 5h bucket is partially used",
+    "Antigravity subscription limits retains resetsAt when a 5h bucket reports remainingFraction a\u2026",
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket has a description",
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket resets 60.001 se\u2026",
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket resets 60.001 se\u2026",
+    "Antigravity subscription limits retains resetsAt when an untouched weekly bucket resets 60.00\u2026",
+    "Antigravity subscription limits retains resetsAt when an untouched bucket has an unknown wind\u2026",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication",
+    "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets at reques\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication",
+    "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response",
+    "Antigravity subscription limits omits rolling resets on subsequent probes that reuse cached OAuth credentials"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:nullish",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 10,
+   "failed_names": [
+    "Antigravity subscription limits reports separate Gemini and shared Claude/GPT five-hour and weekly limits",
+    "Antigravity subscription limits skips disabled and missing fractions and clamps valid percentages",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets at reques\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication",
+    "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response",
+    "Antigravity subscription limits omits rolling resets on subsequent probes that reuse cached OAuth credentials"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets at reques\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026",
+    "Antigravity subscription limits retains resetsAt when an untouched 5h bucket has a description",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication",
+    "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response",
+    "Antigravity subscription limits omits rolling resets on subsequent probes that reuse cached OAuth credentials"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:nullish",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets at reques\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched 5h bucket resets 60 second\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets at re\u2026",
+    "Antigravity subscription limits omits resetsAt while preserving window metadata when an untouched weekly bucket resets 60 se\u2026",
+    "Antigravity subscription limits measures rolling-reset tolerance from after OAuth authentication",
+    "Antigravity subscription limits measures rolling-reset tolerance from before the summary request rather than after its response",
+    "Antigravity subscription limits omits rolling resets on subsequent probes that reuse cached OAuth credentials"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 5,
+ "n_seeded": 4,
+ "n_mech": 5
+}

@@ -1,0 +1,14 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md	2026-12-28 01:57:58.000000000 +0000
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md	2026-12-29 11:59:53.535034419 +0000
+@@ -322,6 +322,11 @@
+ of the change is handed, only where the change leaves it untested, with the reason, or where the specification leaves
+ its expected behavior open; ask about the second where the session has a user to ask.
+ 
++The same rule bounds the set from above. A case stays only where some wrong implementation of the changed behavior fails
++that case and passes every other case, the existing tests included. Before keeping a case, name that implementation in a
++phrase. A case with none repeats another case: delete it, or, where it differs from that case in one value, make it a
++row of the same table. A control of §7 counts with its case, and the explicit case of a bug fix stays.
++
+ ## 5. A test that cannot fail
+ 
+ These are the shapes a writer optimizing for green produces, and each is visible in the diff. The T2 reader looks for

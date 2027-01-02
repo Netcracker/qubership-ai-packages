@@ -1,0 +1,97 @@
+diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
+index 44bca4bf208..47215bef97f 100644
+--- a/apps/server/src/http.ts
++++ b/apps/server/src/http.ts
+@@ -50,7 +50,6 @@ import {
+   failEnvironmentInternal,
+ } from "./auth/http.ts";
+ import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
+-import { WEBHOOK_ROUTE_PREFIX } from "./scheduledTasks/ScheduledTaskService.ts";
+ import {
+   browserApiCorsAllowedHeaders,
+   browserApiCorsAllowedMethods,
+@@ -417,33 +416,18 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
+   ),
+ );
+ 
+-const requestPath = (request: HttpServerRequest.HttpServerRequest) => {
+-  const queryIndex = request.url.indexOf("?");
+-  return queryIndex === -1 ? request.url : request.url.slice(0, queryIndex);
+-};
+-
+-// Signed URLs carry bearer tokens in the path, which URL param redaction cannot reach.
+-const isSignedUrlRequest = (request: HttpServerRequest.HttpServerRequest) => {
+-  const path = requestPath(request);
+-  return (
+-    path.startsWith(`${WEBHOOK_ROUTE_PREFIX}/`) ||
+-    path.startsWith(`${ASSET_ROUTE_PREFIX}/`) ||
+-    path.startsWith(`${ATTACHMENT_UPLOAD_ROUTE_PREFIX}/`)
+-  );
+-};
++const UNTRACED_REQUEST_PATHS: ReadonlySet<string> = new Set([OTLP_TRACES_PROXY_PATH]);
+ 
+ // HttpRouter.serve builds routes privately; provide the server-wide TracerDisabledWhen to the served layer.
+-const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)(
+-  (request) => requestPath(request) === OTLP_TRACES_PROXY_PATH || isSignedUrlRequest(request),
+-);
++const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {
++  const queryIndex = request.url.indexOf("?");
++  return UNTRACED_REQUEST_PATHS.has(
++    queryIndex === -1 ? request.url : request.url.slice(0, queryIndex),
++  );
++});
+ 
+-export const layerUnloggedSignedRequests = HttpRouter.middleware(
+-  (httpEffect) =>
+-    Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+-      isSignedUrlRequest(request) ? HttpMiddleware.withLoggerDisabled(httpEffect) : httpEffect,
+-    ),
+-  { global: true },
+-);
++// Signed URLs carry their bearer token in the path; spans and request logs record it as REDACTED.
++const SIGNED_URL_ROUTE_OPTIONS = { redactedParams: ["*"] };
+ 
+ export const withUntracedRequests = Layer.provide(layerUntracedRequests);
+ 
+@@ -515,6 +499,7 @@ export const layerAssetRoute = HttpRouter.add(
+       Effect.orElseSucceed(() => HttpServerResponse.text("Internal Server Error", { status: 500 })),
+     );
+   }),
++  SIGNED_URL_ROUTE_OPTIONS,
+ );
+ 
+ export const layerAttachmentUploadRoute = HttpRouter.add(
+@@ -554,6 +539,7 @@ export const layerAttachmentUploadRoute = HttpRouter.add(
+       ? HttpServerResponse.empty({ status: 204 })
+       : HttpServerResponse.text(stored.detail, { status: stored.status });
+   }),
++  SIGNED_URL_ROUTE_OPTIONS,
+ );
+ 
+ const decodeBuildManifest = Schema.decodeUnknownEffect(
+diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
+index c838cfc2b78..21c1e2abfe6 100644
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -922,7 +922,6 @@ const layerMakeRoutes = Layer.mergeAll(
+   Layer.provide(layerCommandReadiness),
+   Layer.provide(ServerHttp.layerBrowserApiCors),
+   Layer.provide(ServerHttp.layerHttpCompression),
+-  Layer.provide(ServerHttp.layerUnloggedSignedRequests),
+ );
+ 
+ const layerMakeServer = Layer.unwrap(
+diff --git a/packages/contracts/src/environmentHttp.ts b/packages/contracts/src/environmentHttp.ts
+index fa51a25a111..adda38304a6 100644
+--- a/packages/contracts/src/environmentHttp.ts
++++ b/packages/contracts/src/environmentHttp.ts
+@@ -1088,7 +1088,8 @@ class EnvironmentWebhooksHttpApi extends HttpApiGroup.make("webhooks")
+   .add(HttpApiEndpoint.post("webhookPost", WEBHOOK_PATH, webhookEndpoint))
+   .add(HttpApiEndpoint.put("webhookPut", WEBHOOK_PATH, webhookEndpoint))
+   .add(HttpApiEndpoint.patch("webhookPatch", WEBHOOK_PATH, webhookEndpoint))
+-  .add(HttpApiEndpoint.get("webhookGet", WEBHOOK_PATH, webhookEndpoint)) {}
++  .add(HttpApiEndpoint.get("webhookGet", WEBHOOK_PATH, webhookEndpoint))
++  .annotate(HttpApi.RedactedNames, { params: ["token"] }) {}
+ 
+ export class EnvironmentHttpApi extends HttpApi.make("environment")
+   .add(EnvironmentMetadataHttpApi)

@@ -55,6 +55,8 @@ ab-go-prs.md                           three Go pull requests, with and without 
 ab-javadoc-reread.md                   whether a re-read-the-comment rule in javadoc-authoring changes the output; it did not
 ab-final-review.md                     a checklist review in a fresh subagent (the final-review package) against two real reviews
 ab-pr4394-test-comments.md             which skill text put comments above tests, and the reason for an expected value moved into the message
+t3code-tests.md, t3code-experiment/     seven studies on the tests of T3 Code: what they catch, how long they survive, and which
+                                       edits to the skill hold up
 cases/<case>/                          a regression case: the tag it starts from, the task, and each model's result
 ```
 
@@ -109,6 +111,9 @@ by `FILTER_REGEX_EXCLUDE` in `.github/super-linter.env`, as the other research d
   unexported helper. Error identity over message substrings moved for Sonnet and caught one mutant the pull request's
   tests miss; where the pull request's tests were already sound, the skill changed shape (named subtests, no sleep, no
   empty timeout branch) rather than what the tests catch.
+- On T3 Code (`t3code-tests.md`, 2026-12-29) strong models caught the same number of planted defects with and without
+  the skill, 104 of 108 each, and a limit on the number of cases had no clear effect. Tests with mocks of the project's
+  own modules broke more often when internals changed, which is an association so far.
 
 ## Cases
 

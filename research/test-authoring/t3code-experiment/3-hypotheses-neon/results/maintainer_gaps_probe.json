@@ -1,0 +1,71 @@
+{
+  "go_gap1_omitted_case": {
+    "tests_pass": true,
+    "test_out": [
+      "ok  \tauthz-agent/internal/token/namespaces\t0.022s\tcoverage: 98.5% of statements",
+      "machine-run: running probe-go-gap1-test2 (pid 2919965)",
+      "machine-run: finished probe-go-gap1-test2 (exit 0)"
+    ],
+    "mut_summary": "30 mutants: 30 killed, 0 survived, 0 errored",
+    "bug_present": "Allows(\"\") returns true when Options.Namespace is empty (guard omitted from namespaces.go), yet go test passes and mutago reports 0 survivors!"
+  },
+  "go_gap4_redundant_guard": {
+    "mut_summary": "40 mutants: 33 killed, 7 survived, 0 errored",
+    "raw_tail": [
+      "Hints for a test that kills a mutant, by mutator:",
+      "  branch/if: Write a test that enters this branch and asserts the output or side effect it produces",
+      "  conditional/negated: Write tests that exercise both the true and false paths of this condition and assert different outcomes for each",
+      "  expression/comparison: Write tests at the exact boundary value — one that satisfies the condition and one that doesn't — and assert different outcomes",
+      "  expression/logical: Write tests where only one operand is true/false so && and || produce different outcomes",
+      "  expression/remove: Write a test in which this operand alone decides the condition: it is false and the other operands of && are true, or it is true and the other operands of || are false",
+      "Quote the counts above in the pull request.",
+      "",
+      "Full report, with each mutant's diff: test/artifacts/mutation/report.txt",
+      "mutago's output: test/artifacts/mutation/mutago.log",
+      "machine-run: running probe-go-gap4-mut (pid 2909549)",
+      "machine-run: finished probe-go-gap4-mut (exit 0)"
+    ]
+  },
+  "java_gap1_omitted_case": {
+    "tests_pass": true,
+    "diff_cov": "Total: 23/23 changed lines executed, 20/20 branches covered.",
+    "pit_tail": [
+      "Mutation testing of changed lines against origin/main (f8516dacc), tests matching io.github.cribrodev.DiffCoverageReportTest",
+      "  29 mutants on 13 of 23 changed lines: 29 killed, 0 survived, 0 not reached by any test",
+      "",
+      "PIT generates no mutant on a line that calls a logging library.",
+      "",
+      "Full report:",
+      "  cribro-core/build/reports/pitest-diff/index.html"
+    ],
+    "bug_present": "Singular '1 line' never implemented (prints '1 lines'), yet diff coverage is 100% and PIT reports 0 live mutants!"
+  },
+  "go_gap2_bypassed_wiring_kills_mutants": {
+    "tests_pass_on_pr": true,
+    "changed_func_cov": {
+      "Error": "100.0%",
+      "get": "95.5%",
+      "Unwrap": "100.0%",
+      "quoted": "100.0%"
+    },
+    "mutago_summary": "14 mutants: 14 killed, 0 survived, 0 errored",
+    "mutago_tail": [
+      "mutation-diff: mutating the lines changed since f32656a03f34204f2e13c46b9ded5cc8beb70106 in ./internal/token/keys",
+      "Mutation testing of changed lines against base_commit (f32656a0), packages ./internal/token/keys",
+      "  14 mutants: 14 killed, 0 survived, 0 errored",
+      "",
+      "No mutant on the changed lines survived.",
+      "",
+      "mutago's output: test/artifacts/mutation/mutago.log",
+      "machine-run: running probe-gap2-mut (pid 2913565)",
+      "machine-run: finished probe-gap2-mut (exit 0)"
+    ],
+    "tests_still_pass_when_wiring_broken": true,
+    "broken_test_out": [
+      "ok  \tauthz-agent/internal/token/keys\t0.371s",
+      "machine-run: running probe-gap2-broken (pid 2915186)",
+      "machine-run: finished probe-gap2-broken (exit 0)"
+    ],
+    "conclusion": "Direct unit tests on requestError/quoted achieve 100% func coverage on Error/Unwrap/quoted and 100% mutago kill, yet pass completely when fetcher.get drops &requestError wrapping!"
+  }
+}

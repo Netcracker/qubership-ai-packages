@@ -1,0 +1,239 @@
+{
+ "run_id": "re11f1782",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "C",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/re11f1782",
+ "created": "2026-12-29T12:04:58",
+ "vpi_s": 2.69,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 264,
+   "deleted": 102,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 221,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 485,
+ "tests_added": 14,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress a boot-service update disconnected after progress finishes once the host is compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress a desktop update disconnected before it\u2026 fails the update and leaves the host off"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress a disconnect before any progress fails the update and leaves the host off"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress a respawn update disconnected after progress finishes once the host is compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress a server failure after progress fails the update and leaves the host off"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress cancelling after progress interrupts the update instead of waiting for the host"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost with streamed progress leaves the host off when it stays outdated for four minutes after a disconnect"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a boot-service update disconnected after progress finishes only once the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a desktop update disconnected before it\u2026 fails the update"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a disconnect before any progress fails the update"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a respawn update disconnected after progress finishes only once the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a server failure after progress fails the update"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a stream that ends after progress witho\u2026 fails the update"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress reports an unconfirmed outcome when the target version never becomes ready"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 22285.6,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a server failure after progress fails the update and leaves the host off",
+    "updateServer with streamed progress a server failure after progress fails the update"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress a disconnect before any progress fails the update"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress a desktop update disconnected before it\u2026 fails the update"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a boot-service update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress a respawn update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress leaves the host off when it stays outdated for four minutes after a disconnect"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a disconnect before any progress fails the update and leaves the host off",
+    "updateOutdatedHost with streamed progress a desktop update disconnected before it\u2026 fails the update and leaves the host off"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a boot-service update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress a respawn update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress leaves the host off when it stays outdated for four minutes after a disconnect"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a boot-service update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress a respawn update disconnected after progress finishes once the host is compatible",
+    "updateOutdatedHost with streamed progress leaves the host off when it stays outdated for four minutes after a disconnect"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer with streamed progress a boot-service update disconnected after progress finishes only once the target version is ready",
+    "updateServer with streamed progress reports an unconfirmed outcome when the target version never becomes ready",
+    "updateServer with streamed progress a desktop update disconnected before it\u2026 fails the update"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress a disconnect before any progress fails the update and leaves the host off",
+    "updateOutdatedHost with streamed progress a desktop update disconnected before it\u2026 fails the update and leaves the host off",
+    "updateOutdatedHost with streamed progress a server failure after progress fails the update and leaves the host off",
+    "updateServer with streamed progress a disconnect before any progress fails the update",
+    "updateServer with streamed progress a desktop update disconnected before it\u2026 fails the update",
+    "updateServer with streamed progress a server failure after progress fails the update"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer with streamed progress a disconnect before any progress fails the update",
+    "updateServer with streamed progress a desktop update disconnected before it\u2026 fails the update"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

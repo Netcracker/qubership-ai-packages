@@ -1,0 +1,313 @@
+{
+ "run_id": "r163d70ff",
+ "slot": "M58",
+ "pr": 37898,
+ "arm": "C",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r163d70ff",
+ "created": "2026-12-29T12:05:51",
+ "vpi_s": 5.46,
+ "test_files": [
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts": {
+   "added": 26,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts": {
+   "added": 326,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts": {
+   "added": 26,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts": {
+   "added": 31,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 409,
+ "tests_added": 18,
+ "added_test_names": [
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+   "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer counts withheld files on a later page, leaving the load offer to the first"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer cuts a withheld file's lines only past 1,000 characters"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails the page when reading its line counts meets a missing CLI"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails the page when reading its line counts meets a rate limit"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails the page when reading its line counts meets a signed-out account"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails to load a withheld file when GitLab has no raw diff endpoint"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails to load a withheld file when the raw diff does not include it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails to load a withheld file when the raw diff was cut off by the output limit"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer neither counts nor offers to load a file withheld from a commit's diff"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer reads no line counts for a page that withholds no file"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer reads one withheld file out of the raw diff, whatever the cursor"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer refuses to load one file of a commit rather than reading the merge request's"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+   "declares that it can read one withheld file, and reads it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts",
+   "decodeMergeRequestDiffsJson lists a file as withheld only when GitLab left its diff out as too large or collapsed"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 1,
+  "own_total": 1,
+  "boundary_layer": 0,
+  "own_layer_tags": [
+   "GitLabCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 14506.5,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer reads no line counts for a page that withholds no file"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson lists a file as withheld only when GitLab left its diff out as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer refuses to load one file of a commit rather than reading the merge request's"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it",
+    "GitLabPullRequestCli.layer reads no line counts for a page that withholds no file",
+    "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it",
+    "GitLabPullRequestCli.layer counts withheld files on a later page, leaving the load offer to the first",
+    "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it",
+    "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "GitLabPullRequestCli.layer reads one withheld file out of the raw diff, whatever the cursor",
+    "GitLabPullRequestCli.layer cuts a withheld file's lines only past 1,000 characters",
+    "GitLabPullRequestCli.layer fails to load a withheld file when the raw diff does not include it",
+    "GitLabPullRequestCli.layer fails to load a withheld file when the raw diff was cut off by the output limit",
+    "declares that it can read one withheld file, and reads it"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 10,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it",
+    "GitLabPullRequestCli.layer counts withheld files on a later page, leaving the load offer to the first",
+    "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a missing CLI",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a signed-out account",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a rate limit",
+    "GitLabPullRequestCli.layer neither counts nor offers to load a file withheld from a commit's diff",
+    "decodeMergeRequestDiffsJson reports truncation for a file GitLab refused to inline",
+    "decodeMergeRequestDiffsJson lists a file as withheld only when GitLab left its diff out as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 30,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "legacy GitLab diff requests through GitLabCli rejects a byte-truncated legacy response",
+    "legacy GitLab diff requests through GitLabCli does not fall back for a missing commit or later MR page",
+    "legacy GitLab diff requests through GitLabCli propagates failure of the legacy endpoint",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer refuses a cursor it never handed out rather than reading it into a query",
+    "GitLabPullRequestCli.layer reads a named commit from its own diff, and pages inside it",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it",
+    "GitLabPullRequestCli.layer reads no line counts for a page that withholds no file",
+    "GitLabPullRequestCli.layer counts withheld files on a later page, leaving the load offer to the first",
+    "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it",
+    "GitLabPullRequestCli.layer keeps a page and its load offer when the line counts cannot be read",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a missing CLI",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a signed-out account",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a rate limit",
+    "GitLabPullRequestCli.layer neither counts nor offers to load a file withheld from a commit's diff",
+    "GitLabPullRequestCli.layer reads one withheld file out of the raw diff, whatever the cursor",
+    "GitLabPullRequestCli.layer cuts a withheld file's lines only past 1,000 characters",
+    "GitLabPullRequestCli.layer fails to load a withheld file when GitLab has no raw diff endpoint",
+    "GitLabPullRequestCli.layer refuses to load one file of a commit rather than reading the merge request's",
+    "declares that it can read one withheld file, and reads it"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 18,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli counts a withheld legacy file without offering to load it",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer counts the lines of a file whose diff GitLab withheld, and offers to load it",
+    "GitLabPullRequestCli.layer reads no line counts for a page that withholds no file",
+    "GitLabPullRequestCli.layer counts withheld files on a later page, leaving the load offer to the first",
+    "GitLabPullRequestCli.layer leaves a withheld file uncounted when GitLab's stats do not list it",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a missing CLI",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a signed-out account",
+    "GitLabPullRequestCli.layer fails the page when reading its line counts meets a rate limit"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

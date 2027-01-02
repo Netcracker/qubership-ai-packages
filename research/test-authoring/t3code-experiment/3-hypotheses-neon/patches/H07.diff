@@ -1,0 +1,18 @@
+diff --git a/agent-packages/final-review/.apm/skills/final-review/SKILL.md b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+index 4fb5c4a5..d5f53581 100644
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+@@ -269,7 +269,12 @@ already has*) and in the principle of section *The failure report* that begins *
+ setup copied where those rules ask for one shared is a finding; a test placed elsewhere that shares the setup is taste.
+ Where a test needs a setting, a version, or a service the repository's test policy treats as optional, does it skip with
+ a stated reason (`assumeTrue`, a version-range annotation) rather than error? Where the prerequisite is one CI promises
+-to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it.
++to provide, a skip hides a broken job: the test fails, and the job that runs it is checked to run it. Also check
++whether any added test mocks or partially stubs an in-process collaborator (including through a dependency container or
++module mock) where the real collaborator or a boundary fake works, or asserts whole-object equality on an entity that
++carries unrelated fields (`test-authoring` section *Keeping the test green across a refactoring*); such a test is a
++substantive finding. Flag any added test that catches no distinct fault, boundary, or partition beyond another test in
++the diff (`test-authoring` §4), and request removing or folding it.
+ 
+ ### Item 4: names by content, not by position
+ 

@@ -1,0 +1,78 @@
+{
+ "slot_id": "M58",
+ "candidates": 18,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "description": "const readable = page === 1 && legacy ? { withheldFilesReadable: true } : {};",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+     "old_str": "      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};\n",
+     "new_str": "      const readable = page === 1 && legacy ? { withheldFilesReadable: true } : {};\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:eq",
+   "description": "...(omittedFileStats.length !== 0 ? {} : { omittedFileStats }),",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+     "old_str": "        ...(omittedFileStats.length === 0 ? {} : { omittedFileStats }),\n",
+     "new_str": "        ...(omittedFileStats.length !== 0 ? {} : { omittedFileStats }),\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:eq",
+   "description": "return section !== null",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+     "old_str": "        return section === null\n",
+     "new_str": "        return section !== null\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:true",
+   "description": "if (hunks.length === 0 && (value.too_large === false || value.collapsed === true)) {",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts",
+     "old_str": "    if (hunks.length === 0 && (value.too_large === true || value.collapsed === true)) {\n",
+     "new_str": "    if (hunks.length === 0 && (value.too_large === false || value.collapsed === true)) {\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:ne",
+   "description": "if (input.path === undefined) {",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+     "old_str": "      if (input.path !== undefined) {\n",
+     "new_str": "      if (input.path === undefined) {\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "description": "if (withheldPaths.length !== 0) return { ...slice, ...readable };",
+   "edits": [
+    {
+     "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+     "old_str": "      if (withheldPaths.length === 0) return { ...slice, ...readable };\n",
+     "new_str": "      if (withheldPaths.length !== 0) return { ...slice, ...readable };\n"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -641,8 +641,8 @@
+   depends on (§7). Two helpers that build the same thing with a few lines different are the copied setup of §7 one level
+   up, however many lines differ: the reader compares the bodies to learn which one a test needs. This holds for a helper
+   the change itself added beside an existing one, and for one the new test extracts from setup that an existing test in
+-  the same file writes inline: that test then calls the helper in place of its copy, with its expectations unchanged,
+-  and the part of the setup its expectation depends on stays in its body. A helper that assembles an input from pieces
++  the same file writes inline. Leave setup that §7 allows to repeat in place. Otherwise replace only that setup
++  with the call and check that each old case still runs with the same inputs and expectations. A helper that assembles an input from pieces
+   of syntax (§7) is neither called by the new test nor copied: the new test writes its input out whole, and leaves that
+   helper and its callers as they are.
+ - **A new test goes beside the nearest existing test of the unit it exercises**, in the file or directory named for

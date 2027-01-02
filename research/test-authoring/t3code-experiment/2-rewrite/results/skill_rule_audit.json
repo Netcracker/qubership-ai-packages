@@ -1,0 +1,807 @@
+{
+  "n_paired": 60,
+  "n_av_rw_ctrl": 32,
+  "rw_ctrl_follows_counts": {
+    "no": 4,
+    "partial": 7,
+    "yes": 21
+  },
+  "rw_ctrl_broken_rules": [
+    {
+      "rule": "SKILL.md \u00a76 L379-L381",
+      "count": 3
+    },
+    {
+      "rule": "vitest.md Order and flakiness L61-L62",
+      "count": 2
+    },
+    {
+      "rule": "SKILL.md \u00a79 L617-L618",
+      "count": 2
+    },
+    {
+      "rule": "SKILL.md \u00a79 L609-L612",
+      "count": 2
+    },
+    {
+      "rule": "SKILL.md \u00a79 L618-L620",
+      "count": 2
+    },
+    {
+      "rule": "SKILL.md \u00a76 L373-L377",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a76 L365-L370",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a79 L609-L620",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a78 L604",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a76 L375-L378",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a76 L376-L377",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a79 L667-L668",
+      "count": 1
+    },
+    {
+      "rule": "vitest.md What the runner prints L9-L11",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a76 L365-L372",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a75 L338-L338",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a78 L598-L598",
+      "count": 1
+    },
+    {
+      "rule": "vitest.md \u00a77 L40-L41",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a76 L373-L378",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a77 L446-L448",
+      "count": 1
+    },
+    {
+      "rule": "SKILL.md \u00a77 L453-L454",
+      "count": 1
+    }
+  ],
+  "rw_ctrl_non_yes_cases": [
+    {
+      "case_id": "W1C002",
+      "slot_id": "M21",
+      "source": "rewrite_opus",
+      "follows": "no",
+      "status": "forbidden",
+      "rules": [
+        "SKILL.md \u00a76 L379-L381",
+        "vitest.md Order and flakiness L61-L62",
+        "SKILL.md \u00a76 L373-L377"
+      ]
+    },
+    {
+      "case_id": "W1C011",
+      "slot_id": "M15",
+      "source": "rewrite_neon",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a76 L365-L370"
+      ]
+    },
+    {
+      "case_id": "W1C016",
+      "slot_id": "M29",
+      "source": "rewrite_opus",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a79 L609-L620",
+        "SKILL.md \u00a78 L604",
+        "SKILL.md \u00a76 L375-L378"
+      ]
+    },
+    {
+      "case_id": "W1C030",
+      "slot_id": "M32",
+      "source": "rewrite_opus",
+      "follows": "no",
+      "status": "forbidden",
+      "rules": [
+        "SKILL.md \u00a76 L379-L381",
+        "vitest.md Order and flakiness L61-L62",
+        "SKILL.md \u00a76 L376-L377",
+        "SKILL.md \u00a79 L617-L618",
+        "SKILL.md \u00a79 L667-L668",
+        "vitest.md What the runner prints L9-L11"
+      ]
+    },
+    {
+      "case_id": "W1C034",
+      "slot_id": "M11",
+      "source": "rewrite_opus",
+      "follows": "no",
+      "status": "forbidden",
+      "rules": [
+        "SKILL.md \u00a76 L365-L372",
+        "SKILL.md \u00a75 L338-L338",
+        "SKILL.md \u00a76 L379-L381",
+        "SKILL.md \u00a78 L598-L598"
+      ]
+    },
+    {
+      "case_id": "W1C075",
+      "slot_id": "M06",
+      "source": "rewrite_neon",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "vitest.md \u00a77 L40-L41",
+        "SKILL.md \u00a79 L617-L618"
+      ]
+    },
+    {
+      "case_id": "W2C035",
+      "slot_id": "M43",
+      "source": "rewrite_opus",
+      "follows": "no",
+      "status": "forbidden",
+      "rules": [
+        "SKILL.md \u00a76 L373-L378",
+        "SKILL.md \u00a79 L609-L612"
+      ]
+    },
+    {
+      "case_id": "W2C049",
+      "slot_id": "M45",
+      "source": "rewrite_opus",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a79 L618-L620",
+        "SKILL.md \u00a77 L446-L448"
+      ]
+    },
+    {
+      "case_id": "W2C054",
+      "slot_id": "M04",
+      "source": "rewrite_neon",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a77 L453-L454"
+      ]
+    },
+    {
+      "case_id": "W2C104",
+      "slot_id": "M39",
+      "source": "rewrite_opus",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a79 L609-L612"
+      ]
+    },
+    {
+      "case_id": "W2C109",
+      "slot_id": "M59",
+      "source": "rewrite_opus",
+      "follows": "partial",
+      "status": "demanded",
+      "rules": [
+        "SKILL.md \u00a79 L618-L620"
+      ]
+    }
+  ],
+  "bloat_ge_20_tests_count": 13,
+  "bloat_ge_20_tests": [
+    [
+      "M06",
+      "neon",
+      8,
+      28,
+      353,
+      775,
+      3,
+      4
+    ],
+    [
+      "M09",
+      "opus",
+      4,
+      34,
+      291,
+      512,
+      2,
+      4
+    ],
+    [
+      "M15",
+      "neon",
+      5,
+      22,
+      99,
+      754,
+      3,
+      4
+    ],
+    [
+      "M22",
+      "neon",
+      8,
+      28,
+      452,
+      936,
+      4,
+      4
+    ],
+    [
+      "M25",
+      "neon",
+      9,
+      23,
+      87,
+      241,
+      3,
+      3
+    ],
+    [
+      "M30",
+      "neon",
+      5,
+      42,
+      47,
+      539,
+      3,
+      4
+    ],
+    [
+      "M40",
+      "neon",
+      8,
+      22,
+      49,
+      319,
+      4,
+      4
+    ],
+    [
+      "M42",
+      "neon",
+      10,
+      51,
+      215,
+      1089,
+      4,
+      4
+    ],
+    [
+      "M48",
+      "neon",
+      3,
+      31,
+      45,
+      95,
+      4,
+      4
+    ],
+    [
+      "M51",
+      "opus",
+      9,
+      24,
+      136,
+      294,
+      4,
+      4
+    ],
+    [
+      "M53",
+      "neon",
+      8,
+      39,
+      180,
+      1018,
+      4,
+      4
+    ],
+    [
+      "M56",
+      "neon",
+      2,
+      62,
+      122,
+      772,
+      3,
+      4
+    ],
+    [
+      "M58",
+      "neon",
+      2,
+      23,
+      85,
+      639,
+      0,
+      4
+    ]
+  ],
+  "bloat_2x_plus_zero_defect_gain_count": 15,
+  "bloat_2x_plus_zero_defect_gain": [
+    [
+      "M04",
+      "neon",
+      3,
+      15,
+      196,
+      597,
+      4,
+      4
+    ],
+    [
+      "M05",
+      "neon",
+      6,
+      17,
+      263,
+      522,
+      4,
+      4
+    ],
+    [
+      "M14",
+      "neon",
+      2,
+      17,
+      77,
+      355,
+      4,
+      4
+    ],
+    [
+      "M16",
+      "neon",
+      6,
+      16,
+      291,
+      363,
+      4,
+      4
+    ],
+    [
+      "M22",
+      "neon",
+      8,
+      28,
+      452,
+      936,
+      4,
+      4
+    ],
+    [
+      "M25",
+      "neon",
+      9,
+      23,
+      87,
+      241,
+      3,
+      3
+    ],
+    [
+      "M27",
+      "neon",
+      6,
+      18,
+      113,
+      532,
+      4,
+      4
+    ],
+    [
+      "M40",
+      "neon",
+      8,
+      22,
+      49,
+      319,
+      4,
+      4
+    ],
+    [
+      "M42",
+      "neon",
+      10,
+      51,
+      215,
+      1089,
+      4,
+      4
+    ],
+    [
+      "M44",
+      "neon",
+      3,
+      15,
+      113,
+      364,
+      4,
+      4
+    ],
+    [
+      "M45",
+      "opus",
+      6,
+      12,
+      171,
+      252,
+      4,
+      4
+    ],
+    [
+      "M48",
+      "neon",
+      3,
+      31,
+      45,
+      95,
+      4,
+      4
+    ],
+    [
+      "M51",
+      "opus",
+      9,
+      24,
+      136,
+      294,
+      4,
+      4
+    ],
+    [
+      "M53",
+      "neon",
+      8,
+      39,
+      180,
+      1018,
+      4,
+      4
+    ],
+    [
+      "M55",
+      "neon",
+      8,
+      18,
+      288,
+      894,
+      4,
+      4
+    ]
+  ],
+  "rw_still_has_own_module_mocks_prs": 22,
+  "rw_increased_own_module_mocks_prs": 11,
+  "rw_increased_own_module_mocks": [
+    [
+      "M07",
+      "neon",
+      "server",
+      0,
+      3
+    ],
+    [
+      "M09",
+      "opus",
+      "server",
+      0,
+      1
+    ],
+    [
+      "M15",
+      "neon",
+      "server",
+      0,
+      3
+    ],
+    [
+      "M19",
+      "neon",
+      "server",
+      0,
+      1
+    ],
+    [
+      "M24",
+      "neon",
+      "web_client",
+      0,
+      1
+    ],
+    [
+      "M27",
+      "neon",
+      "web_client",
+      0,
+      2
+    ],
+    [
+      "M30",
+      "neon",
+      "web_client",
+      0,
+      1
+    ],
+    [
+      "M36",
+      "neon",
+      "web_client",
+      0,
+      2
+    ],
+    [
+      "M43",
+      "opus",
+      "shared",
+      0,
+      2
+    ],
+    [
+      "M53",
+      "neon",
+      "shared",
+      0,
+      1
+    ],
+    [
+      "M58",
+      "neon",
+      "shared",
+      0,
+      1
+    ]
+  ],
+  "rw_still_own_mock_details": [
+    {
+      "slot_id": "M02",
+      "model": "opus",
+      "area": "server",
+      "orig_own_mocks": 4,
+      "rw_own_mocks": 2,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 2,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M05",
+      "model": "neon",
+      "area": "server",
+      "orig_own_mocks": 24,
+      "rw_own_mocks": 7,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 7,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M07",
+      "model": "neon",
+      "area": "server",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 3,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 3,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M09",
+      "model": "opus",
+      "area": "server",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M14",
+      "model": "neon",
+      "area": "server",
+      "orig_own_mocks": 6,
+      "rw_own_mocks": 5,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 5,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M15",
+      "model": "neon",
+      "area": "server",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 3,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 3,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M19",
+      "model": "neon",
+      "area": "server",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M21",
+      "model": "opus",
+      "area": "web_client",
+      "orig_own_mocks": 1,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 1,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M22",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 7,
+      "rw_own_mocks": 7,
+      "rw_own_vi_mock": 7,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M24",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 1,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M27",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 2,
+      "rw_own_vi_mock": 2,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M30",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 1,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M32",
+      "model": "opus",
+      "area": "web_client",
+      "orig_own_mocks": 13,
+      "rw_own_mocks": 12,
+      "rw_own_vi_mock": 12,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 6
+    },
+    {
+      "slot_id": "M33",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 4,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 1,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M35",
+      "model": "opus",
+      "area": "web_client",
+      "orig_own_mocks": 8,
+      "rw_own_mocks": 7,
+      "rw_own_vi_mock": 7,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 0
+    },
+    {
+      "slot_id": "M36",
+      "model": "neon",
+      "area": "web_client",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 2,
+      "rw_own_vi_mock": 2,
+      "rw_own_layer_mock": 0,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M42",
+      "model": "neon",
+      "area": "shared",
+      "orig_own_mocks": 1,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 11
+    },
+    {
+      "slot_id": "M43",
+      "model": "opus",
+      "area": "shared",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 2,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 2,
+      "rw_boundary_fakes": 1
+    },
+    {
+      "slot_id": "M44",
+      "model": "neon",
+      "area": "shared",
+      "orig_own_mocks": 1,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 2
+    },
+    {
+      "slot_id": "M53",
+      "model": "neon",
+      "area": "shared",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 4
+    },
+    {
+      "slot_id": "M55",
+      "model": "neon",
+      "area": "shared",
+      "orig_own_mocks": 6,
+      "rw_own_mocks": 5,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 5,
+      "rw_boundary_fakes": 3
+    },
+    {
+      "slot_id": "M58",
+      "model": "neon",
+      "area": "shared",
+      "orig_own_mocks": 0,
+      "rw_own_mocks": 1,
+      "rw_own_vi_mock": 0,
+      "rw_own_layer_mock": 1,
+      "rw_boundary_fakes": 0
+    }
+  ]
+}

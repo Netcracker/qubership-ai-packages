@@ -1,0 +1,26 @@
+diff --git a/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md b/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
+index 9ebce014..e449add8 100644
+--- a/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
++++ b/agent-packages/adversarial-code-review/.apm/skills/adversarial-code-review/SKILL.md
+@@ -163,8 +163,19 @@ already-large file are inspection signals, not automatic findings.
+ 
+ ### Verification and documentation
+ 
+-Check that tests have descriptive names, cover behavior and regression paths, and would catch an incorrect
+-implementation. Check that documentation covers compatibility promises, operational steps, and user-visible effects.
++Check that tests cover behavior and regression paths and would actually fail if the changed behavior broke:
++
++- **Edited or removed expectations:** Flag any existing test expectation that was weakened, altered, or removed
++  (including tests deleted during refactoring) without a stated behavior change. Mark `blocking` when it hides a
++  regression or drops coverage of an unchanged contract; ignore pure import, signature, or mock-wiring updates.
++- **Mocked-out or bypassed change:** Flag any test that mocks or bypasses the boundary, wiring, or pipeline the change
++  modified, so the test stays green even if the real integration breaks (`blocking`). Distinguish this from a legitimate
++  fake at an external process or I/O boundary.
++- **Internal coupling and bloat:** Flag tests tied to partial internal collaborator mocks or whole-entity snapshots,
++  and obvious test bloat (many new tests exercising the same fault and partition with no new boundary or mode), as
++  `non-blocking`.
++
++Check that documentation covers compatibility promises, operational steps, and user-visible effects.
+ Distinguish evidence supplied by CI, builds, manual checks, screenshots, benchmarks, and before/after comparisons from
+ verification actually performed during this review. Treat CI status as supporting evidence, not the review result. For
+ every command the change adds or edits in a page, a comment, a help text, or a recipe, and every command whose outcome

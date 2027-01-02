@@ -1,0 +1,290 @@
+{
+ "run_id": "r94f18ee4",
+ "slot": "M58",
+ "pr": 37898,
+ "arm": "N",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r94f18ee4",
+ "created": "2026-12-29T12:06:29",
+ "vpi_s": 3.97,
+ "test_files": [
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts": {
+   "added": 39,
+   "deleted": 3,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts": {
+   "added": 320,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts": {
+   "added": 76,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts": {
+   "added": 55,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 490,
+ "tests_added": 14,
+ "added_test_names": [
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+   "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer cuts one withheld file from raw_diffs, truncates long lines, and ignores cursor"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer declares withheldFilesReadable on page 1 only and skips GraphQL stats when no files are withheld"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer fails when raw_diffs is byte-truncated, omits the requested path, or is unavailable"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer keeps single-commit diffs without withheldFilesReadable or stats and refuses path reads"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliAuthenticationError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliAuthenticationError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI is not authenticated. Run `glab auth login` and retry.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliRateLimitError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliRateLimitError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab API rate limit exceeded.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliUnavailableError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliUnavailableError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI (`glab`) is required but not available on PATH.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+   "withheld file diffs declares withheldFileDiff capability and forwards path reads and withheld metadata through getDiff"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+   "withheld file diffs maps a withheld file read failure to PullRequestProviderError"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts",
+   "decodeMergeRequestDiffsJson records withheldPaths from legacy merge request changes as well"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.test.ts",
+   "decodeMergeRequestDiffsJson records withheldPaths only for files omitted as too large or collapsed"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 2,
+  "own_total": 2,
+  "boundary_layer": 0,
+  "own_layer_tags": [
+   "GitLabPullRequestCli"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 45307.7,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "GitLabPullRequestCli.layer declares withheldFilesReadable on page 1 only and skips GraphQL stats when no files are withheld"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "decodeMergeRequestDiffsJson records withheldPaths only for files omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer keeps single-commit diffs without withheldFilesReadable or stats and refuses path reads"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer declares withheldFilesReadable on page 1 only and skips GraphQL stats when no files are withheld",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer cuts one withheld file from raw_diffs, truncates long lines, and ignores cursor",
+    "GitLabPullRequestCli.layer fails when raw_diffs is byte-truncated, omits the requested path, or is unavailable"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 10,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliUnavailableError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliUnavailableError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI (`glab`) is required but not available on PATH.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliAuthenticationError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliAuthenticationError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI is not authenticated. Run `glab auth login` and retry.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliRateLimitError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliRateLimitError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab API rate limit exceeded.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer keeps single-commit diffs without withheldFilesReadable or stats and refuses path reads",
+    "decodeMergeRequestDiffsJson reports truncation for a file GitLab refused to inline",
+    "decodeMergeRequestDiffsJson records withheldPaths only for files omitted as too large or collapsed",
+    "decodeMergeRequestDiffsJson records withheldPaths from legacy merge request changes as well"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 25,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli rejects a byte-truncated legacy response",
+    "legacy GitLab diff requests through GitLabCli does not fall back for a missing commit or later MR page",
+    "legacy GitLab diff requests through GitLabCli propagates failure of the legacy endpoint",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer refuses a cursor it never handed out rather than reading it into a query",
+    "GitLabPullRequestCli.layer reads a named commit from its own diff, and pages inside it",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer declares withheldFilesReadable on page 1 only and skips GraphQL stats when no files are withheld",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliUnavailableError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliUnavailableError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI (`glab`) is required but not available on PATH.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliAuthenticationError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliAuthenticationError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI is not authenticated. Run `glab auth login` and retry.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliRateLimitError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliRateLimitError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab API rate limit exceeded.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer keeps single-commit diffs without withheldFilesReadable or stats and refuses path reads",
+    "GitLabPullRequestCli.layer cuts one withheld file from raw_diffs, truncates long lines, and ignores cursor",
+    "GitLabPullRequestCli.layer fails when raw_diffs is byte-truncated, omits the requested path, or is unavailable"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 17,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "legacy GitLab diff requests through GitLabCli leaves withheldFilesReadable unset on legacy /changes diffs while keeping optional stats",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer declares withheldFilesReadable on page 1 only and skips GraphQL stats when no files are withheld",
+    "GitLabPullRequestCli.layer attaches GraphQL omittedFileStats for withheld files on page 1 and later pages",
+    "GitLabPullRequestCli.layer keeps the diff slice when optional GraphQL stats fail or match no withheld paths",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliUnavailableError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliUnavailableError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI (`glab`) is required but not available on PATH.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliAuthenticationError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliAuthenticationError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab CLI is not authenticated. Run `glab auth login` and retry.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})",
+    "GitLabPullRequestCli.layer propagates unusable CLI and account failures from withheld file stats (class GitLabCliRateLimitError extends __vite_ssr_import_8__.TaggedError()(\"GitLabCliRateLimitError\", gitLabCliExecutionErrorContext) {\n\tget detail() {\n\t\treturn \"GitLab API rate limit exceeded.\";\n\t}\n\tget message() {\n\t\treturn `GitLab CLI failed in ${this.operation}: ${this.detail}`;\n\t}\n})"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

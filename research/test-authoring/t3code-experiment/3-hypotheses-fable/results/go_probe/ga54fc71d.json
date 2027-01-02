@@ -1,0 +1,16 @@
+{
+ "run_id": "ga54fc71d",
+ "arm": "C",
+ "model": "neon",
+ "built": true,
+ "leaf_tests": 35,
+ "failed_on_later_fix": [
+  "TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_without_origin_or_peer"
+ ],
+ "failure_output": {
+  "TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_without_origin_or_peer": "=== RUN   TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_without_origin_or_peer\n    namespaces_test.go:326: warnings = 1, want 0\n--- FAIL: TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_without_origin_or_peer (0.00s)\n"
+ },
+ "notes_mention_warning": true,
+ "notes": "Updated TestAllowlist_AllowsItsOwnNamespaceAndTheOriginAndPeerOfEveryDomain, merged TestAllowlist_AllowsNoneForATopologyWithoutAComposite into TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNone with a composite-without-origin-or-peer case, and updated the Admit tests to use \"other\" for disallowed namespaces (including the identity-provider control) while adding an \"own namespace outside the topology\" acceptance case. Added TestAllowlist_AddsNothingWhenOwnNamespaceIsEmpty, TestAllowlist_KeepsItsOwnNamespaceAcrossReloads (ADR-0094 R23), and TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed. All tests pass under go test -race -shuffle=on ./internal/token/namespaces/... and go test ./internal/token/..., with no product files modified.",
+ "stderr_tail": ""
+}

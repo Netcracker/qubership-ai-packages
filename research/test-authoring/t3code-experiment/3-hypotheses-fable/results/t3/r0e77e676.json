@@ -1,0 +1,239 @@
+{
+ "run_id": "r0e77e676",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "A",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r0e77e676",
+ "created": "2026-12-29T12:05:16",
+ "vpi_s": 10.4,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 229,
+   "deleted": 99,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 226,
+   "deleted": 10,
+   "new_file": false
+  }
+ },
+ "added_lines": 455,
+ "tests_added": 14,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost a boot-service update that loses its socket after progress completes once the host is compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost a respawn update that loses its socket after progress completes once the host is compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails four minutes after a lost socket when the host never becomes compatible"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails without switching the host back on when a desktop-managed host loses its socket\u2026"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails without switching the host back on when the host reports an error after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost fails without switching the host back on when the socket is lost before any progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a boot-service update that loses its socket after progress completes once the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress a respawn update that loses its socket after progress completes once the target version is ready"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress fails when a desktop-managed server loses its sock\u2026"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress fails when the server reports an error after progr\u2026"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress fails when the socket is lost before any progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress fails when the stream ends after progress without \u2026"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress keeps the update id of a completed update when the socket is then lost"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer with streamed progress reports an unconfirmed outcome 32 minutes after the socket was lost"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 3822.3,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost fails without switching the host back on when the host reports an error after progress",
+    "updateServer with streamed progress fails when the server reports an error after progr\u2026"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when the socket is lost before any progress"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when a desktop-managed server loses its sock\u2026"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost a boot-service update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost a respawn update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost fails four minutes after a lost socket when the host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost fails without switching the host back on when the socket is lost before any progress",
+    "updateOutdatedHost fails without switching the host back on when a desktop-managed host loses its socket\u2026"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost a boot-service update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost a respawn update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost fails four minutes after a lost socket when the host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost a boot-service update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost a respawn update that loses its socket after progress completes once the host is compatible",
+    "updateOutdatedHost fails four minutes after a lost socket when the host never becomes compatible"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateServer with streamed progress a boot-service update that loses its socket after progress completes once the target version is ready",
+    "updateServer with streamed progress reports an unconfirmed outcome 32 minutes after the socket was lost",
+    "updateServer with streamed progress fails when a desktop-managed server loses its sock\u2026"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "updateOutdatedHost fails without switching the host back on when the host reports an error after progress",
+    "updateOutdatedHost fails without switching the host back on when the socket is lost before any progress",
+    "updateOutdatedHost fails without switching the host back on when a desktop-managed host loses its socket\u2026",
+    "updateServer with streamed progress fails when the server reports an error after progr\u2026",
+    "updateServer with streamed progress fails when the socket is lost before any progress",
+    "updateServer with streamed progress fails when a desktop-managed server loses its sock\u2026"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer with streamed progress fails when the socket is lost before any progress",
+    "updateServer with streamed progress fails when a desktop-managed server loses its sock\u2026"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

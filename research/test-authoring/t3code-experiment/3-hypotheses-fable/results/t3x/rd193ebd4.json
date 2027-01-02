@@ -1,0 +1,86 @@
+{
+ "run_id": "rd193ebd4",
+ "slot": "M14",
+ "arm": "REForig",
+ "model": "study",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "webhook route logs webhook URLs with the token redacted"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+   ]
+  }
+ ]
+}

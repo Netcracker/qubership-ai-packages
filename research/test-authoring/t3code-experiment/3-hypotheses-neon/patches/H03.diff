@@ -1,0 +1,44 @@
+diff --git a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+index a8ba1fba..87a49441 100644
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -108,14 +108,20 @@ Two oracles turn that judgment into evidence, and a reviewer may ask for either:
+ - **A surviving mutant on a changed line.** Where the repository runs a mutation tool, read its verdict as the tool
+   defines it: *no coverage* is a missing test where the tool matched the coverage to the source; a mutant that does not
+   compile is no information; *survived* on a line the change touched is a candidate gap, and the writer settles it. A
+-  survivor that changes behavior the specification defines is a missing or weak test, and the test is strengthened or
+-  added; a survivor that changes no observable behavior is equivalent, and is explained in the pull request, since no
+-  test is owed to tell two equivalent implementations apart; a survivor the writer cannot place is reported as
+-  unresolved, not as covered. Scope the run to the diff.
+-
+-**A coverage figure is evidence of neither.** A line can be executed by a test that asserts nothing about it, so
+-`coverage is 92%` in a pull request answers no question about whether a test can fail. Do not offer it, and do not
+-demand it as the gate; ask for the red run or the mutation verdict.
++  survivor has four outcomes. One that changes behavior the specification defines is a missing or weak test, and the
++  test is strengthened or added. One that changes no observable behavior and produces simpler code is a signal to
++  simplify the code the same way, unless the original exists for speed or as a deliberate guard. One that changes no
++  observable behavior and stays for that reason is equivalent, and is explained in the pull request, since no test is
++  owed to tell two equivalent implementations apart. One the writer cannot place is reported as unresolved, not as
++  covered. Scope the run to the diff. A clean mutation run still does not show that the change is complete: the tool
++  mutates code that exists, so a case the code never handles yields no mutant, and a test bound to mocks (§6) can kill
++  mutants without testing the real behavior. Compare the cases with the specification (§4), and drop any extra test
++  that kills no additional mutant and exercises no unhandled case from the specification.
++
++**A coverage figure alone is evidence of neither.** Diff coverage shows which changed lines no test executes, which is
++necessary before mutation testing, not proof that an assertion pins their behavior. A line can be executed by a test
++that asserts nothing about it, so `coverage is 92%` in a pull request answers no question about whether a test can
++fail. Do not offer coverage alone as the gate; pair it with the red run or the mutation verdict.
+ 
+ ## 2. The four readers
+ 
+@@ -675,8 +681,8 @@ The rules above fall into four buckets, and a review says which bucket each find
+ | --- | --- | --- |
+ | **From the diff** | The shapes of §5; the robustness rules of §6; the report rules of §7; the file-visible causes of §8; placement and DAMP of §9; the shared places that §9's rule on adding a test names; the boundary cases of §4 | Reading the test file and the diff, and the build file for §9's shared places |
+ | **A run of the suite, or a citation of the harness** | Red on the base commit; the random-order run; the run that starts from the state an earlier version left behind, or the run of the documented remedy on it, where no test starts from it (§3); the runs of a replaced mechanism's failures on its replacement, with both durations and outputs (§3); for a setting that now reaches another consumer, the names that consumer shares with the old ones, each cited by the file and line that reads it, and its run with a value users pass for the old ones, where no test calls, renders, or parses it with that value (§3); the other limits on the work a changed limit bounds, each cited by the file and line that sets it (§4); for a timeout on an operation expected to succeed, the duration of a correct run on the slowest host that CI uses, or the setting the suite documents for it (§8); the uniqueness of parameterized names; a property test's reproducer; which inputs of a test are cases and which are controls, settled on the base commit (§7); the unit a runner schedules, and the run that shows the budget overrun or the idle workers, where acts are split for the runner (§7); whether one act reports every mismatch and names each case by content, for each kind of mismatch, where no reference, stack line, or documentation of the harness records it: the run with two cases broken, or the harness's source cited by file and line | A run you make and whose output you paste, or the file and line you cite |
+-| **A tool's verdict** | The mutation verdict, read as the tool defines it; coverage as the non-signal it is | The tool's own report, scoped to the diff |
+-| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent; the level choice of §3; whether the cases that share an act belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, an equivalent mutant explained in the pull request where it does not, and an unresolved one reported as such |
++| **A tool's verdict** | The mutation verdict, read as the tool defines it; diff coverage as a prerequisite that finds unexecuted changed lines, never a standalone gate | The tool's own report, scoped to the diff |
++| **A judgment** | The partition set against the specification; the rule a bug broke and the axes it depends on, or why §4 lets the explicit case alone be the test; the transformation and the mapping of a relation against the specification, and the step where a defect would break it (§4); the three reasons to leave the real dependency; whether a flaky fix belongs in the code; whether a surviving mutant is equivalent or simplifies the code; the level choice of §3; whether the cases that share an act belong to one rule, and whether one act evaluates each of its inputs on its own (§7) | Made from the specification, the code, and the repository's conventions, and stated in the pull request in a sentence each only where a reviewer reading the diff would decide otherwise. A question only where an unresolved ambiguity would change the expected behavior, the scope, or the test strategy. A surviving mutant is a candidate gap the writer settles: a missing or weak test where it changes behavior the specification defines, code simplified where the mutant is unobservable and simpler (outside speed or deliberate guards), an equivalent mutant explained in the pull request where it stays, and an unresolved one reported as such |
+ 
+ ## 11. Review checklist
+ 

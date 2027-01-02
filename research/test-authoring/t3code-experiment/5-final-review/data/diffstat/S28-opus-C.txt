@@ -1,0 +1,7 @@
+ apps/server/src/orchestration-v2/Orchestrator.ts   |  6 +-
+ .../src/orchestration-v2/ProjectionStore.test.ts   | 50 +++++++++++
+ .../server/src/orchestration-v2/ProjectionStore.ts | 12 ++-
+ .../SteeringCompletion.integration.test.ts         | 97 +++++++++++++++++-----
+ .../orchestration-v2/ThreadManagementService.ts    |  1 +
+ packages/contracts/src/orchestrationV2.ts          |  3 +
+ 6 files changed, 142 insertions(+), 27 deletions(-)

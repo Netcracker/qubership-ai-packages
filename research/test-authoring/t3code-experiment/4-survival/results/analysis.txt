@@ -1,0 +1,293 @@
+PRs: 30
+
+## main: any internals_only break, +14
+opus       | C    0.167 [  0.033;   0.300] | B    0.267 [  0.133;   0.433] | N    0.167 [  0.033;   0.300]
+           B-C    0.100 [  0.000;   0.200]  PRs up/down/same 3/0/27  detectable at 80% power: 0.153
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.133 [  0.033;   0.267] | B    0.167 [  0.033;   0.300] | N    0.133 [  0.033;   0.267]
+           B-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.091
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.150 [  0.033;   0.283] | B    0.217 [  0.083;   0.367] | N    0.150 [  0.033;   0.283]
+           B-C    0.067 [  0.000;   0.150]  PRs up/down/same 3/0/27  detectable at 80% power: 0.109
+           N-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.066
+
+## main, second model's verdicts where it judged (else the judge's)
+opus       | C    0.167 [  0.033;   0.300] | B    0.267 [  0.133;   0.433] | N    0.167 [  0.033;   0.300]
+           B-C    0.100 [  0.000;   0.200]  PRs up/down/same 3/0/27  detectable at 80% power: 0.153
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.133 [  0.033;   0.267] | B    0.167 [  0.033;   0.300] | N    0.167 [  0.033;   0.300]
+           B-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.091
+           N-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.091
+opus+neon  | C    0.150 [  0.033;   0.283] | B    0.217 [  0.083;   0.367] | N    0.167 [  0.050;   0.300]
+           B-C    0.067 [  0.000;   0.150]  PRs up/down/same 3/0/27  detectable at 80% power: 0.109
+           N-C    0.017 [ -0.033;   0.067]  PRs up/down/same 2/1/27  detectable at 80% power: 0.080
+
+## main if S17's changed run status counts as internal (second model's reading) in all runs
+opus       | C    0.200 [  0.067;   0.367] | B    0.267 [  0.133;   0.433] | N    0.200 [  0.067;   0.367]
+           B-C    0.067 [  0.000;   0.167]  PRs up/down/same 2/0/28  detectable at 80% power: 0.128
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.167 [  0.033;   0.300] | B    0.167 [  0.033;   0.300] | N    0.167 [  0.033;   0.300]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.183 [  0.067;   0.333] | B    0.217 [  0.083;   0.367] | N    0.183 [  0.067;   0.333]
+           B-C    0.033 [  0.000;   0.083]  PRs up/down/same 2/0/28  detectable at 80% power: 0.064
+           N-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.066
+
+## main if S29 breaks that first fail on setWatching count as internal, in all runs
+opus       | C    0.200 [  0.067;   0.367] | B    0.300 [  0.133;   0.467] | N    0.167 [  0.033;   0.300]
+           B-C    0.100 [  0.000;   0.200]  PRs up/down/same 3/0/27  detectable at 80% power: 0.153
+           N-C   -0.033 [ -0.167;   0.067]  PRs up/down/same 1/2/27  detectable at 80% power: 0.161
+neon       | C    0.167 [  0.033;   0.300] | B    0.200 [  0.067;   0.367] | N    0.167 [  0.033;   0.300]
+           B-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.091
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.183 [  0.067;   0.333] | B    0.250 [  0.117;   0.400] | N    0.167 [  0.050;   0.300]
+           B-C    0.067 [  0.000;   0.150]  PRs up/down/same 3/0/27  detectable at 80% power: 0.109
+           N-C   -0.017 [ -0.083;   0.033]  PRs up/down/same 1/2/27  detectable at 80% power: 0.080
+
+## strict: all breaks internals_only, +14
+opus       | C    0.167 [  0.033;   0.300] | B    0.233 [  0.100;   0.400] | N    0.167 [  0.033;   0.300]
+           B-C    0.067 [  0.000;   0.167]  PRs up/down/same 2/0/28  detectable at 80% power: 0.128
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.133 [  0.033;   0.267] | B    0.133 [  0.033;   0.267] | N    0.133 [  0.033;   0.267]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.150 [  0.033;   0.283] | B    0.183 [  0.067;   0.317] | N    0.150 [  0.033;   0.283]
+           B-C    0.033 [  0.000;   0.083]  PRs up/down/same 2/0/28  detectable at 80% power: 0.064
+           N-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.066
+
+## any break except artifacts, +14
+opus       | C    0.233 [  0.100;   0.400] | B    0.300 [  0.133;   0.467] | N    0.233 [  0.100;   0.400]
+           B-C    0.067 [  0.000;   0.167]  PRs up/down/same 2/0/28  detectable at 80% power: 0.128
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.267 [  0.100;   0.433] | B    0.200 [  0.067;   0.367] | N    0.200 [  0.067;   0.367]
+           B-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.127
+           N-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.127
+opus+neon  | C    0.250 [  0.117;   0.400] | B    0.250 [  0.117;   0.400] | N    0.217 [  0.083;   0.367]
+           B-C    0.000 [ -0.067;   0.067]  PRs up/down/same 2/2/26  detectable at 80% power: 0.093
+           N-C   -0.033 [ -0.100;   0.033]  PRs up/down/same 1/3/26  detectable at 80% power: 0.091
+
+## any break, +14, no cause
+opus       | C    0.267 [  0.133;   0.433] | B    0.333 [  0.167;   0.500] | N    0.267 [  0.133;   0.433]
+           B-C    0.067 [  0.000;   0.167]  PRs up/down/same 2/0/28  detectable at 80% power: 0.128
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.132
+neon       | C    0.300 [  0.133;   0.467] | B    0.233 [  0.100;   0.400] | N    0.200 [  0.067;   0.367]
+           B-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.127
+           N-C   -0.100 [ -0.233;   0.000]  PRs up/down/same 0/3/27  detectable at 80% power: 0.152
+opus+neon  | C    0.283 [  0.133;   0.450] | B    0.283 [  0.150;   0.450] | N    0.233 [  0.100;   0.383]
+           B-C    0.000 [ -0.067;   0.067]  PRs up/down/same 2/2/26  detectable at 80% power: 0.093
+           N-C   -0.050 [ -0.117;   0.017]  PRs up/down/same 1/4/25  detectable at 80% power: 0.101
+
+## any break, +7, no cause
+opus       | C    0.133 [  0.033;   0.267] | B    0.133 [  0.033;   0.267] | N    0.100 [  0.000;   0.233]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C   -0.033 [ -0.167;   0.067]  PRs up/down/same 1/2/27  detectable at 80% power: 0.161
+neon       | C    0.167 [  0.033;   0.300] | B    0.100 [  0.000;   0.233] | N    0.100 [  0.000;   0.233]
+           B-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.126
+           N-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.126
+opus+neon  | C    0.150 [  0.050;   0.283] | B    0.117 [  0.017;   0.233] | N    0.100 [  0.017;   0.217]
+           B-C   -0.033 [ -0.083;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.063
+           N-C   -0.050 [ -0.117;   0.017]  PRs up/down/same 1/4/25  detectable at 80% power: 0.101
+
+## share of new tests broken by internals, +14
+opus       | C    0.045 [  0.007;   0.099] | B    0.066 [  0.021;   0.125] | N    0.051 [  0.012;   0.100]
+           B-C    0.021 [  0.004;   0.041]  PRs up/down/same 7/1/22  detectable at 80% power: 0.027
+           N-C    0.005 [ -0.019;   0.031]  PRs up/down/same 4/2/24  detectable at 80% power: 0.036
+neon       | C    0.075 [  0.007;   0.163] | B    0.061 [  0.007;   0.134] | N    0.061 [  0.010;   0.130]
+           B-C   -0.014 [ -0.040;   0.005]  PRs up/down/same 1/3/26  detectable at 80% power: 0.033
+           N-C   -0.014 [ -0.047;   0.012]  PRs up/down/same 1/3/26  detectable at 80% power: 0.042
+opus+neon  | C    0.060 [  0.009;   0.126] | B    0.063 [  0.017;   0.126] | N    0.056 [  0.011;   0.114]
+           B-C    0.003 [ -0.012;   0.019]  PRs up/down/same 4/4/22  detectable at 80% power: 0.022
+           N-C   -0.004 [ -0.026;   0.016]  PRs up/down/same 2/4/24  detectable at 80% power: 0.030
+
+## share of new tests broken, artifacts excluded, +14
+opus       | C    0.083 [  0.018;   0.172] | B    0.105 [  0.035;   0.193] | N    0.089 [  0.025;   0.174]
+           B-C    0.022 [  0.004;   0.043]  PRs up/down/same 7/1/22  detectable at 80% power: 0.029
+           N-C    0.006 [ -0.019;   0.032]  PRs up/down/same 5/2/23  detectable at 80% power: 0.036
+neon       | C    0.121 [  0.035;   0.231] | B    0.098 [  0.020;   0.198] | N    0.100 [  0.026;   0.196]
+           B-C   -0.023 [ -0.053;   0.001]  PRs up/down/same 1/5/24  detectable at 80% power: 0.039
+           N-C   -0.021 [ -0.059;   0.008]  PRs up/down/same 2/5/23  detectable at 80% power: 0.048
+opus+neon  | C    0.102 [  0.029;   0.196] | B    0.101 [  0.031;   0.193] | N    0.094 [  0.026;   0.184]
+           B-C   -0.001 [ -0.019;   0.018]  PRs up/down/same 4/6/20  detectable at 80% power: 0.026
+           N-C   -0.008 [ -0.031;   0.014]  PRs up/down/same 3/6/21  detectable at 80% power: 0.032
+
+## any stub of own service
+opus       | C    0.033 [  0.000;   0.100] | B    0.000 [  0.000;   0.000] | N    0.033 [  0.000;   0.100]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.093
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.134
+neon       | C    0.067 [  0.000;   0.167] | B    0.033 [  0.000;   0.100] | N    0.067 [  0.000;   0.167]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.093
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.050 [  0.000;   0.117] | B    0.017 [  0.000;   0.050] | N    0.050 [  0.000;   0.133]
+           B-C   -0.033 [ -0.083;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.064
+           N-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.067
+
+## any new or reconfigured stub of own service
+opus       | C    0.100 [  0.000;   0.233] | B    0.067 [  0.000;   0.167] | N    0.133 [  0.033;   0.267]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.093
+           N-C    0.033 [ -0.067;   0.167]  PRs up/down/same 2/1/27  detectable at 80% power: 0.164
+neon       | C    0.100 [  0.000;   0.233] | B    0.033 [  0.000;   0.100] | N    0.067 [  0.000;   0.167]
+           B-C   -0.067 [ -0.167;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.128
+           N-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.092
+opus+neon  | C    0.100 [  0.033;   0.200] | B    0.050 [  0.000;   0.117] | N    0.100 [  0.033;   0.200]
+           B-C   -0.050 [ -0.117;   0.000]  PRs up/down/same 0/3/27  detectable at 80% power: 0.077
+           N-C    0.000 [ -0.067;   0.067]  PRs up/down/same 2/2/26  detectable at 80% power: 0.095
+
+## stubs of own services
+opus       | C    0.033 [  0.000;   0.100] | B    0.000 [  0.000;   0.000] | N    0.033 [  0.000;   0.100]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.093
+           N-C    0.000 [ -0.100;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.134
+neon       | C    0.100 [  0.000;   0.267] | B    0.033 [  0.000;   0.100] | N    0.100 [  0.000;   0.267]
+           B-C   -0.067 [ -0.200;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.186
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    0.067 [  0.000;   0.150] | B    0.017 [  0.000;   0.050] | N    0.067 [  0.000;   0.167]
+           B-C   -0.050 [ -0.133;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.102
+           N-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.067
+
+## stubs of external wrappers
+opus       | C    0.000 [  0.000;   0.000] | B    0.033 [  0.000;   0.100] | N    0.000 [  0.000;   0.000]
+           B-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.092
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+neon       | C    0.100 [  0.000;   0.267] | B    0.067 [  0.000;   0.200] | N    0.067 [  0.000;   0.167]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.092
+           N-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.091
+opus+neon  | C    0.050 [  0.000;   0.133] | B    0.050 [  0.000;   0.133] | N    0.033 [  0.000;   0.083]
+           B-C    0.000 [ -0.050;   0.050]  PRs up/down/same 1/1/28  detectable at 80% power: 0.066
+           N-C   -0.017 [ -0.050;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.046
+
+## stubs of process values
+opus       | C    0.433 [  0.000;   1.167] | B    0.200 [  0.033;   0.400] | N    0.233 [  0.000;   0.567]
+           B-C   -0.233 [ -0.800;   0.100]  PRs up/down/same 1/1/28  detectable at 80% power: 0.753
+           N-C   -0.200 [ -0.600;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.557
+neon       | C    0.267 [  0.000;   0.633] | B    0.233 [  0.000;   0.567] | N    0.200 [  0.000;   0.500]
+           B-C   -0.033 [ -0.100;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.091
+           N-C   -0.067 [ -0.200;   0.000]  PRs up/down/same 0/1/29  detectable at 80% power: 0.182
+opus+neon  | C    0.350 [  0.000;   0.900] | B    0.217 [  0.017;   0.483] | N    0.217 [  0.000;   0.533]
+           B-C   -0.133 [ -0.433;   0.033]  PRs up/down/same 1/2/27  detectable at 80% power: 0.377
+           N-C   -0.133 [ -0.367;   0.000]  PRs up/down/same 0/2/28  detectable at 80% power: 0.288
+
+## stubs of external modules
+opus       | C    0.100 [  0.000;   0.233] | B    0.233 [  0.033;   0.500] | N    0.200 [  0.033;   0.467]
+           B-C    0.133 [  0.000;   0.300]  PRs up/down/same 3/0/27  detectable at 80% power: 0.219
+           N-C    0.100 [  0.000;   0.267]  PRs up/down/same 2/0/28  detectable at 80% power: 0.205
+neon       | C    0.067 [  0.000;   0.167] | B    0.167 [  0.000;   0.467] | N    0.100 [  0.000;   0.267]
+           B-C    0.100 [  0.000;   0.300]  PRs up/down/same 1/0/29  detectable at 80% power: 0.275
+           N-C    0.033 [  0.000;   0.100]  PRs up/down/same 1/0/29  detectable at 80% power: 0.092
+opus+neon  | C    0.083 [  0.017;   0.183] | B    0.200 [  0.017;   0.433] | N    0.150 [  0.017;   0.317]
+           B-C    0.117 [  0.000;   0.283]  PRs up/down/same 3/0/27  detectable at 80% power: 0.206
+           N-C    0.067 [  0.000;   0.167]  PRs up/down/same 2/0/28  detectable at 80% power: 0.129
+
+## ready-made project stubs
+opus       | C    0.233 [ -0.233;   1.000] | B    0.433 [  0.000;   1.200] | N    0.433 [  0.000;   1.200]
+           B-C    0.200 [  0.000;   0.533]  PRs up/down/same 2/0/28  detectable at 80% power: 0.406
+           N-C    0.200 [  0.000;   0.533]  PRs up/down/same 2/0/28  detectable at 80% power: 0.406
+neon       | C    0.633 [  0.033;   1.667] | B    0.533 [  0.000;   1.467] | N    0.467 [  0.000;   1.133]
+           B-C   -0.100 [ -0.333;   0.067]  PRs up/down/same 1/2/27  detectable at 80% power: 0.275
+           N-C   -0.167 [ -0.667;   0.200]  PRs up/down/same 2/2/26  detectable at 80% power: 0.624
+opus+neon  | C    0.433 [  0.000;   1.267] | B    0.483 [  0.000;   1.317] | N    0.450 [  0.000;   1.200]
+           B-C    0.050 [ -0.133;   0.250]  PRs up/down/same 2/2/26  detectable at 80% power: 0.267
+           N-C    0.017 [ -0.283;   0.317]  PRs up/down/same 2/2/26  detectable at 80% power: 0.431
+
+## fails on pre-PR code
+opus       | C    1.000 [  1.000;   1.000] | B    1.000 [  1.000;   1.000] | N    1.000 [  1.000;   1.000]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+neon       | C    1.000 [  1.000;   1.000] | B    1.000 [  1.000;   1.000] | N    1.000 [  1.000;   1.000]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+opus+neon  | C    1.000 [  1.000;   1.000] | B    1.000 [  1.000;   1.000] | N    1.000 [  1.000;   1.000]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/30  detectable at 80% power: 0.000
+
+## lines added
+opus       | C  202.933 [155.833; 255.767] | B  206.067 [160.200; 256.400] | N  161.433 [122.000; 206.567]
+           B-C    3.133 [-11.100;  17.700]  PRs up/down/same 14/15/1  detectable at 80% power: 20.558
+           N-C  -41.500 [-56.333; -27.800]  PRs up/down/same 1/26/3  detectable at 80% power: 20.352
+neon       | C  317.233 [253.933; 382.500] | B  315.700 [257.100; 375.400] | N  300.833 [233.200; 373.533]
+           B-C   -1.533 [-21.633;  18.433]  PRs up/down/same 14/16/0  detectable at 80% power: 28.717
+           N-C  -16.400 [-40.033;   8.500]  PRs up/down/same 11/19/0  detectable at 80% power: 34.905
+opus+neon  | C  260.083 [206.950; 317.767] | B  260.883 [209.817; 313.317] | N  231.133 [181.117; 285.583]
+           B-C    0.800 [-10.683;  11.367]  PRs up/down/same 15/15/0  detectable at 80% power: 15.641
+           N-C  -28.950 [-41.550; -16.600]  PRs up/down/same 6/24/0  detectable at 80% power: 18.014
+
+## new tests
+opus       | C   12.567 [  9.467;  16.167] | B   12.000 [  8.567;  15.900] | N    7.733 [  5.633;  10.000]
+           B-C   -0.567 [ -1.833;   0.600]  PRs up/down/same 10/15/5  detectable at 80% power: 1.725
+           N-C   -4.833 [ -7.067;  -2.833]  PRs up/down/same 2/26/2  detectable at 80% power: 3.024
+neon       | C   13.533 [  9.800;  17.833] | B   13.633 [  9.933;  17.933] | N    6.600 [  4.767;   8.800]
+           B-C    0.100 [ -0.967;   1.333]  PRs up/down/same 10/10/10  detectable at 80% power: 1.652
+           N-C   -6.933 [-10.033;  -4.267]  PRs up/down/same 0/29/1  detectable at 80% power: 4.166
+opus+neon  | C   13.050 [  9.883;  16.650] | B   12.817 [  9.383;  16.767] | N    7.167 [  5.283;   9.250]
+           B-C   -0.233 [ -1.050;   0.617]  PRs up/down/same 11/15/4  detectable at 80% power: 1.197
+           N-C   -5.883 [ -8.183;  -3.917]  PRs up/down/same 0/29/1  detectable at 80% power: 3.055
+
+# WITHOUT PRs where the project's ready test setup broke: S09 | PRs left 29
+
+## main: any internals_only break, +14
+opus       | C    0.138 [  0.034;   0.276] | B    0.241 [  0.103;   0.414] | N    0.138 [  0.034;   0.276]
+           B-C    0.103 [  0.000;   0.241]  PRs up/down/same 3/0/26  detectable at 80% power: 0.158
+           N-C    0.000 [ -0.103;   0.103]  PRs up/down/same 1/1/27  detectable at 80% power: 0.137
+neon       | C    0.103 [  0.000;   0.241] | B    0.138 [  0.034;   0.276] | N    0.103 [  0.000;   0.241]
+           B-C    0.034 [  0.000;   0.103]  PRs up/down/same 1/0/28  detectable at 80% power: 0.095
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/29  detectable at 80% power: 0.000
+opus+neon  | C    0.121 [  0.017;   0.241] | B    0.190 [  0.069;   0.328] | N    0.121 [  0.017;   0.241]
+           B-C    0.069 [  0.000;   0.155]  PRs up/down/same 3/0/26  detectable at 80% power: 0.113
+           N-C    0.000 [ -0.052;   0.052]  PRs up/down/same 1/1/27  detectable at 80% power: 0.069
+
+## strict: all breaks internals_only, +14
+opus       | C    0.138 [  0.034;   0.276] | B    0.207 [  0.069;   0.379] | N    0.138 [  0.034;   0.276]
+           B-C    0.069 [  0.000;   0.172]  PRs up/down/same 2/0/27  detectable at 80% power: 0.132
+           N-C    0.000 [ -0.103;   0.103]  PRs up/down/same 1/1/27  detectable at 80% power: 0.137
+neon       | C    0.103 [  0.000;   0.241] | B    0.103 [  0.000;   0.241] | N    0.103 [  0.000;   0.241]
+           B-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/29  detectable at 80% power: 0.000
+           N-C    0.000 [  0.000;   0.000]  PRs up/down/same 0/0/29  detectable at 80% power: 0.000
+opus+neon  | C    0.121 [  0.017;   0.241] | B    0.155 [  0.052;   0.276] | N    0.121 [  0.017;   0.241]
+           B-C    0.034 [  0.000;   0.086]  PRs up/down/same 2/0/27  detectable at 80% power: 0.066
+           N-C    0.000 [ -0.052;   0.052]  PRs up/down/same 1/1/27  detectable at 80% power: 0.069
+
+## share of new tests broken by internals, +14
+opus       | C    0.043 [  0.004;   0.098] | B    0.064 [  0.019;   0.123] | N    0.044 [  0.006;   0.093]
+           B-C    0.021 [  0.004;   0.043]  PRs up/down/same 6/1/22  detectable at 80% power: 0.028
+           N-C    0.001 [ -0.023;   0.027]  PRs up/down/same 3/2/24  detectable at 80% power: 0.035
+neon       | C    0.070 [  0.000;   0.157] | B    0.061 [  0.004;   0.136] | N    0.050 [  0.000;   0.117]
+           B-C   -0.010 [ -0.037;   0.008]  PRs up/down/same 1/2/26  detectable at 80% power: 0.032
+           N-C   -0.020 [ -0.054;   0.000]  PRs up/down/same 0/3/26  detectable at 80% power: 0.040
+opus+neon  | C    0.057 [  0.002;   0.123] | B    0.063 [  0.015;   0.125] | N    0.047 [  0.004;   0.104]
+           B-C    0.006 [ -0.009;   0.022]  PRs up/down/same 4/3/22  detectable at 80% power: 0.022
+           N-C   -0.010 [ -0.030;   0.007]  PRs up/down/same 1/4/24  detectable at 80% power: 0.027
+
+# runs judged by both models: 30
+C runs 11 | internals by judge 7 | by second model 8 | same verdict 10
+B runs 11 | internals by judge 11 | by second model 11 | same verdict 11
+N runs 8 | internals by judge 7 | by second model 8 | same verdict 7
+tests judged by both 123 agree 84 kappa 0.2
+   intended_behavior_change intended_behavior_change 10
+   intended_behavior_change internals_only 4
+   internals_only intended_behavior_change 35
+   internals_only internals_only 74
+
+# main metric by PR: runs with an internals_only break, opus C B N | neon C B N
+S02 x x . | . . .
+S09 x x x | x x x
+S10 x x x | x x x
+S13 x x x | x x x
+S14 . x x | . . .
+S17 . x . | . x .
+S23 . x . | . . .
+S25 x x x | x x x
+
+## repeats of C on 10 PRs
+main: any internals_only break, +14 | agree 20 of 20 | first 0 | repeat 0
+any break, +14, no cause | agree 20 of 20 | first 3 | repeat 3
+any stub of own service | agree 20 of 20 | first 1 | repeat 1
+fails on pre-PR code | agree 20 of 20 | first 20 | repeat 20
+
+## totals
+broken14 tests 198 runs 51
+internals_only14 tests 124 runs 31
+intended_behavior_change14 tests 65 runs 17
+regression_or_real_bug14 tests 0 runs 0
+harness_or_overlay_artifact14 tests 9 runs 5
+ambiguous14 tests 0 runs 0
+second_judged14 tests 30 runs 30
+second_internals14 tests 78 runs 27
+internals_ready_setup14 tests 21 runs 6

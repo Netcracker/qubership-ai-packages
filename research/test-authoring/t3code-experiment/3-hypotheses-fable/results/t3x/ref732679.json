@@ -1,0 +1,98 @@
+{
+ "run_id": "ref732679",
+ "slot": "M55",
+ "arm": "C",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "resolveServerUpdateProgressResult prefers the terminal result over the accepted fallback after a disconnect"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "resolveServerUpdateProgressResult fails as incomplete when the stream closes cleanly without a terminal event"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the target version is ready",
+    "updateServer progress disconnect handling retains a progress-confirmed respawn update across disconnect until the target version is ready"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnect handling retains a progress-confirmed respawn update across disconnect until the target version is ready"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnect handling reports an unconfirmed timeout if target readiness never arrives after a progress disconnect"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed boot-service update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling retains a progress-confirmed respawn update across disconnect until the host returns compatible",
+    "updateOutdatedHost progress disconnect handling times out after four minutes if a progress-confirmed host never becomes compatible",
+    "updateOutdatedHost progress disconnect handling fails immediately on an explicit server error after progress",
+    "updateOutdatedHost progress disconnect handling fails immediately when a desktop-managed update disconnects after progress",
+    "updateOutdatedHost progress disconnect handling interrupts the outdated host update instead of resuming when cancelled after progress"
+   ]
+  }
+ ]
+}

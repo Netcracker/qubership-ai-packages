@@ -1,0 +1,19 @@
+diff --git a/agent-packages/final-review/.apm/skills/final-review/SKILL.md b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+index 4fb5c4a5..d6730328 100644
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+@@ -190,6 +190,14 @@ it. The request is a sentence that claims the hunk, with the run that checks it,
+ own. A hunk outside that scope, such as a typo fixed in a comment or a page, needs no claim, and the report does not
+ mention it.
+ 
++**Edited or removed expectations in existing tests.** Where the diff edits or deletes existing test files, list each
++existing expectation that was changed, weakened, or removed (including an existing test deleted during refactoring)
++beside the stated behavior change that explains it (`test-authoring` §3, *A deliberate behavior change updates the
++tests that encode the old behavior*). Edits that leave expectations unchanged, such as updated imports, helper
++signatures, or mock wiring, are not listed. An edited, weakened, or removed expectation that no stated behavior change
++explains is a substantive finding, and the request is to restore the expectation or state and justify the behavior
++change. Where no existing expectation changed, write `Edited expectations: none.`
++
+ **The pull request.** Where the caller hands over the title or the description of the open pull request or merge request
+ the change goes into, compute the diff §1 reads them over, from the merge base the caller hands over to the tree this
+ review reads: the last commit of the range under review for a committed change, the index for a staged change reviewed

@@ -1,0 +1,34 @@
+# clock
+reports made after 21:19:30
+  re3758bee S25 d7_C2 21:20:04
+  re3758bee S25 d14_C1 21:21:42
+  re3758bee S25 d14_C2 21:22:21
+  re8c591e8 S05 d7_C1 21:28:10
+  re8c591e8 S05 d7_C2 21:28:11
+  re8c591e8 S05 d14_C1 21:28:14
+  re8c591e8 S05 d14_C2 21:28:15
+  rf40a3ada S05 d7_A1 21:33:48
+  rf40a3ada S05 d14_A1 21:34:30
+  rf40a3ada S05 d14_B1 21:34:32
+  rf40a3ada S05 d14_A2 21:34:53
+  rf40a3ada S05 d14_B2 21:34:54
+  rf40a3ada S05 d14_C1 21:34:57
+  rf40a3ada S05 d14_C2 21:34:58
+# trees: 90 of 90 match git; writer copies: 200 of 200 match; grafts recomputed byte for byte: 191 of 191 (rf40a3ada, graded on the dirty tree, was the only mismatch before it was graded again)
+# repeat grading of 10 random runs from other PRs and 5 random runs with breaks
+random r421e03a3 S18 new 12 red 1 d7 0 d14 0 SAME
+random r4a603f5e S01 new 1 red 1 d7 0 d14 0 SAME
+random r6d27ab98 S15 new 15 red 9 d7 0 d14 0 SAME
+random r984ebd05 S26 new 5 red 5 d7 0 d14 0 SAME
+random rd7ee34c0 S10 new 5 red 3 d7 0 d14 4 SAME
+random r435472a8 S15 new 16 red 10 d7 0 d14 0 SAME
+random rce3a47c6 S26 new 8 red 5 d7 0 d14 0 SAME
+broken r015b417d S10 new 6 red 3 d7 0 d14 1 SAME
+broken r468ca00f S10 new 5 red 4 d7 0 d14 2 SAME
+random rde608de7 S06 new 4 red 3 d7 0 d14 0 SAME
+random r2ad9a737 S04 new 7 red 3 d7 0 d14 0 SAME
+broken rb66c1216 S14 new 7 red 5 d7 0 d14 1 SAME
+random rb436e6ad S24 new 9 red 8 d7 0 d14 0 SAME
+broken rca0e556d S17 new 6 red 5 d7 0 d14 1 SAME
+broken raf4339ff S13 new 20 red 14 d7 3 d14 6 SAME
+done

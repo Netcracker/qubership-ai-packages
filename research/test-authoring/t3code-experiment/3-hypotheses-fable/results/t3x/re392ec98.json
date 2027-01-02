@@ -1,0 +1,105 @@
+{
+ "run_id": "re392ec98",
+ "slot": "M14",
+ "arm": "N",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "webhook route records the token of a PUT delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PATCH delivery as REDACTED in the request span and log",
+    "webhook route records the token of a GET delivery as REDACTED in the request span and log",
+    "webhook route records the token of a HEAD delivery as REDACTED in the request span and log"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "webhook route records the token of a POST delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PUT delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PATCH delivery as REDACTED in the request span and log",
+    "webhook route records the token of a GET delivery as REDACTED in the request span and log",
+    "webhook route records the token of a HEAD delivery as REDACTED in the request span and log"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "request spans traces every request except those to the OTLP traces proxy"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "request spans traces every request except those to the OTLP traces proxy"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "webhook route records the token of a POST delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PUT delivery as REDACTED in the request span and log",
+    "webhook route records the token of a PATCH delivery as REDACTED in the request span and log",
+    "webhook route records the token of a GET delivery as REDACTED in the request span and log",
+    "webhook route records the token of a HEAD delivery as REDACTED in the request span and log"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "signed URL requests records the token as REDACTED in spans and request logs while the route serves it"
+   ]
+  }
+ ]
+}

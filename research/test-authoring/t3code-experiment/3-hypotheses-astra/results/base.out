@@ -1,0 +1,5 @@
+machine-run: waiting for astra-base; held by export-vpi-pr33675 (pid 2277230, started 2026-12-29T12:07:02.045733+00:00, cwd /home/t3/tmp/fable-hyp/exp/runs/rf2ab5990/repo)
+machine-run: running astra-base (pid 2277380)
+basefold fold 0 0 0 000100 1
+basefee fee 0 0 0 0000000 0
+machine-run: finished astra-base (exit 0)

@@ -1,0 +1,99 @@
+{
+ "run_id": "r92a13417",
+ "slot": "M55",
+ "arm": "N",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "server state projection retains a progress-confirmed update across transport loss while preferring terminal results"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "server state projection still rejects explicit errors, clean streams without completion, and disconnects without acceptance"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "server state projection retains a progress-confirmed update across transport loss while preferring terminal results"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer progress disconnects keeps a progress-confirmed boot-service update running through disconnect until target readiness arrives",
+    "updateServer progress disconnects reports an unconfirmed timeout after 32 minutes if target readiness never arrives"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects keeps a progress-confirmed respawn update running through disconnect until target readiness arrives"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer progress disconnects reports an unconfirmed timeout after 32 minutes if target readiness never arrives"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "updateOutdatedHost retains a progress-confirmed boot-service update across a socket drop until the host returns compatible",
+    "updateOutdatedHost times out after four minutes if a progress-confirmed outdated host never returns compatible",
+    "updateOutdatedHost fails on an explicit server error after progress on an outdated host",
+    "updateOutdatedHost still requires a terminal commit token for outdated desktop-app updates after progress",
+    "updateOutdatedHost still interrupts updateOutdatedHost on explicit cancellation after progress"
+   ]
+  }
+ ]
+}

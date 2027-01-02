@@ -1,0 +1,11 @@
+ .../src/provider/providerMaintenanceRunner.test.ts |  67 +++++++++++-
+ .../src/provider/providerMaintenanceRunner.ts      |  20 +++-
+ .../ProviderUpdateLaunchNotification.logic.test.ts | 104 +++++++++++++++++-
+ .../ProviderUpdateLaunchNotification.logic.ts      |  49 ++++++---
+ .../settings/ProviderInstanceCard.test.ts          |  79 +++++++++++++-
+ .../components/settings/ProviderInstanceCard.tsx   |   8 ++
+ docs/user/providers-opencode.md                    |   6 ++
+ .../provider-opencode/src/server/driver.test.ts    | 118 ++++++++++++++++++++-
+ packages/provider-opencode/src/server/driver.ts    |  44 +++++++-
+ .../provider-opencode/src/server/versionProbe.ts   |   2 +-
+ 10 files changed, 469 insertions(+), 28 deletions(-)

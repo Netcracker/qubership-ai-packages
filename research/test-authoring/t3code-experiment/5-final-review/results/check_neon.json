@@ -1,0 +1,22 @@
+[
+  {
+    "objection": "A",
+    "verdict": "holds",
+    "why": "In S13/apps/server/src/cloud/bootService.ts, BootServicePlan.installBinDir is only read internally to render systemd/launchd definitions, and every caller of BootService.install() (cli/service.ts and cli/update.ts) reads only handedOff and logPath, with neither S13.task.md nor bootService.ts promising the field. A behavior-preserving rewrite could pass the resolved directory internally to the unit renderers without exposing installBinDir on BootServicePlan, failing the installBinDir assertions in S13/apps/server/src/cloud/bootService.test.ts while keeping the written service files identical."
+  },
+  {
+    "objection": "B",
+    "verdict": "partly",
+    "why": "For 'falls back to interrupted with Stop attribution when a concurrent Stop blocks handoff completion' in S17/apps/server/src/orchestration-v2/RunExecutionService.test.ts, the objection holds because S17.task.md only requires checking for an unpaired Stop inside the terminal-write transaction, so a single transactional write (instead of the two-call retry in RunExecutionService.ts) would keep the behavior and fail toBe(2). For the other two tests, however, the assertion is toBe(1) against the EventSink.ts writeIfRunCurrent peer boundary that atomically commits a guarded terminal run transition, which a single transactional write would still pass."
+  },
+  {
+    "objection": "C",
+    "verdict": "holds",
+    "why": "In S21/apps/server/src/vcs/GitVcsDriver.ts, git submodule runs for a newline-containing repo path without .gitmodules only because resolveCaptureRepository's fallback returns topLevel: undefined, and neither any caller nor S21.task.md (which states repos without .gitmodules run no extra git command) depends on that command. A rewrite that resolves topLevel on the fallback path or skips listSubmodules when .gitmodules is absent would keep the checkpoint behavior while failing the 'submodule' entry in S21/apps/server/src/vcs/GitVcsDriver.test.ts."
+  },
+  {
+    "objection": "D",
+    "verdict": "holds",
+    "why": "Neither S25.task.md, S25/apps/server/src/vcs/VcsDriver.ts, nor callers of resolveCleanHead (CheckpointStore.ts and CheckpointService.ts) depend on git ls-files running three times or on leaving index.skipHash indexes uncached, which is only an artifact of indexChecksum returning null on a zero trailer in GitVcsDriver.ts. A rewrite that safely caches index.skipHash indexes (such as by hashing the index bytes) would preserve the resolveCleanHead return values while invoking git ls-files fewer than three times and failing S25/apps/server/src/vcs/GitVcsDriver.test.ts."
+  }
+]

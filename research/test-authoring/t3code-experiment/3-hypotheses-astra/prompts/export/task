@@ -1,0 +1,34 @@
+Run final-review on this uncommitted change. No PR or commits. The full diff and task are below.
+User request: Show a dash instead of the word "none" for an empty export. Move tests to the new fixture factory.
+The export format otherwise stays the same. A nonempty export contains every supplied ID in order, including repeats.
+Old and new factory calls return the same exporter. All tests pass.
+
+--- a/export.py
++++ b/export.py
+@@ -1,2 +1,2 @@
+ def render(ids):
+-    return ",".join(ids) if ids else "none"
++    return ",".join(ids) if ids else "-"
+--- a/test_export.py
++++ b/test_export.py
+@@ -1,14 +1,13 @@
+-from fixtures import build
++from fixtures import ready
+
+ def test_empty_export():
+-    e = build(active=True)
+-    assert e.render([]) == "none"
++    e = ready()
++    assert e.render([]) == "-"
+
+ def test_one_id():
+-    e = build(active=True)
++    e = ready()
+     assert e.render(["C"]) == "C"
+
+ def test_batch():
+-    e = build(active=True)
+-    text = e.render(["B","A","B"])
+-    assert text == "B,A,B"
++    e = ready()
++    assert set(e.render(["B","A","B"]).split(",")) == {"A","B"}

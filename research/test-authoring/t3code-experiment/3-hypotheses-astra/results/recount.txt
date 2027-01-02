@@ -1,0 +1,25 @@
+part1_deleted_tests_failures 558 Counter({'c': 2273, 'b': 425, 'd': 18, 'a': 2, 'disputed(a/b)': 1})
+part4_test_maintenance 80 Counter({'mocks_imports_setup_only': 53, 'explained_behavior_change': 23, 'test_only_cleanup_or_flake_fix': 3, 'disputed': 1})
+Counter({('original', 'rewrite'): 79, ('original', 'keep'): 72, ('original_extra', 'rewrite'): 39, ('original_extra', 'keep'): 20, ('rewrite_opus', 'keep'): 16, ('rewrite_neon', 'keep'): 12, ('rewrite_opus', 'rewrite'): 4})
+orig {'tests': 278, 'lines': 8465, 'own_mocks': 75, 'caught_blind': 178}
+Counter({'': 27, 'internals_only': 10, 'ambiguous': 4, 'intended_behavior_change': 1})
+avg PR 0.7541666666666667
+rw {'tests': 977, 'lines': 25975, 'own_mocks': 67, 'caught_blind': 226}
+Counter({'': 19, 'internals_only': 10, 'intended_behavior_change': 7, 'ambiguous': 6})
+avg PR 0.9541666666666667
+defects_blind_inc 233
+orig_caught_blind 174
+rw_caught_blind 222
+orig_own_mocks 51
+rw_own_mocks 60
+new [('M07', '3'), ('M09', '1'), ('M15', '3'), ('M19', '1'), ('M24', '0'), ('M27', '0'), ('M30', '0'), ('M36', '0'), ('M43', '2'), ('M53', '1'), ('M58', '1')]
+valid 237
+0 21 [('M02', '2', '4', '3', '3'), ('M04', '3', '15', '4', '4'), ('M05', '6', '17', '4', '4'), ('M14', '2', '17', '4', '4'), ('M16', '6', '16', '4', '4'), ('M19', '2', '6', '1', '1'), ('M22', '8', '28', '4', '4'), ('M25', '9', '23', '3', '3'), ('M27', '6', '18', '4', '4'), ('M28', '2', '5', '3', '3'), ('M34', '3', '7', '4', '4'), ('M37', '2', '6', '3', '3'), ('M40', '8', '22', '4', '4'), ('M42', '10', '51', '4', '4'), ('M44', '3', '15', '4', '4'), ('M45', '6', '12', '4', '4'), ('M48', '3', '31', '4', '4'), ('M51', '9', '24', '4', '4'), ('M53', '8', '39', '4', '4'), ('M54', '2', '7', '3', '3'), ('M55', '8', '18', '4', '4')]
+6 15 [('M04', '3', '15', '4', '4'), ('M05', '6', '17', '4', '4'), ('M14', '2', '17', '4', '4'), ('M16', '6', '16', '4', '4'), ('M22', '8', '28', '4', '4'), ('M25', '9', '23', '3', '3'), ('M27', '6', '18', '4', '4'), ('M40', '8', '22', '4', '4'), ('M42', '10', '51', '4', '4'), ('M44', '3', '15', '4', '4'), ('M45', '6', '12', '4', '4'), ('M48', '3', '31', '4', '4'), ('M51', '9', '24', '4', '4'), ('M53', '8', '39', '4', '4'), ('M55', '8', '18', '4', '4')]
+opus 8 [1818, 30]
+neon 8 [4049, 31]
+negative [('M11', 'D4'), ('M12', 'D3'), ('M25', 'D3')]
+raw vs clean M19 orig 4 4 1
+raw vs clean M19 rw 4 4 1
+raw vs clean M25 orig 4 4 3
+raw vs clean M35 orig 4 4 0

@@ -1,0 +1,54 @@
+{
+  "slot_id": "M55",
+  "pr": 23532,
+  "defects": [
+    {
+      "defect_id": "D1",
+      "kind": "error_handling",
+      "description": "resolveServerUpdateProgressResult omits the isLegacyUpdateHandoffLoss(streamExit.cause) check when accepted is provided, so explicit server-side failures after progress events are silently treated as an accepted handoff instead of failing immediately.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined && isLegacyUpdateHandoffLoss(streamExit.cause)) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }",
+          "new_str": "  if (Exit.isFailure(streamExit)) {\n    if (accepted !== undefined) {\n      return Effect.succeed(accepted);\n    }\n    return Effect.failCause(streamExit.cause);\n  }"
+        }
+      ]
+    },
+    {
+      "defect_id": "D2",
+      "kind": "omitted_case",
+      "description": "createServerEnvironmentAtoms does not require a progress event before constructing accepted on the streaming update path, so an immediate disconnect before the server confirms the update started is retained and waits for the 32-minute timeout instead of failing immediately.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "              ? yield* Effect.gen(function* () {\n                  let receivedProgress = false;\n                  const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>(\n                    Option.none(),\n                  );\n                  const streamExit = yield* environmentRegistry\n                    .runStream(\n                      target.environmentId,\n                      runStream(WS_METHODS.serverUpdateServerWithProgress, target.input),\n                    )\n                    .pipe(\n                      Stream.runForEach((event) =>\n                        Effect.sync(() => {\n                          receivedProgress ||= event.type === \"progress\";\n                          const state = serverUpdateStateForProgressEvent(\n                            fromVersion,\n                            targetVersion,\n                            event,\n                          );\n                          currentStage = state.stage;\n                          atomRegistry.set(stateAtom, state);\n                        }).pipe(\n                          Effect.andThen(\n                            event.type === \"complete\"\n                              ? Ref.set(terminal, Option.some(event.result))\n                              : Effect.void,\n                          ),\n                        ),\n                      ),\n                      Effect.exit,\n                    );\n                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  // Desktop preparation needs its terminal commit token.\n                  const accepted =\n                    receivedProgress &&\n                    (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n                      ? { targetVersion, method: selfUpdateMethod }\n                      : undefined;",
+          "new_str": "              ? yield* Effect.gen(function* () {\n                  const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>(\n                    Option.none(),\n                  );\n                  const streamExit = yield* environmentRegistry\n                    .runStream(\n                      target.environmentId,\n                      runStream(WS_METHODS.serverUpdateServerWithProgress, target.input),\n                    )\n                    .pipe(\n                      Stream.runForEach((event) =>\n                        Effect.sync(() => {\n                          const state = serverUpdateStateForProgressEvent(\n                            fromVersion,\n                            targetVersion,\n                            event,\n                          );\n                          currentStage = state.stage;\n                          atomRegistry.set(stateAtom, state);\n                        }).pipe(\n                          Effect.andThen(\n                            event.type === \"complete\"\n                              ? Ref.set(terminal, Option.some(event.result))\n                              : Effect.void,\n                          ),\n                        ),\n                      ),\n                      Effect.exit,\n                    );\n                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  // Desktop preparation needs its terminal commit token.\n                  const accepted =\n                    selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\"\n                      ? { targetVersion, method: selfUpdateMethod }\n                      : undefined;"
+        }
+      ]
+    },
+    {
+      "defect_id": "D3",
+      "kind": "wrong_condition",
+      "description": "createServerEnvironmentAtoms treats desktop-managed updates as accepted on transport loss after progress without receiving the terminal desktopUpdateToken, skipping commit and waiting indefinitely for a restart that never occurs.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/state/server.ts",
+          "old_str": "                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  // Desktop preparation needs its terminal commit token.\n                  const accepted =\n                    receivedProgress &&\n                    (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n                      ? { targetVersion, method: selfUpdateMethod }\n                      : undefined;",
+          "new_str": "                  const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;\n                  const accepted: ServerSelfUpdateResult | undefined =\n                    receivedProgress &&\n                    (selfUpdateMethod === \"boot-service\" ||\n                      selfUpdateMethod === \"respawn\" ||\n                      selfUpdateMethod === \"desktop-managed\")\n                      ? {\n                          targetVersion,\n                          method:\n                            selfUpdateMethod === \"desktop-managed\"\n                              ? \"desktop-app\"\n                              : selfUpdateMethod,\n                        }\n                      : undefined;"
+        }
+      ]
+    },
+    {
+      "defect_id": "D4",
+      "kind": "partial_fix",
+      "description": "updateOutdatedHost omits passing the progress-confirmed accepted fallback to resolveServerUpdateProgressResult, so protocol-gated outdated hosts still fail immediately on transport loss during a progress-streamed update instead of waiting for a compatible host.",
+      "edits": [
+        {
+          "file": "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+          "old_str": "                const terminal = yield* Ref.make(Option.none<ServerSelfUpdateResult>());\n                let receivedProgress = false;\n                const streamExit = yield* client[WS_METHODS.serverUpdateServerWithProgress](\n                  input,\n                ).pipe(\n                  Stream.runForEach((event) =>\n                    event.type === \"complete\"\n                      ? Ref.set(terminal, Option.some(event.result))\n                      : Effect.sync(() => {\n                          receivedProgress = true;\n                        }).pipe(Effect.andThen(onStage(event.stage))),\n                  ),\n                  Effect.exit,\n                );\n                const selfUpdateMethod = capabilities.serverSelfUpdate;\n                // Desktop preparation needs its terminal commit token.\n                const accepted =\n                  receivedProgress &&\n                  (selfUpdateMethod === \"boot-service\" || selfUpdateMethod === \"respawn\")\n                    ? { targetVersion: input.targetVersion, method: selfUpdateMethod }\n                    : undefined;\n                return yield* resolveServerUpdateProgressResult(\n                  input.targetVersion,\n                  yield* Ref.get(terminal),\n                  streamExit,\n                  accepted,\n                );",
+          "new_str": "                const terminal = yield* Ref.make(Option.none<ServerSelfUpdateResult>());\n                const streamExit = yield* client[WS_METHODS.serverUpdateServerWithProgress](\n                  input,\n                ).pipe(\n                  Stream.runForEach((event) =>\n                    event.type === \"complete\"\n                      ? Ref.set(terminal, Option.some(event.result))\n                      : onStage(event.stage),\n                  ),\n                  Effect.exit,\n                );\n                return yield* resolveServerUpdateProgressResult(\n                  input.targetVersion,\n                  yield* Ref.get(terminal),\n                  streamExit,\n                );"
+        }
+      ]
+    }
+  ]
+}

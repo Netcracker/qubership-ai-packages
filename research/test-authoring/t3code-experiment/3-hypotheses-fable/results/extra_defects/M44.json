@@ -1,0 +1,116 @@
+{
+  "slot_id": "M44",
+  "defects": [
+    {
+      "defect_id": "E1",
+      "kind": "error_handling",
+      "description": "Makes head/base label a required Schema.String instead of Schema.optional(Schema.String) in both Forgejo Branch schemas, so decoding pull requests from Forgejo/Gitea servers that omit label fails with an invalid-response error instead of decoding and keeping head.ref.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "const Branch = Schema.Struct({\n  ref: Schema.String,\n  label: Schema.optional(Schema.String),\n  sha: Schema.String,\n  repo: Schema.NullOr(Repository),\n});",
+          "new_str": "const Branch = Schema.Struct({\n  ref: Schema.String,\n  label: Schema.String,\n  sha: Schema.String,\n  repo: Schema.NullOr(Repository),\n});"
+        },
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "const Branch = Schema.Struct({\n  ref: Schema.String,\n  label: Schema.optional(Schema.String),\n  sha: Schema.String,\n  repo: Schema.NullOr(ForgejoRepository),\n});",
+          "new_str": "const Branch = Schema.Struct({\n  ref: Schema.String,\n  label: Schema.String,\n  sha: Schema.String,\n  repo: Schema.NullOr(ForgejoRepository),\n});"
+        }
+      ]
+    },
+    {
+      "defect_id": "E2",
+      "kind": "error_handling",
+      "description": "Makes flow a required Schema.Int instead of Schema.optional(Schema.Int) in both Forgejo pull request schemas, so decoding pull requests from older Forgejo/Gitea servers that omit flow fails with an invalid-response error instead of decoding cleanly.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  draft: Schema.optional(Schema.Boolean),\n  flow: Schema.optional(Schema.Int),\n  base: Branch,",
+          "new_str": "  draft: Schema.optional(Schema.Boolean),\n  flow: Schema.Int,\n  base: Branch,"
+        },
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "  draft: Schema.optional(Schema.Boolean),\n  flow: Schema.optional(Schema.Int),\n  merged: Schema.Boolean,",
+          "new_str": "  draft: Schema.optional(Schema.Boolean),\n  flow: Schema.Int,\n  merged: Schema.Boolean,"
+        }
+      ]
+    },
+    {
+      "defect_id": "E3",
+      "kind": "interaction",
+      "description": "Checks pr.flow === 0 instead of pr.flow !== 1 in forgejoHeadBranch, so pull requests with deleted head branches from servers that omit the optional flow field (flow === undefined) fail to resolve head.label and still return refs/pull/<N>/head.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;",
+          "new_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow === 0 ? label : ref;"
+        }
+      ]
+    },
+    {
+      "defect_id": "E4",
+      "kind": "boundary",
+      "description": "Checks label !== undefined instead of a non-empty label in forgejoHeadBranch, so a deleted-branch pull request whose head.label is an empty string returns \"\" instead of falling back to head.ref.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;",
+          "new_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label !== undefined && repo !== null && pr.flow !== 1\n    ? label\n    : ref;"
+        }
+      ]
+    },
+    {
+      "defect_id": "E5",
+      "kind": "omitted_case",
+      "description": "Omits the ref.startsWith(\"refs/pull/\") check in forgejoHeadBranch and always prefers head.label over head.ref, so active pull requests whose head.label differs from head.ref (such as cross-repository fork pull requests with owner:branch labels) report head.label instead of head.ref and miss branch lookups.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "  const { ref, label, repo } = pr.head;\n  return ref.startsWith(\"refs/pull/\") && label && repo !== null && pr.flow !== 1 ? label : ref;",
+          "new_str": "  const { ref, label, repo } = pr.head;\n  return label && repo !== null && pr.flow !== 1 ? label : ref;"
+        }
+      ]
+    },
+    {
+      "defect_id": "E6",
+      "kind": "interaction",
+      "description": "Only calls forgejoHeadBranch when pr.merged is true in toForgejoChangeRequest and forgejoChangeRequest, so closed unmerged pull requests whose head branch was deleted (merged: false, head.ref = refs/pull/<N>/head) still report refs/pull/<N>/head and are dropped by listChangeRequests.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequests.ts",
+          "old_str": "    baseRefName: raw.base.ref,\n    headRefName: forgejoHeadBranch(raw),\n    ...(raw.head.sha.trim().length > 0 ? { headSha: raw.head.sha.trim() } : {}),",
+          "new_str": "    baseRefName: raw.base.ref,\n    headRefName: raw.merged ? forgejoHeadBranch(raw) : raw.head.ref,\n    ...(raw.head.sha.trim().length > 0 ? { headSha: raw.head.sha.trim() } : {}),"
+        },
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "    author: forgejoActor(pr.user),\n    headBranch: forgejoHeadBranch(pr),\n    baseBranch: pr.base.ref,",
+          "new_str": "    author: forgejoActor(pr.user),\n    headBranch: pr.merged ? forgejoHeadBranch(pr) : pr.head.ref,\n    baseBranch: pr.base.ref,"
+        }
+      ]
+    },
+    {
+      "defect_id": "E7",
+      "kind": "interaction",
+      "description": "Filters listChangeRequests by raw item.head.ref !== branch && item.head.label !== branch instead of normalized.headRefName !== branch, so branch lookups bypass forgejoHeadBranch guards and erroneously return deleted-fork PRs (when no source filter is set), AGit PRs, or non-deleted PRs whose head.label happens to match branch even though their normalized headRefName does not.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts",
+          "old_str": "          for (const item of items) {\n            const normalized = toForgejoChangeRequest(item);\n            if (\n              normalized.headRefName !== branch ||\n              (source?.repository && item.head.repo?.full_name !== source.repository) ||\n              (source?.owner && item.head.repo?.owner.login !== source.owner)\n            )\n              continue;\n            if (input.state === \"all\" || normalized.state === input.state) results.push(normalized);\n          }",
+          "new_str": "          for (const item of items) {\n            const normalized = toForgejoChangeRequest(item);\n            if (\n              (item.head.ref !== branch && item.head.label !== branch) ||\n              (source?.repository && item.head.repo?.full_name !== source.repository) ||\n              (source?.owner && item.head.repo?.owner.login !== source.owner)\n            )\n              continue;\n            if (input.state === \"all\" || normalized.state === input.state) results.push(normalized);\n          }"
+        }
+      ]
+    },
+    {
+      "defect_id": "E8",
+      "kind": "omitted_case",
+      "description": "Omits flow from the ForgejoPullRequest schema in forgejoPullRequestJson.ts, so decoding an AGit pull request JSON payload (flow: 1) silently strips flow and causes forgejoChangeRequest to expose the user/topic head.label as headBranch instead of keeping head.ref.",
+      "edits": [
+        {
+          "file": "packages/source-control-forgejo/src/server/forgejoPullRequestJson.ts",
+          "old_str": "  draft: Schema.optional(Schema.Boolean),\n  flow: Schema.optional(Schema.Int),\n  merged: Schema.Boolean,",
+          "new_str": "  draft: Schema.optional(Schema.Boolean),\n  merged: Schema.Boolean,"
+        }
+      ]
+    }
+  ]
+}

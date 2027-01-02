@@ -1,0 +1,54 @@
+{
+  "slot_id": "M14",
+  "pr": 40133,
+  "defects": [
+    {
+      "defect_id": "D1",
+      "kind": "wrong_condition",
+      "description": "Configures SIGNED_URL_ROUTE_OPTIONS with redactedParams: [\"token\"] instead of [\"*\"], which does not match the wildcard path parameter on /api/assets/* and /api/attachments/upload/*, leaking raw signed bearer tokens into traces and request logs for both routes.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "// Signed URLs carry their bearer token in the path; spans and request logs record it as REDACTED.\nconst SIGNED_URL_ROUTE_OPTIONS = { redactedParams: [\"*\"] };",
+          "new_str": "// Signed URLs carry their bearer token in the path; spans and request logs record it as REDACTED.\nconst SIGNED_URL_ROUTE_OPTIONS = { redactedParams: [\"token\"] };"
+        }
+      ]
+    },
+    {
+      "defect_id": "D2",
+      "kind": "omitted_case",
+      "description": "Omits SIGNED_URL_ROUTE_OPTIONS on layerAttachmentUploadRoute while keeping it on layerAssetRoute, so POST /api/attachments/upload/<token> requests still record the unredacted bearer token in traces and request logs.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "    const stored = yield* storeAttachmentUpload(claims, Stream.fromPull(Effect.succeed(bodyPull)));\n    return stored.ok\n      ? HttpServerResponse.empty({ status: 204 })\n      : HttpServerResponse.text(stored.detail, { status: stored.status });\n  }),\n  SIGNED_URL_ROUTE_OPTIONS,\n);",
+          "new_str": "    const stored = yield* storeAttachmentUpload(claims, Stream.fromPull(Effect.succeed(bodyPull)));\n    return stored.ok\n      ? HttpServerResponse.empty({ status: 204 })\n      : HttpServerResponse.text(stored.detail, { status: stored.status });\n  }),\n);"
+        }
+      ]
+    },
+    {
+      "defect_id": "D3",
+      "kind": "omitted_case",
+      "description": "Omits the HttpApi.RedactedNames annotation on EnvironmentWebhooksHttpApi, so webhook requests to /api/hooks/:hookId/:token record the raw bearer token in traces and request logs instead of REDACTED.",
+      "edits": [
+        {
+          "file": "packages/contracts/src/environmentHttp.ts",
+          "old_str": "  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint))\n  .annotate(HttpApi.RedactedNames, { params: [\"token\"] }) {}",
+          "new_str": "  .add(HttpApiEndpoint.get(\"webhookGet\", WEBHOOK_PATH, webhookEndpoint)) {}"
+        }
+      ]
+    },
+    {
+      "defect_id": "D4",
+      "kind": "partial_fix",
+      "description": "Keeps signed asset and attachment upload path prefixes in HttpMiddleware.TracerDisabledWhen, so signed asset and upload requests continue to be dropped from traces entirely instead of emitting redacted spans.",
+      "edits": [
+        {
+          "file": "apps/server/src/http.ts",
+          "old_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {\n  const queryIndex = request.url.indexOf(\"?\");\n  return UNTRACED_REQUEST_PATHS.has(\n    queryIndex === -1 ? request.url : request.url.slice(0, queryIndex),\n  );\n});",
+          "new_str": "const layerUntracedRequests = Layer.succeed(HttpMiddleware.TracerDisabledWhen)((request) => {\n  const queryIndex = request.url.indexOf(\"?\");\n  const path = queryIndex === -1 ? request.url : request.url.slice(0, queryIndex);\n  return (\n    UNTRACED_REQUEST_PATHS.has(path) ||\n    path.startsWith(`${ASSET_ROUTE_PREFIX}/`) ||\n    path.startsWith(`${ATTACHMENT_UPLOAD_ROUTE_PREFIX}/`)\n  );\n});"
+        }
+      ]
+    }
+  ]
+}

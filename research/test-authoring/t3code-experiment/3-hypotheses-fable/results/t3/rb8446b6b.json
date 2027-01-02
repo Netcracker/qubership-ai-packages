@@ -1,0 +1,208 @@
+{
+ "run_id": "rb8446b6b",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "C",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rb8446b6b",
+ "created": "2026-12-29T12:02:52",
+ "vpi_s": 8.47,
+ "test_files": [
+  "apps/server/src/http.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 337,
+   "deleted": 75,
+   "new_file": false
+  }
+ },
+ "added_lines": 337,
+ "tests_added": 19,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction records unredacted paths in spans and logs for a matched non-signed route"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction records unredacted paths in spans and logs for an unmatched asset prefix sibling"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (GET)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PATCH)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST with query)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PUT)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for asset route (GET invalid token)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL with query)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for asset route (HEAD valid signed URL)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST invalid token)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL with query)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the webhook token on HEAD probes without invoking the webhook handler"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests omits HTTP server spans for OTLP traces proxy (with query)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests omits HTTP server spans for OTLP traces proxy (without query)"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests records HTTP server spans for a child path under the OTLP proxy prefix"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests records HTTP server spans for an unrelated route"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 6,
+  "own_total": 6,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "DocumentText",
+   "Orchestrator",
+   "RelayDeliveryProof",
+   "RepositoryIdentityResolver",
+   "ScheduledTaskService"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 10658.1,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (HEAD valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET invalid token)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST invalid token)"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST invalid token)"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PUT)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (PATCH)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (GET)",
+    "signed URL redaction redacts only the webhook token in spans and logs while delivering it to the handler (POST with query)",
+    "signed URL redaction redacts the webhook token on HEAD probes without invoking the webhook handler"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (HEAD valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for asset route (GET invalid token)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST valid signed URL with query)",
+    "signed URL redaction redacts the token in spans and request logs for attachment upload route (POST invalid token)"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests omits HTTP server spans for OTLP traces proxy (without query)",
+    "untraced requests omits HTTP server spans for OTLP traces proxy (with query)"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

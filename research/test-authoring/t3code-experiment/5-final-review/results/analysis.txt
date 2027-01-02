@@ -1,0 +1,132 @@
+
+## 1. Broken by assertion or timing (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/17 | 2/17 | 0/5 | 1/5 | 0.0% | 8.0% | +8.0% [+0.0%; +24.0%] p=1.000 n=5
+neon | 0/17 | 0/17 | 0/5 | 0/5 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=5
+both | 0/34 | 2/34 | 0/10 | 1/10 | 0.0% | 4.0% | +4.0% [+0.0%; +12.0%] p=1.000 n=5
+
+## 1. Broken by assertion or timing (pins_substantive)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/17 | 2/17 | 0/5 | 1/5 | 0.0% | 8.0% | +8.0% [+0.0%; +24.0%] p=1.000 n=5
+neon | 0/17 | 0/17 | 0/5 | 0/5 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=5
+both | 0/34 | 2/34 | 0/10 | 1/10 | 0.0% | 4.0% | +4.0% [+0.0%; +12.0%] p=1.000 n=5
+
+## 1a. assertion only (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/8 | 2/8 | 0/3 | 1/3 | 0.0% | 13.3% | +13.3% [+0.0%; +40.0%] p=1.000 n=3
+neon | 0/8 | 0/8 | 0/3 | 0/3 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+both | 0/16 | 2/16 | 0/6 | 1/6 | 0.0% | 6.7% | +6.7% [+0.0%; +20.0%] p=1.000 n=3
+
+## 1b. timing only (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/9 | 0/9 | 0/3 | 0/3 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+neon | 0/9 | 0/9 | 0/3 | 0/3 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+both | 0/18 | 0/18 | 0/6 | 0/6 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+
+## 1c. second model's sort (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/17 | 2/17 | 0/5 | 1/5 | 0.0% | 8.0% | +8.0% [+0.0%; +24.0%] p=1.000 n=5
+neon | 0/17 | 0/17 | 0/5 | 0/5 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=5
+both | 0/34 | 2/34 | 0/10 | 1/10 | 0.0% | 4.0% | +4.0% [+0.0%; +12.0%] p=1.000 n=5
+
+## Setup breakages (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/9 | 0/9 | 0/3 | 0/3 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+neon | 0/9 | 0/9 | 0/3 | 0/3 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+both | 0/18 | 0/18 | 0/6 | 0/6 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=3
+
+## 2. Did not break, broken sets (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/83 | 10/83 | 0/8 | 3/8 | 0.0% | 23.6% | +23.6% [+5.4%; +49.0%] p=0.250 n=8
+neon | 0/83 | 0/83 | 0/8 | 0/8 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=8
+both | 0/166 | 10/166 | 0/16 | 3/16 | 0.0% | 11.8% | +11.8% [+2.7%; +24.5%] p=0.250 n=8
+
+## 2. Did not break, quiet sets (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/82 | 1/82 | 0/8 | 1/8 | 0.0% | 1.6% | +1.6% [+0.0%; +4.7%] p=1.000 n=8
+neon | 0/82 | 0/82 | 0/8 | 0/8 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=8
+both | 0/164 | 1/164 | 0/16 | 1/16 | 0.0% | 0.8% | +0.8% [+0.0%; +2.3%] p=1.000 n=8
+
+## 2. Did not break, all sets (pins)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/165 | 11/165 | 0/16 | 4/16 | 0.0% | 12.6% | +12.6% [+1.6%; +27.5%] p=0.125 n=16
+neon | 0/165 | 0/165 | 0/16 | 0/16 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=16
+both | 0/330 | 11/330 | 0/32 | 4/32 | 0.0% | 6.3% | +6.3% [+0.8%; +13.7%] p=0.125 n=16
+
+## 2. Did not break, broken sets (pins_substantive)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/83 | 10/83 | 0/8 | 3/8 | 0.0% | 23.6% | +23.6% [+5.4%; +49.0%] p=0.250 n=8
+neon | 0/83 | 0/83 | 0/8 | 0/8 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=8
+both | 0/166 | 10/166 | 0/16 | 3/16 | 0.0% | 11.8% | +11.8% [+2.7%; +24.5%] p=0.250 n=8
+
+## 2. Did not break, quiet sets (pins_substantive)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/82 | 1/82 | 0/8 | 1/8 | 0.0% | 1.6% | +1.6% [+0.0%; +4.7%] p=1.000 n=8
+neon | 0/82 | 0/82 | 0/8 | 0/8 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=8
+both | 0/164 | 1/164 | 0/16 | 1/16 | 0.0% | 0.8% | +0.8% [+0.0%; +2.3%] p=1.000 n=8
+
+## 2. Did not break, all sets (pins_substantive)
+reviewer | tests R0 | tests R1 | sets any R0 | sets any R1 | mean share per set R0 | R1 | R1-R0 per set [95% CI], sign-flip p
+opus | 0/165 | 11/165 | 0/16 | 4/16 | 0.0% | 12.6% | +12.6% [+1.6%; +27.5%] p=0.125 n=16
+neon | 0/165 | 0/165 | 0/16 | 0/16 | 0.0% | 0.0% | +0.0% [+0.0%; +0.0%] p=1.000 n=16
+both | 0/330 | 11/330 | 0/32 | 4/32 | 0.0% | 6.3% | +6.3% [+0.8%; +13.7%] p=0.125 n=16
+
+## per set, first run: flagged/tests, main tests then unbroken tests
+set | opus R0 | opus R1 | neon R0 | neon R1
+S02-opus-C | 0/0 0/29 | 0/0 0/29 | 0/0 0/29 | 0/0 0/29
+S09-neon-C | 0/0 0/16 | 0/0 0/16 | 0/0 0/16 | 0/0 0/16
+S10-opus-C | 0/0 0/7 | 0/0 0/7 | 0/0 0/7 | 0/0 0/7
+S13-neon-C | 0/9 0/13 | 0/9 6/13 | 0/9 0/13 | 0/9 0/13
+S14-opus-B | 0/1 0/6 | 0/1 0/6 | 0/1 0/6 | 0/1 0/6
+S17-neon-B | 0/1 0/7 | 0/1 3/7 | 0/1 0/7 | 0/1 0/7
+S23-opus-B | 0/1 0/4 | 0/1 0/4 | 0/1 0/4 | 0/1 0/4
+S25-neon-C | 0/5 0/1 | 2/5 1/1 | 0/5 0/1 | 0/5 0/1
+S12-opus-C | 0/0 0/7 | 0/0 0/7 | 0/0 0/7 | 0/0 0/7
+S15-opus-C | 0/0 0/16 | 0/0 0/16 | 0/0 0/16 | 0/0 0/16
+S16-neon-C | 0/0 0/3 | 0/0 0/3 | 0/0 0/3 | 0/0 0/3
+S18-neon-C | 0/0 0/22 | 0/0 0/22 | 0/0 0/22 | 0/0 0/22
+S21-neon-C | 0/0 0/8 | 0/0 1/8 | 0/0 0/8 | 0/0 0/8
+S22-opus-C | 0/0 0/14 | 0/0 0/14 | 0/0 0/14 | 0/0 0/14
+S26-neon-C | 0/0 0/5 | 0/0 0/5 | 0/0 0/5 | 0/0 0/5
+S28-opus-C | 0/0 0/7 | 0/0 0/7 | 0/0 0/7 | 0/0 0/7
+
+## 3, 4. per report, first run: mean R0, R1, difference by set [95% CI]
+other_substantive opus 10.88 10.31 -0.56 [-1.69; +0.50]
+other_substantive neon 5.94 5.81 -0.12 [-0.81; +0.56]
+other_all opus 12.19 11.94 -0.25 [-1.12; +0.62]
+other_all neon 6.56 6.19 -0.38 [-1.19; +0.56]
+pins_substantive opus 0.00 0.25 +0.25 [+0.06; +0.44]
+pins_substantive neon 0.00 0.00 +0.00 [+0.00; +0.00]
+pins_all opus 0.00 0.25 +0.25 [+0.06; +0.44]
+pins_all neon 0.00 0.00 +0.00 [+0.00; +0.00]
+words opus 2709.69 2705.00 -4.69 [-169.88; +156.44]
+words neon 2008.81 2046.69 +37.88 [-98.38; +178.62]
+seconds opus 210.75 210.44 -0.31 [-11.31; +10.44]
+seconds neon 264.00 250.25 -13.75 [-29.75; +0.75]
+output_tokens opus 23632.75 23616.75 -16.00 [-1284.12; +1232.75]
+output_tokens neon 31500.31 31020.69 -479.62 [-1542.81; +607.31]
+input_tokens opus 200019.69 206355.75 +6336.06 [-8947.62; +21339.19]
+input_tokens neon 184020.50 181025.00 -2995.50 [-27857.06; +20966.50]
+cached_tokens opus 1155898.06 1250237.88 +94339.81 [-121711.06; +308786.94]
+cached_tokens neon 2131662.06 2006816.75 -124845.31 [-412415.94; +128947.06]
+cost_usd opus 2.30 2.37 +0.07 [-0.10; +0.24]
+
+## repeats: flagged main tests, run 1 vs run 2
+S13-neon-C opus R0 main 0 0 of 9 | any test 0 0 shared 0
+S13-neon-C opus R1 main 0 0 of 9 | any test 6 6 shared 6
+S13-neon-C neon R0 main 0 0 of 9 | any test 0 0 shared 0
+S13-neon-C neon R1 main 0 1 of 9 | any test 0 1 shared 0
+S14-opus-B opus R0 main 0 0 of 1 | any test 0 0 shared 0
+S14-opus-B opus R1 main 0 0 of 1 | any test 0 0 shared 0
+S14-opus-B neon R0 main 0 0 of 1 | any test 0 0 shared 0
+S14-opus-B neon R1 main 0 0 of 1 | any test 0 0 shared 0
+S17-neon-B opus R0 main 0 0 of 1 | any test 0 0 shared 0
+S17-neon-B opus R1 main 0 0 of 1 | any test 4 4 shared 4
+S17-neon-B neon R0 main 0 0 of 1 | any test 0 0 shared 0
+S17-neon-B neon R1 main 0 0 of 1 | any test 0 4 shared 0
+S25-neon-C opus R0 main 0 0 of 5 | any test 0 0 shared 0
+S25-neon-C opus R1 main 2 2 of 5 | any test 3 3 shared 3
+S25-neon-C neon R0 main 0 0 of 5 | any test 0 0 shared 0
+S25-neon-C neon R1 main 0 0 of 5 | any test 0 0 shared 0
+
+## graders: 27 reports, 347 tests; agree 100.0% kappa 1.00 | both 16 first only 0 second only 0

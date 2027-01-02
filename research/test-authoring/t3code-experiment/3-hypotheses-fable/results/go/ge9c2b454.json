@@ -1,0 +1,30 @@
+{
+ "run_id": "ge9c2b454",
+ "slot": "GO1",
+ "pr": "authz-agent 5b3bdf93",
+ "arm": "C",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/ge9c2b454",
+ "created": "2026-12-29T12:08:49",
+ "changed": [
+  "internal/token/namespaces/namespaces_test.go"
+ ],
+ "product_changed": [],
+ "test_lines_added": 23,
+ "test_lines_deleted": 17,
+ "leaf_tests": 27,
+ "leaf_failed": [],
+ "diff_mutants": {
+  "total": 11,
+  "killed": 11,
+  "survived": 0,
+  "errored": 0
+ },
+ "pkg_mutants": {
+  "total": 74,
+  "killed": 60,
+  "escaped": 14,
+  "not_covered": 0
+ }
+}

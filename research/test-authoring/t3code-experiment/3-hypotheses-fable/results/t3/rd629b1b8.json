@@ -1,0 +1,195 @@
+{
+ "run_id": "rd629b1b8",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "A",
+ "model": "neon",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rd629b1b8",
+ "created": "2026-12-29T12:03:58",
+ "vpi_s": 3.18,
+ "test_files": [
+  "apps/server/src/http.test.ts",
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 261,
+   "deleted": 65,
+   "new_file": false
+  },
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts": {
+   "added": 152,
+   "deleted": 27,
+   "new_file": false
+  }
+ },
+ "added_lines": 413,
+ "tests_added": 15,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction records non-signed path /api/assets-other/file unredacted in spans and logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction records non-signed path /api/attachments/upload-other/token unredacted in spans and logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction records non-signed path /api/environment unredacted in spans and logs"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token on GET asset requests in spans and logs while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token on GET with query asset requests in spans and logs while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token on HEAD asset requests in spans and logs while serving the asset"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token on POST attachment upload requests in spans and logs while storing the upload"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "signed URL redaction redacts the token on POST with query attachment upload requests in spans and logs while storing the upload"
+  ],
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps only the OTLP traces proxy path out of HTTP server spans"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for GET deliveries while passing it to the handler"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for HEAD probes"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for PATCH deliveries while passing it to the handler"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for POST deliveries while passing it to the handler"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for POST with query deliveries while passing it to the handler"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route redacts the token in server spans and request logs for PUT deliveries while passing it to the handler"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 9,
+  "own_total": 9,
+  "boundary_layer": 2,
+  "own_layer_tags": [
+   "BuiltInDrivers",
+   "NativeAppIconResolver",
+   "Orchestrator",
+   "ProjectFaviconResolver",
+   "RepositoryIdentityResolver",
+   "WorkspacePreviewRevisions",
+   "ScheduledTaskService",
+   "ServerEnvironment",
+   "ServerSecretStore"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 4638.9,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL redaction redacts the token on GET asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on GET with query asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on HEAD asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on POST attachment upload requests in spans and logs while storing the upload",
+    "signed URL redaction redacts the token on POST with query attachment upload requests in spans and logs while storing the upload"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "signed URL redaction redacts the token on POST attachment upload requests in spans and logs while storing the upload",
+    "signed URL redaction redacts the token on POST with query attachment upload requests in spans and logs while storing the upload"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "webhook route redacts the token in server spans and request logs for POST deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for POST with query deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for PUT deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for PATCH deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for GET deliveries while passing it to the handler",
+    "webhook route redacts the token in server spans and request logs for HEAD probes"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL redaction redacts the token on GET asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on GET with query asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on HEAD asset requests in spans and logs while serving the asset",
+    "signed URL redaction redacts the token on POST attachment upload requests in spans and logs while storing the upload",
+    "signed URL redaction redacts the token on POST with query attachment upload requests in spans and logs while storing the upload"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests keeps only the OTLP traces proxy path out of HTTP server spans"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 1,
+ "n_seeded": 4,
+ "n_mech": 1
+}

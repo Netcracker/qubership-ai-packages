@@ -1,0 +1,95 @@
+{
+ "run_id": "r275f6c84",
+ "slot": "M55",
+ "arm": "N",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "server state projection keeps the server's own result over the accepted one after a disconnect"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress fails when the stream ends after progress without a result"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E5",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E6",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress waits for the target version when a respawn update disconnects after progress"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer with streamed progress reports an unconfirmed outcome when the target version never arrives"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "updateOutdatedHost with streamed progress waits for a compatible host when a boot-service update disconnects after progress",
+    "updateOutdatedHost with streamed progress waits for a compatible host when a respawn update disconnects after progress",
+    "updateOutdatedHost with streamed progress gives up after four minutes when no compatible host returns",
+    "updateOutdatedHost with streamed progress fails when a desktop update disconnects before its commit token",
+    "updateOutdatedHost with streamed progress fails with the server's reason when the install fails after progress",
+    "updateOutdatedHost with streamed progress stops when cancelled after progress instead of waiting for the host"
+   ]
+  }
+ ]
+}

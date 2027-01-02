@@ -1,0 +1,15 @@
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md	2026-12-28 01:57:58.000000000 +0000
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md	2026-12-29 11:59:53.536034436 +0000
+@@ -213,7 +213,11 @@
+ For every input the test set varies: the boundary values and the value just outside them; each invalid partition
+ tested alone; the empty value where the type admits one. For every setting or mode that triggers the defect: the
+ other value of that setting, or the other mode, present as the control that stays green on the base commit. A
+-suite that tests only the failing corner is a finding, named as such. Where the change reads or replaces something an
++suite that tests only the failing corner is a finding, named as such. For every test the change adds, name the wrong
++implementation of the changed behavior that fails this test and passes the other tests, the existing ones included. A
++test with none repeats another test, and is a substantive finding: it fails together with that test on every change of
++the behavior and is edited with it. The request names both tests and asks to remove the repeat or to make it a row of
++the other. A control that `test-authoring` §7 asks for is not a repeat. Where the change reads or replaces something an
+ earlier version left behind (a configuration file, keys, a persisted format, a cache, deployed objects), ask which
+ pre-existing state the change will meet. A change whose every test and run starts from a fresh install is a finding;
+ the request is a test or a run that starts from that state, or the documented remedy, run on that state.

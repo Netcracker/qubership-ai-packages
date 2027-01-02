@@ -1,0 +1,3 @@
+ .../provider-opencode/src/server/adapter.test.ts   | 236 +++++++++++++++++++++
+ packages/provider-opencode/src/server/adapter.ts   |  31 ++-
+ 2 files changed, 265 insertions(+), 2 deletions(-)

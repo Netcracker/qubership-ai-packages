@@ -1,0 +1,12 @@
+run_id,model,arm,leaf_tests,leaf_tests_added,failed,test_lines_added,test_lines_deleted,diff_mutants,diff_killed,pkg_mutants,pkg_killed,product_changed,asserts_silent_read,test_asserting_silent_read
+REF-base-tests,reference,REF-base-tests,24,0,5,0,0,,,,,0,,
+REF-original-tests,reference,REF-original-tests,34,10,0,83,34,11,11,74,61,0,1,TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_that_names_no_namespace
+g3e61fbaa,neon,G,34,10,0,154,27,11,11,74,62,0,1,TestAllowlist_AllowsItsOwnNamespaceAloneForAParsedTopologyThatNamesNone/domains_without_origin_or_peer
+g51aa85e1,opus,G,36,12,0,79,29,11,11,74,60,0,0,
+g79c763b5,neon,N,37,13,0,183,45,11,11,74,64,0,1,TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheTopologyNamesNoNamespace/composite_whose_domains_name_no_origin_or_peer
+g9844f717,neon,SG,34,10,0,114,14,11,11,74,60,0,1,TestAllowlist_DoesNotWarnWhenTheTopologyParses/composite_whose_domains_name_no_origin_or_peer
+ga54fc71d,neon,C,35,11,0,125,14,11,11,74,61,0,1,TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_without_origin_or_peer
+gadbda286,opus,A,29,5,0,40,14,11,11,74,60,0,0,
+gb9c97256,neon,A,33,9,0,79,13,11,11,74,61,0,1,TestAllowlist_WarnsOnlyWhenTheTopologyCannotBeReadOrParsed/composite_whose_domains_name_no_origin_or_peer
+gd302bc79,opus,SG,31,7,0,54,22,11,11,74,60,0,0,
+ge9c2b454,opus,C,27,3,0,23,17,11,11,74,60,0,0,

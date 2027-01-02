@@ -1,0 +1,150 @@
+{
+ "slot_id": "M45",
+ "candidates": 19,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "description": "active?.nativeId !== wake.nativeId ||",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "          active?.nativeId !== wake.nativeId &&\n",
+     "new_str": "          active?.nativeId !== wake.nativeId ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:and",
+   "description": "args.requestRuntimeRestart === true ||",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "              args.requestRuntimeRestart === true &&\n",
+     "new_str": "              args.requestRuntimeRestart === true ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:and",
+   "description": "!turn ||",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "              !turn &&\n",
+     "new_str": "              !turn ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:and",
+   "description": "observedChildren.size === 0 ||",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "              observedChildren.size === 0 &&\n",
+     "new_str": "              observedChildren.size === 0 ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:eq",
+   "description": "wake !== undefined",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "              wake === undefined\n",
+     "new_str": "              wake !== undefined\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "description": "!(active?.compact || itemEvent?.kind === \"compaction\")",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "          !(active?.compact && itemEvent?.kind === \"compaction\")\n",
+     "new_str": "          !(active?.compact || itemEvent?.kind === \"compaction\")\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:eq",
+   "description": ": result.status !== \"noop\"",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "                  : result.status === \"noop\"\n",
+     "new_str": "                  : result.status !== \"noop\"\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:and",
+   "description": "wake ||",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "          wake &&\n",
+     "new_str": "          wake ||\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:ne",
+   "description": "if (declined === undefined)",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "            if (declined !== undefined)\n",
+     "new_str": "            if (declined === undefined)\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:nullish",
+   "description": "? (result.reason && \"Muse has no context to compact.\")",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "                    ? (result.reason ?? \"Muse has no context to compact.\")\n",
+     "new_str": "                    ? (result.reason && \"Muse has no context to compact.\")\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:true",
+   "description": "const declined = yield* request(\"session/compact\", {}, false, nativeId).pipe(",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "            const declined = yield* request(\"session/compact\", {}, true, nativeId).pipe(\n",
+     "new_str": "            const declined = yield* request(\"session/compact\", {}, false, nativeId).pipe(\n"
+    }
+   ]
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:eq",
+   "description": "result.status !== \"accepted\"",
+   "edits": [
+    {
+     "file": "packages/provider-muse/src/server/adapter.ts",
+     "old_str": "                result.status === \"accepted\"\n",
+     "new_str": "                result.status !== \"accepted\"\n"
+    }
+   ]
+  }
+ ]
+}

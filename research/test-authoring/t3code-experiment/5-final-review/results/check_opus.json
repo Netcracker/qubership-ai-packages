@@ -1,0 +1,22 @@
+[
+  {
+    "objection": "A",
+    "verdict": "holds",
+    "why": "The only callers of `install()` are cli/service.ts:122 and cli/update.ts:562, and they read only `handedOff` and `logPath` from the plan; `installBinDir` is read only by the renderers and `planForUnit` in bootService.ts, and its declaration (bootService.ts:88) carries no documented promise. The task promises the directory in the saved systemd/launchd definition, which the same three tests assert separately on the unit file, so passing the directory to the renderer without returning it on the plan would keep the behavior and fail the field assertions."
+  },
+  {
+    "objection": "B",
+    "verdict": "partly",
+    "why": "It holds for the Stop-race test (RunExecutionService.test.ts:2763): the count of 2 is just the refused completed write plus the fallback in RunExecutionService.ts:1158-1167, no caller sees it, and one transaction that picks the outcome would keep the behavior and fail it. It does not hold for the unmoved and failed tests (lines 2809 and 2832): they expect 1, which a single transactional write satisfies, and in the failed test, which reads events with `find`, that count is the only assertion that would catch a second terminal write."
+  },
+  {
+    "objection": "C",
+    "verdict": "holds",
+    "why": "The `submodule` call appears only because the newline path sends `resolveCaptureRepository` to its fallback with `topLevel: undefined` (GitVcsDriver.ts:960-977), which makes `hasSubmodules` true; the fixture (GitVcsDriver.test.ts:157-176) has no `.gitmodules`, and capture callers see only the refs and result. The task says repositories without `.gitmodules` run no extra git command, so it does not promise this value but contradicts it, and a rewrite that resolves the top level on the fallback path would drop the command and fail the test."
+  },
+  {
+    "objection": "D",
+    "verdict": "holds",
+    "why": "Callers of `resolveCleanHead` (CheckpointStore.ts:150, CheckpointService.ts:587 and 1092) use only the returned commit or null, and neither the VcsDriver.ts doc comment nor the task, which promises only fewer scans for linked worktrees, mentions `index.skipHash` or a scan count. A cache keyed on a hash of the index content would correctly skip the second scan and give 2 instead of 3, while the test's separate `afterFlag` null assertion already catches an unsafe cache keyed on the zero trailer."
+  }
+]

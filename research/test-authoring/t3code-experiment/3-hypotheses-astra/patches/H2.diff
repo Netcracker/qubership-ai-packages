@@ -1,0 +1,14 @@
+--- a/agent-packages/final-review/.apm/skills/final-review/SKILL.md
++++ b/agent-packages/final-review/.apm/skills/final-review/SKILL.md
+@@ -207,6 +207,11 @@
+ a change that the tree under review contradicts, and nothing is read the other way. Text that this change leaves true is
+ not a finding. What else the title and the description carry is `change-description-authoring`'s, and this paragraph
+ files nothing more.
++
++Where the change edits existing tests, list each expectation it changes or removes and the stated behavior change
++that accounts for it (test-authoring §3). Include a check weakened by a change in its inputs or expected data.
++If no stated change accounts for a loss of protection, ask to restore the check. If only setup changed, say
++`expectations unchanged`.
+ 
+ ### Item 3: boundaries, partitions, and the negative control
+ 

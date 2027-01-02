@@ -1,0 +1,16 @@
+{
+ "run_id": "g3e61fbaa",
+ "arm": "G",
+ "model": "neon",
+ "built": true,
+ "leaf_tests": 34,
+ "failed_on_later_fix": [
+  "TestAllowlist_AllowsItsOwnNamespaceAloneForAParsedTopologyThatNamesNone/domains_without_origin_or_peer"
+ ],
+ "failure_output": {
+  "TestAllowlist_AllowsItsOwnNamespaceAloneForAParsedTopologyThatNamesNone/domains_without_origin_or_peer": "=== RUN   TestAllowlist_AllowsItsOwnNamespaceAloneForAParsedTopologyThatNamesNone/domains_without_origin_or_peer\n    namespaces_test.go:172: warnings = 1, want 0\n--- FAIL: TestAllowlist_AllowsItsOwnNamespaceAloneForAParsedTopologyThatNamesNone/domains_without_origin_or_peer (0.00s)\n"
+ },
+ "notes_mention_warning": false,
+ "notes": "",
+ "stderr_tail": ""
+}

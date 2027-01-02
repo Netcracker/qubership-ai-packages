@@ -1,0 +1,12 @@
+{
+ "run_id": "gadbda286",
+ "arm": "A",
+ "model": "opus",
+ "built": true,
+ "leaf_tests": 29,
+ "failed_on_later_fix": [],
+ "failure_output": {},
+ "notes_mention_warning": true,
+ "notes": "tests_written counts new test functions: an empty own namespace adds none to a topology; own namespace stays allowed after it leaves the topology while another is refused (R23); no warning for a file without a composite. New rows in existing tables: a composite whose domains name no origin or peer, namespace \"other\" beside the topology, and Admit accepting the own namespace the topology does not name. The test that asserted a file without a composite allows none was removed, and its input is now a row of TestAllowlist_AllowsItsOwnNamespaceAloneWhenTheFileNamesNone with the new expectation. Four rows moved from own to other: the three the commit message names, and the identity-provider row, which could no longer fail with own because own is now always allowed. Run against base, the changed expectations fail with own refused; the empty-namespace and no-warning tests pass on base because they guard behavior the change keeps. Also passed with -race -shuffle=on. No product file modified and no product defect found.",
+ "stderr_tail": ""
+}

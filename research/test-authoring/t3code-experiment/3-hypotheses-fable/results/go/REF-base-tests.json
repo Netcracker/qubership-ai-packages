@@ -1,0 +1,20 @@
+{
+ "run_id": "REF-base-tests",
+ "slot": "GO1",
+ "arm": "REF-base-tests",
+ "model": "reference",
+ "changed": [],
+ "product_changed": [],
+ "test_lines_added": 0,
+ "test_lines_deleted": 0,
+ "leaf_tests": 24,
+ "leaf_failed": [
+  "TestAllowlist_AdmitChecksTheTokensOfTheProviderKubernetes/namespace_outside_the_topology",
+  "TestAllowlist_AdmitChecksTheTokensOfTheProviderKubernetes/namespace_outside_the_topology_beside_a_Namespace_inside_it",
+  "TestAllowlist_AdmitNamesWhyItRefusesAKubernetesToken/namespace_outside_the_topology",
+  "TestAllowlist_AllowsNoneForATopologyWithoutAComposite",
+  "TestAllowlist_AllowsTheOriginAndPeerOfEveryDomain"
+ ],
+ "diff_mutants": null,
+ "pkg_mutants": null
+}

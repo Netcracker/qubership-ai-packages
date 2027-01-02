@@ -1,0 +1,310 @@
+{
+ "run_id": "rb640bfd8",
+ "slot": "M58",
+ "pr": 37898,
+ "arm": "B",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rb640bfd8",
+ "created": "2026-12-29T12:06:22",
+ "vpi_s": 3.66,
+ "test_files": [
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts": {
+   "added": 24,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts": {
+   "added": 250,
+   "deleted": 0,
+   "new_file": false
+  },
+  "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts": {
+   "added": 34,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 308,
+ "tests_added": 18,
+ "added_test_names": [
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.legacy.test.ts",
+   "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts a file withheld on a later page"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: 2)"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: undefined)"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a missing CLI"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a rate limit"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a signed-out account"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails to read a file from a raw diff cut off by the output limit"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails to read a file the raw diff does not include"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff leaves out a withheld file GitLab has no counts for"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff offers neither counts nor a read for a file withheld from a commit"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff refuses to read one file of a commit without asking GitLab"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff says on a first page that withholds nothing that later files can be read"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestCli.test.ts",
+   "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff shortens a withheld file's line only past 1,000 characters"
+  ],
+  [
+   "packages/source-control-gitlab/src/server/GitLabPullRequestProvider.test.ts",
+   "declares that it can read one withheld file, and reads it"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 0,
+  "own_total": 0,
+  "boundary_layer": 0,
+  "own_layer_tags": [],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 120425.8,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff says on a first page that withholds nothing that later files can be read"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff leaves out a withheld file GitLab has no counts for"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff refuses to read one file of a commit without asking GitLab"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff says on a first page that withholds nothing that later files can be read",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts a file withheld on a later page",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff leaves out a withheld file GitLab has no counts for",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: undefined)",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: 2)",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff shortens a withheld file's line only past 1,000 characters",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails to read a file the raw diff does not include",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails to read a file from a raw diff cut off by the output limit",
+    "declares that it can read one withheld file, and reads it"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 9,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts a file withheld on a later page",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a missing CLI",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a signed-out account",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a rate limit",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff offers neither counts nor a read for a file withheld from a commit"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 31,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it",
+    "legacy GitLab diff requests through GitLabCli rejects a byte-truncated legacy response",
+    "legacy GitLab diff requests through GitLabCli does not fall back for a missing commit or later MR page",
+    "legacy GitLab diff requests through GitLabCli propagates failure of the legacy endpoint",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer refuses a cursor it never handed out rather than reading it into a query",
+    "GitLabPullRequestCli.layer reads a named commit from its own diff, and pages inside it",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff says on a first page that withholds nothing that later files can be read",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts a file withheld on a later page",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff leaves out a withheld file GitLab has no counts for",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a failed command",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff keeps the page when its counts get a rejected query",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a missing CLI",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a signed-out account",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a rate limit",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff offers neither counts nor a read for a file withheld from a commit",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: undefined)",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff cuts one withheld file out of the raw diff (cursor: 2)",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff shortens a withheld file's line only past 1,000 characters",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff refuses to read one file of a commit without asking GitLab",
+    "declares that it can read one withheld file, and reads it"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 18,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: false)",
+    "legacy GitLab diff requests through GitLabCli accepts an unavailable legacy count (overflow: true)",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"overflow\":true} truncated",
+    "legacy GitLab diff requests through GitLabCli marks legacy limits {\"changes_count\":\"247+\"} truncated",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: false)",
+    "legacy GitLab diff requests through GitLabCli marks skipped file entries truncated (legacy: true)",
+    "legacy GitLab diff requests through GitLabCli counts a withheld file but does not offer to read it",
+    "legacy GitLab diff requests through GitLabCli keeps modern pagination without requesting legacy changes",
+    "GitLabPullRequestCli.layer reads one diff page and hands back the cursor for the next",
+    "GitLabPullRequestCli.layer pages a merge request diff 30 files at a time, which GitLab 15.7 to 17.10 accept",
+    "GitLabPullRequestCli.layer ends the diff on a page with no files rather than asking for it again",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts only the files whose diff is withheld",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff says on a first page that withholds nothing that later files can be read",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff counts a file withheld on a later page",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff leaves out a withheld file GitLab has no counts for",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a missing CLI",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a signed-out account",
+    "GitLabPullRequestCli.layer files GitLab withholds from a merge request diff fails the page when its counts meet a rate limit"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

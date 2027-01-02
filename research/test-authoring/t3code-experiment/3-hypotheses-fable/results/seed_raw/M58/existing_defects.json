@@ -1,0 +1,54 @@
+{
+  "slot_id": "M58",
+  "pr": 37898,
+  "defects": [
+    {
+      "defect_id": "D1",
+      "kind": "partial_fix",
+      "description": "When page 1 of a merge request diff has no withheld files, getMergeRequestDiff returns slice without withheldFilesReadable, so multi-page merge requests whose too-large files appear on page 2 or later never advertise withheldFilesReadable: true and cannot load withheld file diffs.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};\n      if (withheldPaths.length === 0) return { ...slice, ...readable };",
+          "new_str": "      const readable = page === 1 && !legacy ? { withheldFilesReadable: true } : {};\n      if (withheldPaths.length === 0) return slice;"
+        }
+      ]
+    },
+    {
+      "defect_id": "D2",
+      "kind": "omitted_case",
+      "description": "mergeRequestPatch only records files with too_large === true as withheld and omits collapsed === true, so collapsed files with an empty diff neither mark the page truncated nor appear in withheldPaths for omittedFileStats line counts.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/gitLabMergeRequestJson.ts",
+          "old_str": "    if (hunks.length === 0 && (value.too_large === true || value.collapsed === true)) {\n      truncated = true;\n      withheldPaths.push(value.new_path);\n    }",
+          "new_str": "    if (hunks.length === 0 && value.too_large === true) {\n      truncated = true;\n      withheldPaths.push(value.new_path);\n    }"
+        }
+      ]
+    },
+    {
+      "defect_id": "D3",
+      "kind": "error_handling",
+      "description": "getMergeRequestDiff calls mergeRequestFileStats without orWhenUnanswered, so a GraphQL diffStats failure on an older GitLab instance or unsupported host fails the whole diff page load instead of gracefully returning the diff without omittedFileStats.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "      const stats = yield* orWhenUnanswered(mergeRequestFileStats(target), {\n        files: [],\n        truncated: true,\n      });",
+          "new_str": "      const stats = yield* mergeRequestFileStats(target);"
+        }
+      ]
+    },
+    {
+      "defect_id": "D4",
+      "kind": "omitted_case",
+      "description": "withheldFileDiff omits the guard rejecting single-commit diff requests, so requesting a withheld path with a commit SHA erroneously fetches and returns the whole merge request's raw_diffs instead of failing with a read error.",
+      "edits": [
+        {
+          "file": "packages/source-control-gitlab/src/server/GitLabPullRequestCli.ts",
+          "old_str": "    if (input.commit !== undefined) {\n      return Effect.fail(readError(\"A commit's withheld files cannot be read one at a time.\"));\n    }\n    return api({",
+          "new_str": "    return api({"
+        }
+      ]
+    }
+  ]
+}

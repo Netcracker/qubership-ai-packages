@@ -1,0 +1,111 @@
+{
+ "run_id": "re86122d5",
+ "slot": "M14",
+ "arm": "A",
+ "model": "opus",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "signed URL routes an asset GET is traced and logged with its token redacted",
+    "signed URL routes an asset GET with a query string is traced and logged with its token redacted",
+    "signed URL routes an asset HEAD is traced and logged with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL routes a webhook PUT is traced and logged with its token redacted",
+    "signed URL routes a webhook PATCH is traced and logged with its token redacted",
+    "signed URL routes a webhook GET is traced and logged with its token redacted",
+    "signed URL routes a webhook HEAD is traced and logged with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL routes a webhook POST is traced and logged with its token redacted",
+    "signed URL routes a webhook PUT is traced and logged with its token redacted",
+    "signed URL routes a webhook PATCH is traced and logged with its token redacted",
+    "signed URL routes a webhook GET is traced and logged with its token redacted",
+    "signed URL routes a webhook HEAD is traced and logged with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "request tracing POST /api/observability/v1/traces?v=1 is not traced"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "request tracing POST /api/observability/v1/traces is not traced",
+    "request tracing POST /api/observability/v1/traces?v=1 is not traced"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "signed URL routes a webhook POST is traced and logged with its token redacted",
+    "signed URL routes a webhook PUT is traced and logged with its token redacted",
+    "signed URL routes a webhook PATCH is traced and logged with its token redacted",
+    "signed URL routes a webhook GET is traced and logged with its token redacted",
+    "signed URL routes a webhook HEAD is traced and logged with its token redacted"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL routes an asset GET is traced and logged with its token redacted",
+    "signed URL routes an asset GET with a query string is traced and logged with its token redacted",
+    "signed URL routes an asset HEAD is traced and logged with its token redacted",
+    "signed URL routes serves the asset that the signed URL names"
+   ]
+  }
+ ]
+}

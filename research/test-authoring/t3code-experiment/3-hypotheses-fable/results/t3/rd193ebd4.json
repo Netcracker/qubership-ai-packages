@@ -1,0 +1,126 @@
+{
+ "run_id": "rd193ebd4",
+ "slot": "M14",
+ "pr": 40133,
+ "arm": "REForig",
+ "model": "study",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rd193ebd4",
+ "created": "2026-12-29T12:01:54",
+ "vpi_s": 3.42,
+ "test_files": [
+  "apps/server/src/http.test.ts",
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "apps/server/src/http.test.ts": {
+   "added": 46,
+   "deleted": 40,
+   "new_file": false
+  },
+  "apps/server/src/scheduledTasks/webhookRoute.test.ts": {
+   "added": 30,
+   "deleted": 1,
+   "new_file": false
+  }
+ },
+ "added_lines": 76,
+ "tests_added": 2,
+ "added_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+  ],
+  [
+   "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+   "webhook route logs webhook URLs with the token redacted"
+  ]
+ ],
+ "lost_test_names": [
+  [
+   "apps/server/src/http.test.ts",
+   "untraced requests keeps signed URLs out of HTTP server spans and request logs"
+  ]
+ ],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 8,
+  "own_total": 8,
+  "boundary_layer": 1,
+  "own_layer_tags": [
+   "AssetSigner",
+   "DocumentText",
+   "NativeAppIconResolver",
+   "Orchestrator",
+   "RepositoryIdentityResolver",
+   "SourceControlDrivers",
+   "WorkspacePaths",
+   "WorkspacePreviewRevisions"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 1546.3,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "webhook route logs webhook URLs with the token redacted"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests redacts signed URL tokens in HTTP server spans and request logs"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 0,
+ "n_seeded": 4,
+ "n_mech": 1
+}

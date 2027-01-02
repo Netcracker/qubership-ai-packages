@@ -1,0 +1,114 @@
+{
+ "run_id": "r4963de04",
+ "slot": "M14",
+ "arm": "B",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts the signed asset path on GET while serving the asset",
+    "signed URL redaction redacts the signed asset path on GET with query while serving the asset",
+    "signed URL redaction redacts the signed asset path on HEAD while serving the asset",
+    "signed URL redaction redacts an invalid token that still matches the asset route"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token on PUT while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PATCH while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on GET while delivering it to the handler",
+    "signed URL redaction redacts the webhook token on HEAD probes without triggering the hook"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token on POST while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on POST with query while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PUT while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PATCH while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on GET while delivering it to the handler",
+    "signed URL redaction redacts the webhook token on HEAD probes without triggering the hook"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces?v=1"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces",
+    "untraced requests skips server spans for OTLP proxy request /api/observability/v1/traces?v=1"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "signed URL redaction redacts only the webhook token on POST while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on POST with query while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PUT while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on PATCH while delivering it to the handler",
+    "signed URL redaction redacts only the webhook token on GET while delivering it to the handler",
+    "signed URL redaction redacts the webhook token on HEAD probes without triggering the hook"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "signed URL redaction redacts the signed asset path on GET while serving the asset",
+    "signed URL redaction redacts the signed asset path on GET with query while serving the asset",
+    "signed URL redaction redacts the signed asset path on HEAD while serving the asset",
+    "signed URL redaction redacts an invalid token that still matches the asset route"
+   ]
+  }
+ ]
+}

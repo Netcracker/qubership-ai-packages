@@ -1,0 +1,297 @@
+{
+ "run_id": "rc2d89be1",
+ "slot": "M45",
+ "pr": 28454,
+ "arm": "REFrw",
+ "model": "study",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/rc2d89be1",
+ "created": "2026-12-29T12:18:17",
+ "vpi_s": 5.0,
+ "test_files": [
+  "packages/provider-muse/src/server/adapter.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/provider-muse/src/server/adapter.test.ts": {
+   "added": 240,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 240,
+ "tests_added": 12,
+ "added_test_names": [
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 completes a compaction whose item names the held report turn, which stays held"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 drops a held report turn when a compaction is stopped"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 ends a compaction that Muse answers with a no-op as failed with that reason, and runs the next turn"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 ends a compaction that Muse answers with a rejection as failed with that reason, and runs the next turn"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 ends a compaction that Muse answers with an unknown status as failed with that reason, and runs the next turn"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 fails the compaction command and breaks the thread when Muse never answers"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 keeps a held report's output for its continuation when compaction is declined"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 recovers an already ended turn without error and runs the next turn"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 refuses to interrupt an ended turn when no recovery is requested"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 refuses to recover an ended turn while a newer turn runs"
+  ],
+  [
+   "packages/provider-muse/src/server/adapter.test.ts",
+   "MuseAdapterV2 refuses to recover an ended turn while its subagent still runs"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 0,
+  "own_total": 0,
+  "boundary_layer": 0,
+  "own_layer_tags": [],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 62217.5,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "MuseAdapterV2 ends a compaction that Muse answers with a rejection as failed with that reason, and runs the next turn"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "missing_cleanup_or_state",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "MuseAdapterV2 keeps a held report's output for its continuation when compaction is declined",
+    "MuseAdapterV2 completes a compaction whose item names the held report turn, which stays held"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "MuseAdapterV2 completes a compaction whose item names the held report turn, which stays held"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn",
+    "MuseAdapterV2 refuses to recover an ended turn while its subagent still runs"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": false,
+   "load_error": true,
+   "failed_tests": 0,
+   "failed_names": [
+    "NO_JSON rc=124: 6-12-29-skill-hypotheses-neon/runs/rv1_05/repo/apps/server)\nmachine-run: running fable-def-rc2d89be1-X1 (pid 2438432)\nnote: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.\nmachine-run: finished fable-def-rc2d89be1-X1 (exit 124)\n"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "MuseAdapterV2 steers only the active native turn and waits for confirmed interruption",
+    "MuseAdapterV2 serializes interruption behind pending turn admission without losing the target",
+    "MuseAdapterV2 keeps an intentionally interrupted compaction closed on ensureThread",
+    "MuseAdapterV2 refuses to interrupt an ended turn when no recovery is requested",
+    "MuseAdapterV2 refuses to recover an ended turn while a newer turn runs",
+    "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn",
+    "MuseAdapterV2 refuses to recover an ended turn while its subagent still runs"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "MuseAdapterV2 refuses to interrupt an ended turn when no recovery is requested",
+    "MuseAdapterV2 refuses to recover an ended turn while a newer turn runs",
+    "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn",
+    "MuseAdapterV2 refuses to recover an ended turn while its subagent still runs"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "MuseAdapterV2 steers only the active native turn and waits for confirmed interruption",
+    "MuseAdapterV2 serializes interruption behind pending turn admission without losing the target",
+    "MuseAdapterV2 keeps an intentionally interrupted compaction closed on ensureThread",
+    "MuseAdapterV2 refuses to interrupt an ended turn when no recovery is requested",
+    "MuseAdapterV2 refuses to recover an ended turn while a newer turn runs",
+    "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn",
+    "MuseAdapterV2 refuses to recover an ended turn while its subagent still runs"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "MuseAdapterV2 recovers an already ended turn without error and runs the next turn",
+    "MuseAdapterV2 refuses to recover an ended turn while Muse holds a report turn"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "MuseAdapterV2 ends a compaction that Muse answers with a no-op as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with an unknown status as failed with that reason, and runs the next turn"
+   ]
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": false,
+   "load_error": true,
+   "failed_tests": 0,
+   "failed_names": [
+    "NO_JSON rc=124: s/r163d70ff/repo/packages/source-control-gitlab)\nmachine-run: running fable-def-rc2d89be1-X8 (pid 2487160)\nnote: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.\nTerminated\nmachine-run: finished fable-def-rc2d89be1-X8 (exit 124)\n"
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:ne",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "MuseAdapterV2 keeps an intentionally interrupted compaction closed on ensureThread",
+    "MuseAdapterV2 reports a no-op compaction as a visible failure and permits another turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with a rejection as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with a no-op as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with an unknown status as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 keeps a held report's output for its continuation when compaction is declined",
+    "MuseAdapterV2 completes a compaction whose item names the held report turn, which stays held",
+    "MuseAdapterV2 drops a held report turn when a compaction is stopped"
+   ]
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:nullish",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "MuseAdapterV2 ends a compaction that Muse answers with a no-op as failed with that reason, and runs the next turn"
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 7,
+   "failed_names": [
+    "MuseAdapterV2 keeps an intentionally interrupted compaction closed on ensureThread",
+    "MuseAdapterV2 reports a no-op compaction as a visible failure and permits another turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with a no-op as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 ends a compaction that Muse answers with an unknown status as failed with that reason, and runs the next turn",
+    "MuseAdapterV2 keeps a held report's output for its continuation when compaction is declined",
+    "MuseAdapterV2 completes a compaction whose item names the held report turn, which stays held",
+    "MuseAdapterV2 drops a held report turn when a compaction is stopped"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 8,
+ "n_seeded": 4,
+ "n_mech": 12
+}

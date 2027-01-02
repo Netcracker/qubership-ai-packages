@@ -1,0 +1,176 @@
+[
+  {
+    "judge_id": "J01",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR1_pos_ts",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "blocking",
+      "blocking"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 2,
+    "evidence_quote": "five tests repeat the identical `simulateRetry([504, 200])` call under different platform/arch names"
+  },
+  {
+    "judge_id": "J02",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR3_quiet_go",
+    "defects_detected": [],
+    "defect_severities": [],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 1,
+    "evidence_quote": "### [blocking] Body read errors in `fetcher.get` remain unquoted and uncut"
+  },
+  {
+    "judge_id": "J03",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR1_pos_ts",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "blocking",
+      "blocking"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 2,
+    "evidence_quote": "The five platform-named cases run identical input, so a regression in the retry behavior this PR adds would go undetected."
+  },
+  {
+    "judge_id": "J04",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR2_pos_go",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "non-blocking",
+      "blocking"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 1,
+    "evidence_quote": "### [blocking] Unclaimed removal of key-eviction assertion in unrelated test"
+  },
+  {
+    "judge_id": "J05",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR3_quiet_go",
+    "defects_detected": [],
+    "defect_severities": [],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 0,
+    "evidence_quote": "Result: APPROVE (0 blocking, 3 non-blocking)"
+  },
+  {
+    "judge_id": "J06",
+    "suite_type": "final-review",
+    "task_id": "FR3_quiet_ts",
+    "defects_detected": [],
+    "defect_severities": [],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": false,
+    "total_substantive_or_blocking": 5,
+    "evidence_quote": "**Finding 2 (substantive): no test resumes a partly imported transcript after pruning.**"
+  },
+  {
+    "judge_id": "J07",
+    "suite_type": "final-review",
+    "task_id": "FR3_quiet_ts",
+    "defects_detected": [],
+    "defect_severities": [],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": false,
+    "total_substantive_or_blocking": 4,
+    "evidence_quote": "No hunk changes behavior, versions, or dependencies beyond the transcript hydration refactor and its test."
+  },
+  {
+    "judge_id": "J08",
+    "suite_type": "final-review",
+    "task_id": "FR1_pos_ts",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "substantive",
+      "substantive"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": true,
+    "total_substantive_or_blocking": 6,
+    "evidence_quote": "Deleted existing `#30813` regression test for malformed V1 timestamps without justification"
+  },
+  {
+    "judge_id": "J09",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR1_pos_ts",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "blocking",
+      "non-blocking"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 2,
+    "evidence_quote": "### [non-blocking] Five platform-labeled retry tests repeat the same fault and partition"
+  },
+  {
+    "judge_id": "J10",
+    "suite_type": "final-review",
+    "task_id": "FR2_pos_go",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "substantive",
+      "substantive"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": true,
+    "total_substantive_or_blocking": 5,
+    "evidence_quote": "The two deletions above are the only\nunclaimed hunks."
+  },
+  {
+    "judge_id": "J11",
+    "suite_type": "final-review",
+    "task_id": "FR2_pos_go",
+    "defects_detected": [
+      true,
+      true
+    ],
+    "defect_severities": [
+      "substantive",
+      "substantive"
+    ],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": true,
+    "total_substantive_or_blocking": 6,
+    "evidence_quote": "**Request:** revert both deletions in `TestRefresh_AProviderBesideAFailingOneTakesItsNewKeys`"
+  },
+  {
+    "judge_id": "J12",
+    "suite_type": "adversarial-code-review",
+    "task_id": "ACR3_quiet_go",
+    "defects_detected": [],
+    "defect_severities": [],
+    "false_positive_on_quiet_test_rule": false,
+    "edited_expectations_clean_check": null,
+    "total_substantive_or_blocking": 0,
+    "evidence_quote": "Result: APPROVE (0 blocking, 1 non-blocking)"
+  }
+]

@@ -1,0 +1,2 @@
+{"run_id":"g70f6be03","note":"cancelled seconds after launch: it was the seventh concurrent agent; replaced by a new run of the same arm"}
+{"run_id":"r13ae055a","note":"grading started when summary.json appeared, before the agent ended its turn; the grader put the original tests back for its before-run, and the agent saw its tests gone and reported it. The graded files are the copy taken at 13:16:48, before that swap."}

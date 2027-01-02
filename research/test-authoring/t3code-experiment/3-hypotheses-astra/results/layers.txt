@@ -1,0 +1,12 @@
+M07_neon/rewrite.patch:117:+        Effect.succeed(() => Layer.succeed(Workflows.Workflows, Workflows.disabled)),
+M07_neon/rewrite.patch:411:+          Effect.succeed(() => Layer.succeed(Workflows.Workflows, Workflows.disabled)),
+M07_neon/rewrite.patch:470:+      Effect.succeed(() => Layer.succeed(Workflows.Workflows, Workflows.disabled)),
+M09_opus/rewrite.patch:552:+          Layer.mock(GitManager.GitManager)({
+M15_neon/rewrite.patch:838:+              Layer.succeed(TerminalManager.TerminalManager, manager),
+M15_neon/rewrite.patch:839:+              Layer.mock(ProjectService.ProjectService)({}),
+M15_neon/rewrite.patch:840:+              Layer.mock(ProjectionStore.ProjectionStoreV2)({
+M19_neon/rewrite.patch:320:+      Layer.provide(Layer.succeed(WorkflowForge, forgeService(forge))),
+M43_opus/rewrite.patch:263:+        Effect.provide(Layer.mock(GitLabPullRequestCli.GitLabPullRequestCli)({})),
+M43_opus/rewrite.patch:299:+              Layer.mock(GitLabCli.GitLabCli)({
+M53_neon/rewrite.patch:878:+          Layer.mock(GitLabPullRequestCli.GitLabPullRequestCli)({
+M58_neon/rewrite.patch:573:+        Effect.provide(Layer.mock(GitLabPullRequestCli.GitLabPullRequestCli)({})),

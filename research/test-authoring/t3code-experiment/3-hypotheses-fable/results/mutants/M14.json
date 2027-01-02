@@ -1,0 +1,18 @@
+{
+ "slot_id": "M14",
+ "candidates": 1,
+ "defects": [
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:eq",
+   "description": "queryIndex !== -1 ? request.url : request.url.slice(0, queryIndex),",
+   "edits": [
+    {
+     "file": "apps/server/src/http.ts",
+     "old_str": "    queryIndex === -1 ? request.url : request.url.slice(0, queryIndex),\n",
+     "new_str": "    queryIndex !== -1 ? request.url : request.url.slice(0, queryIndex),\n"
+    }
+   ]
+  }
+ ]
+}

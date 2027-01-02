@@ -1,0 +1,5 @@
+ .../src/pullRequestLinkInput.test.ts               |  17 +++
+ .../src/server/BitbucketApi.test.ts                | 165 +++++++++++++++++++++
+ .../src/server/BitbucketApi.ts                     |  37 +++--
+ .../src/shared/definition.ts                       |   9 +-
+ 4 files changed, 215 insertions(+), 13 deletions(-)

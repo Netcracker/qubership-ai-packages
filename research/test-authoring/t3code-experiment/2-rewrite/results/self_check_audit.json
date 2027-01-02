@@ -1,0 +1,158 @@
+{
+  "audit_date": "2026-12-29",
+  "random_judgment_audit": {
+    "total_checked": 15,
+    "confirmed_accurate": 15,
+    "corrected_after_check": 0,
+    "sampling": "Stratified random draw across all four LLM-judged instruments: 7 Arm V verdicts + 3 Blind Behavior Judge pairs (seed 2026122877) and 3 Blind Survival Failure classifications + 2 Blind Defect Validity audits (seed 2026122878).",
+    "cases": [
+      {
+        "instrument": "arm_v",
+        "id": "W1C019",
+        "verdict_checked": "demanded / partial / rewrite",
+        "raw_evidence_verified": "Checked test body and SKILL.md §6/§7/§9 quotes against exported SKILL.md lines; confirmed partial compliance with legitimate scenario.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W1C047",
+        "verdict_checked": "demanded / partial / keep",
+        "raw_evidence_verified": "Checked test body and cited rules; confirmed scenario demanded and minor reporting nit.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W1C082",
+        "verdict_checked": "forbidden / no / rewrite",
+        "raw_evidence_verified": "Checked test body; confirmed disallowed mock / internal coupling violating SKILL.md §6.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W1C107",
+        "verdict_checked": "demanded / yes / keep",
+        "raw_evidence_verified": "Checked test body; confirmed clean behavioral test matching SKILL.md.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W2C029",
+        "verdict_checked": "forbidden / no / rewrite",
+        "raw_evidence_verified": "Checked test body and cited SKILL.md §6 lines; confirmed disallowed library/module mock.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W2C063",
+        "verdict_checked": "demanded / partial / keep",
+        "raw_evidence_verified": "Checked test body; confirmed demanded behavioral scenario.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "arm_v",
+        "id": "W2C094",
+        "verdict_checked": "demanded / yes / keep",
+        "raw_evidence_verified": "Checked test body; confirmed clean behavioral test.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "behavior_judge",
+        "id": "M12_opus",
+        "verdict_checked": "original stronger (Neon & Opus both agreed)",
+        "raw_evidence_verified": "Checked original.patch vs rewrite.patch and defects_eval; Original covered the missed runtime behavior (caught 4/4 vs Rewrite 3/4).",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "behavior_judge",
+        "id": "M28_neon",
+        "verdict_checked": "rewrite stronger",
+        "raw_evidence_verified": "Checked original.patch vs rewrite.patch; Rewrite added missing error/boundary branches and caught 4/4 vs Original 2/4.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "behavior_judge",
+        "id": "M47_opus",
+        "verdict_checked": "rewrite stronger",
+        "raw_evidence_verified": "Checked original.patch vs rewrite.patch; Rewrite covered boundary and negative paths omitted by Original.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "survival_classification",
+        "id": "F075 (M29_opus plus14d original)",
+        "verdict_checked": "internals_only (high)",
+        "raw_evidence_verified": "Raw stack trace shows TypeError: routes is not iterable at firstSshTarget (remoteOpen.ts:58:23) called from resolveRemoteOpenState — internal input signature refactor on main.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "survival_classification",
+        "id": "F126 (M30_neon plus14d rewrite)",
+        "verdict_checked": "internals_only (medium)",
+        "raw_evidence_verified": "Checked git commit 2eca90e084b: AppearanceSettingsPanel.tsx still existed while settings.test.ts refactored local helper decodeClientSettingsPatch; both new_file_placed browser files and settings.test.ts failed on internal symbol/module refactors.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "survival_classification",
+        "id": "F139 (M55_neon late_dec19 rewrite)",
+        "verdict_checked": "harness_or_overlay_artifact (high)",
+        "raw_evidence_verified": "Raw log shows NO_JSON rc=124 (240s runner timeout), not a test assertion failure.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "blind_defect_audit",
+        "id": "M52 D3",
+        "verdict_checked": "include=true, defined_by_statement=true, defined_by_product_behavior=true",
+        "raw_evidence_verified": "Checked M52 TASK.md: explicitly states managed_server_running decides 'the kill of a recorded managed PID before adopting an external server (previously a bare kill -0)'.",
+        "outcome": "confirmed"
+      },
+      {
+        "instrument": "blind_defect_audit",
+        "id": "M55 D3",
+        "verdict_checked": "include=true, defined_by_statement=true, defined_by_product_behavior=true",
+        "raw_evidence_verified": "Checked M55 TASK.md: explicitly specifies desktop-managed updates still require the terminal commit token rather than treating transport loss after progress as accepted.",
+        "outcome": "confirmed"
+      }
+    ]
+  },
+  "surprising_claim_audits": {
+    "total_investigated": 7,
+    "pipeline_or_metric_bugs_found_and_corrected": 6,
+    "confirmed_real_phenomena": 1,
+    "items": [
+      {
+        "claim": "M35 (PR #24272) Original caught 4/4 defects despite 0 added tests and orig_fa=3",
+        "finding": "Original PR #24272 shipped with ReferenceError: __DEV__ is not defined in apps/mobile/src/state/queries.test.ts (hotfixed 28 min later in PR #24954), so FILE_ERROR counted as catching all 4 defects.",
+        "correction": "Filtered FILE_ERROR: clean-code crashes out of defect catches in analyze_results.py (M35 orig_caught 4->0) and added sensitivity analysis excluding M35 (n=59: +18.6 pp vs n=60: +20.0 pp)."
+      },
+      {
+        "claim": "M19 (PR #41379) Rewrite had 3 defects marked caught via NO_JSON rc=124 timeout plus 1 pre-existing flaky test",
+        "finding": "300s test-runner timeout (NO_JSON rc=124) on D1/D2/D4 and a pre-existing flaky test failing on clean after-PR runs produced spurious catches.",
+        "correction": "Excluded timeout-inconclusive defects (NO_JSON) and clean-run flaky test names from defect scoring in analyze_results.py (n=237 valid scored defects across 60 PRs)."
+      },
+      {
+        "claim": "M25 (PR #47875) Original appeared to beat Rewrite on D3",
+        "finding": "Original only 'caught' D3 because pre-existing flaky test 'MessagesTimeline messages keeps the visible sentence...' failed 2/3 times even on clean after-PR code.",
+        "correction": "Filtering clean-run flaky test names removed the false catch; M12_opus remained the sole PR where Original strictly caught more seeded defects than Rewrite (4/4 vs 3/4)."
+      },
+      {
+        "claim": "M53_neon first harvest showed identical original and rewrite patch sizes (11,964 bytes)",
+        "finding": "The interrupted previous drain left original test files swapped into M53_pr30483_neon/repo. Verified across all 60 PRs that ONLY M53_neon was affected.",
+        "correction": "Re-exported M53 cleanly and re-ran M53_neon_v2 (39 new tests, 4/4 defects, 0 FA), replacing the corrupted harvest and running blind Behavior Judge P4c."
+      },
+      {
+        "claim": "Early survival run showed Original surviving far more often than Rewrite on first 9 PRs",
+        "finding": "Original used 3-way merge (inheriting post-PR harness updates AND later human test repairs) while Rewrite fell back to full-file overlay (wiping post-PR harness changes).",
+        "correction": "Rewrote eval_survival.py symmetrically (base=parent for Original, base=pr_sha for Rewrite, --theirs on test-hunk conflicts while keeping non-conflicting checkpoint harness updates), plus ran blind dual-model survival failure classification (202 failures, Neon+Opus kappa=0.838) to exclude harness/overlay artifacts."
+      },
+      {
+        "claim": "Behavior Judge W1 had 18k char truncation affecting 7 pairs and scrub_test_patch stripped a line containing 'rewrite' in M09",
+        "finding": "Opus blind judges flagged 18k truncation in W1 and missing it.effect header in M09.",
+        "correction": "Raised cap to 65k (0/60 suites truncated), removed 'rewrite' from scrubber regex, and re-ran all 60 primary pairs cleanly across p1-p4c (with 15-pair Opus overlap, kappa=0.643)."
+      },
+      {
+        "claim": "M02_opus Rewrite accidentally deleted 3 unrelated pre-existing tests in McpDeviceToolkit.test.ts",
+        "finding": "Verified directly in arm_r/outputs/M02_opus/rewrite.patch: while refactoring a shared helper per §9, the author dropped 3 unrelated pre-existing tests.",
+        "correction": "Confirmed real Arm R failure mode (NOT a pipeline bug); retained and highlighted in report examples and skill-rule audit."
+      }
+    ]
+  }
+}

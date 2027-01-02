@@ -1,0 +1,525 @@
+{
+ "run_id": "r4097823e",
+ "slot": "M48",
+ "pr": 43673,
+ "arm": "REFrw",
+ "model": "study",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r4097823e",
+ "created": "2026-12-29T12:16:06",
+ "vpi_s": 18.47,
+ "test_files": [
+  "packages/shared/src/markdownChunks.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/shared/src/markdownChunks.test.ts": {
+   "added": 87,
+   "deleted": 0,
+   "new_file": false
+  }
+ },
+ "added_lines": 87,
+ "tests_added": 31,
+ "added_test_names": [
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a Setext heading after a closed list"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a Setext heading after a closed table"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a multi-line Setext heading"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a single equals underline"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a single hyphen underline"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after a two-hyphen underline"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown collects a link definition immediately after an equals underline"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown cuts at a heading after inline HTML following a long Setext heading"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after a second consecutive Setext underline"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after a standalone two-hyphen line"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after a borderless table"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after a closing code fence"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after a lazy blockquote continuation"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after a table body row"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after a table delimiter row"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after an ATX heading"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline after an indented code block"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline continuing a blockquote"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline continuing a list item"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline continuing a loose list item"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline indented four spaces"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline inside a type-6 HTML block"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline inside a type-7 HTML block"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline mixing equals and hyphens"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown does not collect a link definition after an underline with trailing text"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "splitMarkdown keeps only the preceding link definition when a Setext underline follows a definition"
+  ],
+  [
+   "packages/shared/src/markdownChunks.test.ts",
+   "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 0,
+  "own_total": 0,
+  "boundary_layer": 0,
+  "own_layer_tags": [],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 6242.6,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 12,
+   "failed_names": [
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 10,
+   "failed_names": [
+    "splitMarkdown collects link definitions outside code with fence indent \"\"",
+    "splitMarkdown collects link definitions outside code with fence indent \" \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"  \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"   \"",
+    "splitMarkdown does not collect a link definition after a standalone two-hyphen line",
+    "splitMarkdown does not collect a link definition after a second consecutive Setext underline",
+    "splitMarkdown does not collect a link definition after an underline after an ATX heading",
+    "splitMarkdown does not collect a link definition after an underline after a closing code fence",
+    "splitMarkdown does not collect a link definition after an underline after an indented code block",
+    "splitMarkdown keeps only the preceding link definition when a Setext underline follows a definition"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "splitMarkdown does not collect a link definition after an underline after a lazy blockquote continuation",
+    "splitMarkdown does not collect a link definition after an underline continuing a list item",
+    "splitMarkdown does not collect a link definition after an underline continuing a loose list item",
+    "splitMarkdown does not collect a link definition after an underline after a table delimiter row",
+    "splitMarkdown does not collect a link definition after an underline after a table body row",
+    "splitMarkdown does not collect a link definition after an underline after a borderless table"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 13,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:minus1",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "splitMarkdown does not collect a link definition after an underline after a table delimiter row",
+    "splitMarkdown does not collect a link definition after an underline after a borderless table"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 26,
+   "failed_names": [
+    "splitMarkdown collects definitions after a fence following an ordered item whose content starts farther right",
+    "splitMarkdown collects definitions after a fence following an item padded to the next tab stop",
+    "splitMarkdown collects definitions after a fence following a blockquote that ends the list",
+    "splitMarkdown collects definitions after a fence following an HTML comment that ends the list",
+    "splitMarkdown collects definitions after a fence following an HTML block that ends the list",
+    "splitMarkdown collects definitions after a fence following a math block that ends the list",
+    "splitMarkdown collects definitions after a fence following an indented thematic break",
+    "splitMarkdown collects definitions after a fence following an empty list item",
+    "splitMarkdown collects definitions after a fence following an empty list item with trailing spaces",
+    "splitMarkdown collects definitions after a fence following an empty list item followed by dedented prose",
+    "splitMarkdown collects link definitions outside code with fence indent \"\"",
+    "splitMarkdown collects link definitions outside code with fence indent \" \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"  \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"   \"",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 15,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "splitMarkdown does not collect a link definition after an underline continuing a list item",
+    "splitMarkdown does not collect a link definition after an underline continuing a loose list item",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 5,
+   "failed_names": [
+    "splitMarkdown keeps definitions inside a top-level fence after a list fence literal",
+    "splitMarkdown collects link definitions outside code with fence indent \"\"",
+    "splitMarkdown collects link definitions outside code with fence indent \" \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"  \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"   \""
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "splitMarkdown keeps HTML blocks and display math open across blank lines",
+    "splitMarkdown keeps HTML together after a long paragraph and ===",
+    "splitMarkdown keeps HTML together after a long paragraph and ---",
+    "splitMarkdown keeps HTML together after a long paragraph and ***",
+    "splitMarkdown preserves an oversized ambiguous region for source display",
+    "splitMarkdown keeps standalone HTML intact after multiline math with backticks",
+    "splitMarkdown keeps standalone HTML intact after single-line display math",
+    "splitMarkdown does not collect a link definition after an underline inside a type-7 HTML block"
+   ]
+  },
+  {
+   "defect_id": "X7",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "X8",
+   "kind": "mechanical:not",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 14,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "splitMarkdown does not collect a link definition after an underline after a lazy blockquote continuation",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "X9",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "X10",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 20,
+   "failed_names": [
+    "splitMarkdown preserves an oversized ambiguous region for source display",
+    "splitMarkdown collects link definitions outside code with fence indent \"\"",
+    "splitMarkdown collects link definitions outside code with fence indent \" \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"  \"",
+    "splitMarkdown collects link definitions outside code with fence indent \"   \"",
+    "splitMarkdown does not collect a link definition after a standalone two-hyphen line",
+    "splitMarkdown does not collect a link definition after a second consecutive Setext underline",
+    "splitMarkdown does not collect a link definition after an underline indented four spaces",
+    "splitMarkdown does not collect a link definition after an underline with trailing text",
+    "splitMarkdown does not collect a link definition after an underline mixing equals and hyphens",
+    "splitMarkdown does not collect a link definition after an underline after an ATX heading",
+    "splitMarkdown does not collect a link definition after an underline after a closing code fence",
+    "splitMarkdown does not collect a link definition after an underline after an indented code block",
+    "splitMarkdown does not collect a link definition after an underline after a lazy blockquote continuation",
+    "splitMarkdown does not collect a link definition after an underline continuing a list item",
+    "splitMarkdown does not collect a link definition after an underline continuing a loose list item",
+    "splitMarkdown does not collect a link definition after an underline after a table delimiter row",
+    "splitMarkdown does not collect a link definition after an underline after a table body row",
+    "splitMarkdown does not collect a link definition after an underline after a borderless table",
+    "splitMarkdown keeps only the preceding link definition when a Setext underline follows a definition"
+   ]
+  },
+  {
+   "defect_id": "X11",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "splitMarkdown does not collect a link definition after an underline after a lazy blockquote continuation"
+   ]
+  },
+  {
+   "defect_id": "X12",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading"
+   ]
+  },
+  {
+   "defect_id": "X13",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": false,
+   "load_error": false,
+   "failed_tests": 0,
+   "failed_names": []
+  },
+  {
+   "defect_id": "X14",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "splitMarkdown does not collect a link definition after an underline after a table delimiter row",
+    "splitMarkdown does not collect a link definition after an underline after a table body row",
+    "splitMarkdown does not collect a link definition after an underline after a borderless table"
+   ]
+  },
+  {
+   "defect_id": "X15",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 13,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed blockquote",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed list",
+    "splitMarkdown collects a link definition immediately after a Setext heading after a closed table",
+    "withMarkdownDefinitions resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+    "chunked Markdown footnotes treats indented code immediately after a Setext heading as literal when scanning footnote references"
+   ]
+  },
+  {
+   "defect_id": "X16",
+   "kind": "mechanical:false",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 8,
+   "failed_names": [
+    "splitMarkdown cuts at a heading after inline HTML following a long Setext heading",
+    "splitMarkdown collects a link definition immediately after a single equals underline",
+    "splitMarkdown collects a link definition immediately after an equals underline",
+    "splitMarkdown collects a link definition immediately after a single hyphen underline",
+    "splitMarkdown collects a link definition immediately after a two-hyphen underline",
+    "splitMarkdown collects a link definition immediately after a three-space-indented underline with trailing whitespace and CRLF",
+    "splitMarkdown collects a link definition immediately after a multi-line Setext heading",
+    "splitMarkdown collects a link definition immediately after a Setext heading whose text contains a pipe"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 13,
+ "n_seeded": 4,
+ "n_mech": 16
+}

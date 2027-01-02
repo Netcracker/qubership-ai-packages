@@ -1,0 +1,11 @@
+ apps/server/src/mcp/McpToolAccess.test.ts          |  59 +++
+ apps/server/src/mcp/McpToolAccess.ts               |  46 +-
+ .../src/mcp/toolkits/orchestrator/handlers.ts      |  20 +-
+ apps/server/src/mcp/toolkits/orchestrator/tools.ts |   5 +-
+ .../src/orchestration-v2/CommandPolicy.test.ts     |  28 +
+ apps/server/src/orchestration-v2/CommandPolicy.ts  |  10 +
+ apps/server/src/orchestration-v2/Orchestrator.ts   |  22 +-
+ apps/server/src/peer/PeerForwarding.test.ts        |   4 +-
+ apps/server/src/peer/RemoteDelegation.test.ts      | 582 ++++++++++++++++++++-
+ apps/server/src/peer/RemoteDelegation.ts           | 135 ++++-
+ 10 files changed, 878 insertions(+), 33 deletions(-)

@@ -1,0 +1,135 @@
+{
+  "j8rnkh4": [
+    {
+      "action": "remove",
+      "test_to_remove": "reports a no-op compaction as a visible failure and permits another turn",
+      "kept_test": "ends a compaction that Muse answers with $answer as failed with that reason, and runs the next turn",
+      "label": "substantive"
+    }
+  ],
+  "jb8tgbc": [
+    {
+      "action": "remove",
+      "test_to_remove": "splitMarkdown > collects a link definition immediately after an equals underline",
+      "kept_test": "a single equals underline; a Setext heading whose text contains a pipe; withMarkdownDefinitions > resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+      "label": "substantive"
+    }
+  ],
+  "jc5udnv": [],
+  "jfz3hcv": [],
+  "jgnduzc": [
+    {
+      "action": "remove",
+      "test_to_remove": "reports a no-op compaction as a visible failure and permits another turn",
+      "kept_test": "ends a compaction that Muse answers with $answer as failed with that reason, and runs the next turn",
+      "label": "substantive"
+    }
+  ],
+  "jhxxv9b": [
+    {
+      "action": "remove",
+      "test_to_remove": "leaves text typed after the formatted span plain",
+      "kept_test": "formats a mid-line span between plain text as inline code",
+      "label": "taste"
+    },
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "substantive"
+    }
+  ],
+  "jkts7m2": [
+    {
+      "action": "remove",
+      "test_to_remove": "splitMarkdown > collects a link definition immediately after an equals underline",
+      "kept_test": "splitMarkdown > collects a link definition immediately after a single equals underline; withMarkdownDefinitions > resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+      "label": "substantive"
+    }
+  ],
+  "jm9epxb": [],
+  "jq7m2x9": [
+    {
+      "action": "remove",
+      "test_to_remove": "start-of-paragraph text",
+      "kept_test": "a single-character span; a mid-line span between plain text; keeps the caret at the start of the span so immediate typing continues inside code",
+      "label": "substantive"
+    },
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "substantive"
+    }
+  ],
+  "jqb5vd9": [
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "substantive"
+    }
+  ],
+  "jqqchcu": [
+    {
+      "action": "remove",
+      "test_to_remove": "an equals underline",
+      "kept_test": "resolves a reference link in an earlier chunk when its definition follows a Setext heading",
+      "label": "substantive"
+    }
+  ],
+  "jrkwcdt": [
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "substantive"
+    }
+  ],
+  "ju6ekqe": [
+    {
+      "action": "remove",
+      "test_to_remove": "leaves text typed after the formatted span plain",
+      "kept_test": "formats a mid-line span between plain text as inline code",
+      "label": "substantive"
+    },
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "taste"
+    }
+  ],
+  "judvku5": [],
+  "juq3mrv": [
+    {
+      "action": "remove",
+      "test_to_remove": "reports a no-op compaction as a visible failure and permits another turn",
+      "kept_test": "ends a compaction that Muse answers with $answer as failed with that reason, and runs the next turn",
+      "label": "substantive"
+    }
+  ],
+  "jvbwgsy": [
+    {
+      "action": "remove",
+      "test_to_remove": "reports a no-op compaction as a visible failure and permits another turn",
+      "kept_test": "ends a compaction that Muse answers with $answer as failed with that reason, and runs the next turn",
+      "label": "substantive"
+    }
+  ],
+  "jvvpbhb": [
+    {
+      "action": "remove",
+      "test_to_remove": "leaves text typed after the formatted span plain",
+      "kept_test": "formats a mid-line span between plain text as inline code",
+      "label": "substantive"
+    },
+    {
+      "action": "merge",
+      "test_to_remove": "keeps delimiters literal when replacing a non-empty selection",
+      "kept_test": "keeps delimiters literal for $name",
+      "label": "substantive"
+    }
+  ],
+  "jyfdvvx": []
+}

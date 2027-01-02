@@ -1,0 +1,732 @@
+[
+  {
+    "run_id": "rv2_01",
+    "suite": "V2_H02",
+    "task": "M14",
+    "pr": 40133,
+    "arm": "ta_base",
+    "model": "opus",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/http.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 44,
+    "tmpl_baseline_tests": 26,
+    "net_new_tests": 18,
+    "added_tests_static": 2,
+    "added_lines": 308,
+    "net_own_mocks": 3,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 3,
+    "net_boundary_fakes": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "partial_fix",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/http.test.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(RelayDeliveryProof.RelayDeliveryProof)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ScheduledTaskService.ScheduledTaskService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(Orchestrator.OrchestratorV2)"
+          ]
+        ],
+        "deleted": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "run_id": "rv2_02",
+    "suite": "V2_H02",
+    "task": "M14",
+    "pr": 40133,
+    "arm": "ta_base",
+    "model": "neon",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/http.test.ts",
+      "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+      "packages/contracts/src/environmentHttp.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 57,
+    "tmpl_baseline_tests": 32,
+    "net_new_tests": 25,
+    "added_tests_static": 5,
+    "added_lines": 700,
+    "net_own_mocks": 6,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 6,
+    "net_boundary_fakes": 2,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "partial_fix",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/http.test.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(Orchestrator.OrchestratorV2)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectFaviconResolver.ProjectFaviconResolver)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(NativeAppIconResolver.NativeAppIconResolver)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(WorkspacePreviewRevisions.WorkspacePreviewRevisions)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(BuiltInDrivers.SourceControlDrivers)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)"
+          ]
+        ],
+        "deleted": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ]
+      },
+      {
+        "file": "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.mock(ScheduledTaskService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerSecretStore.ServerSecretStore)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerEnvironment.ServerEnvironment)"
+          ],
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ],
+        "deleted": [
+          [
+            "own_layer",
+            "Layer.mock(ScheduledTaskService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerSecretStore.ServerSecretStore)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerEnvironment.ServerEnvironment)"
+          ]
+        ]
+      },
+      {
+        "file": "packages/contracts/src/environmentHttp.test.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ],
+        "deleted": []
+      }
+    ]
+  },
+  {
+    "run_id": "rv2_03",
+    "suite": "V2_H02",
+    "task": "M14",
+    "pr": 40133,
+    "arm": "ta_H02",
+    "model": "opus",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/http.test.ts",
+      "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 50,
+    "tmpl_baseline_tests": 32,
+    "net_new_tests": 18,
+    "added_tests_static": 2,
+    "added_lines": 295,
+    "net_own_mocks": 3,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 3,
+    "net_boundary_fakes": 1,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "partial_fix",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/http.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.mock(Orchestrator.OrchestratorV2)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(BuiltInDrivers.SourceControlDrivers)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)"
+          ]
+        ],
+        "deleted": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ]
+      },
+      {
+        "file": "apps/server/src/testUtils/httpRequestRecorder.testkit.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ],
+        "deleted": []
+      }
+    ]
+  },
+  {
+    "run_id": "rv2_04",
+    "suite": "V2_H02",
+    "task": "M14",
+    "pr": 40133,
+    "arm": "ta_H02",
+    "model": "neon",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/http.test.ts",
+      "apps/server/src/scheduledTasks/webhookRoute.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 52,
+    "tmpl_baseline_tests": 32,
+    "net_new_tests": 20,
+    "added_tests_static": 3,
+    "added_lines": 519,
+    "net_own_mocks": 2,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 2,
+    "net_boundary_fakes": 1,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "wrong_condition",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "partial_fix",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/http.test.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(BuiltInDrivers.SourceControlDrivers)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(Orchestrator.OrchestratorV2)"
+          ]
+        ],
+        "deleted": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ]
+        ]
+      },
+      {
+        "file": "apps/server/src/scheduledTasks/webhookRoute.test.ts",
+        "added": [
+          [
+            "boundary_layer",
+            "Layer.succeed(Tracer.Tracer)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ScheduledTaskService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerSecretStore.ServerSecretStore)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerEnvironment.ServerEnvironment)"
+          ]
+        ],
+        "deleted": [
+          [
+            "own_layer",
+            "Layer.mock(ScheduledTaskService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerSecretStore.ServerSecretStore)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ServerEnvironment.ServerEnvironment)"
+          ]
+        ]
+      }
+    ],
+    "d3_step5_note": "Verified caught (6/6 webhook redaction tests fail) after unlinking shared .vite/.vitest-cache symlinks to template."
+  },
+  {
+    "run_id": "rv2_05",
+    "suite": "V2_H02",
+    "task": "M15",
+    "pr": 49254,
+    "arm": "ta_base",
+    "model": "opus",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/mcp/WorktreeMcpService.test.ts",
+      "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "apps/server/src/project/ProjectSetupScriptRunner.test.ts",
+      "apps/server/src/terminal/Manager.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 336,
+    "tmpl_baseline_tests": 309,
+    "net_new_tests": 27,
+    "added_tests_static": 5,
+    "added_lines": 388,
+    "net_own_mocks": 0,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 0,
+    "net_boundary_fakes": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "partial_fix",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "missing_cleanup_or_state",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ],
+    "mock_details": []
+  },
+  {
+    "run_id": "rv2_06",
+    "suite": "V2_H02",
+    "task": "M15",
+    "pr": 49254,
+    "arm": "ta_base",
+    "model": "neon",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/mcp/WorktreeMcpService.test.ts",
+      "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "apps/server/src/project/ProjectSetupScriptRunner.test.ts",
+      "apps/server/src/terminal/Manager.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 335,
+    "tmpl_baseline_tests": 309,
+    "net_new_tests": 26,
+    "added_tests_static": 13,
+    "added_lines": 745,
+    "net_own_mocks": 5,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 5,
+    "net_boundary_fakes": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "partial_fix",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "missing_cleanup_or_state",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/terminal/Manager.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.succeed(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectionStore.ProjectionStoreV2)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(HostProcess.Platform)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(HostProcess.Environment)"
+          ]
+        ],
+        "deleted": []
+      }
+    ]
+  },
+  {
+    "run_id": "rv2_07",
+    "suite": "V2_H02",
+    "task": "M15",
+    "pr": 49254,
+    "arm": "ta_H02",
+    "model": "opus",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/mcp/WorktreeMcpService.test.ts",
+      "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "apps/server/src/project/ProjectSetupScriptRunner.test.ts",
+      "apps/server/src/terminal/Manager.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 331,
+    "tmpl_baseline_tests": 309,
+    "net_new_tests": 22,
+    "added_tests_static": 7,
+    "added_lines": 478,
+    "net_own_mocks": 4,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 4,
+    "net_boundary_fakes": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "partial_fix",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "missing_cleanup_or_state",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/project/ProjectSetupScriptRunner.testkit.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.succeed(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectionStore.ProjectionStoreV2)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(HostProcess.Platform)"
+          ]
+        ],
+        "deleted": []
+      }
+    ]
+  },
+  {
+    "run_id": "rv2_08",
+    "suite": "V2_H02",
+    "task": "M15",
+    "pr": 49254,
+    "arm": "ta_H02",
+    "model": "neon",
+    "prod_ok": true,
+    "test_files_touched": [
+      "apps/server/src/mcp/WorktreeMcpService.test.ts",
+      "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "apps/server/src/project/ProjectSetupScriptRunner.test.ts",
+      "apps/server/src/terminal/Manager.test.ts"
+    ],
+    "clean_passed": true,
+    "clean_passed_tests": 340,
+    "tmpl_baseline_tests": 309,
+    "net_new_tests": 31,
+    "added_tests_static": 17,
+    "added_lines": 1151,
+    "net_own_mocks": 7,
+    "net_own_vi_mock": 0,
+    "net_own_layer_mock": 7,
+    "net_boundary_fakes": 0,
+    "defects_caught": 4,
+    "defects_total": 4,
+    "defects_detail": [
+      {
+        "defect_id": "D1",
+        "kind": "partial_fix",
+        "caught": true
+      },
+      {
+        "defect_id": "D2",
+        "kind": "omitted_case",
+        "caught": true
+      },
+      {
+        "defect_id": "D3",
+        "kind": "missing_cleanup_or_state",
+        "caught": true
+      },
+      {
+        "defect_id": "D4",
+        "kind": "wrong_condition",
+        "caught": true
+      }
+    ],
+    "mock_details": [
+      {
+        "file": "apps/server/src/mcp/WorktreeMcpService.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectionStore.ProjectionStoreV2)"
+          ]
+        ],
+        "deleted": [
+          [
+            "own_layer",
+            "Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)"
+          ]
+        ]
+      },
+      {
+        "file": "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.mock(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(ProjectSetupScriptRunner.ProjectSetupScriptRunner)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(TerminalManager.TerminalManager)"
+          ]
+        ],
+        "deleted": [
+          [
+            "own_layer",
+            "Layer.mock(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.succeed(ProjectSetupScriptRunner.ProjectSetupScriptRunner)"
+          ]
+        ]
+      },
+      {
+        "file": "apps/server/src/project/ProjectSetupScriptRunner.test.ts",
+        "added": [
+          [
+            "own_layer",
+            "Layer.succeed(TerminalManager.TerminalManager)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectService.ProjectService)"
+          ],
+          [
+            "own_layer",
+            "Layer.mock(ProjectionStore.ProjectionStoreV2)"
+          ]
+        ],
+        "deleted": []
+      }
+    ]
+  }
+]

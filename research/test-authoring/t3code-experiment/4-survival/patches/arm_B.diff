@@ -1,0 +1,18 @@
+--- skill_C/test-authoring/SKILL.md	2026-12-29 19:09:33.342225430 +0000
++++ skill_B/test-authoring/SKILL.md	2026-12-29 19:10:18.740013741 +0000
+@@ -374,8 +374,13 @@
+   is the contract**: an outbound command to an unmanaged out-of-process dependency, or a call the behavior
+   promises to avoid. Leave the real thing only where it is slow, non-deterministic, or cannot be constructed
+   in the test. A fake is a working implementation with a shortcut (an in-memory store); a stub returns canned values. A
+-  mock of an in-process collaborator tests a fiction. `Unavoidable` is a claim: the reviewer asks which of the three
+-  reasons applies, and which side effects the double drops.
++  mock of an in-process collaborator tests a fiction. What a double is depends on what it does, not on what installs
++  it: a replacement that returns canned values for one of the project's own in-process units is such a mock, whether a
++  mocking library, a module replacement, or the dependency-injection container (a layer, a provider, a binding)
++  supplies it. For such a unit the test takes the real implementation, or the test assembly the package already has,
++  and replaces only what that unit reaches outside the process. Where neither is available and building the real one
++  would itself need stubs of other in-process units, stub that one unit, and say in the test why. `Unavoidable` is a
++  claim: the reviewer asks which of the three reasons applies, and which side effects the double drops.
+ - **Do not mock types you do not own.** A mock of a library class encodes today's assumption about the library, and
+   the test keeps passing after the library changes its answer. Wrap the type and fake the wrapper, or use the real
+   implementation.

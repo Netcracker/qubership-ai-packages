@@ -1,0 +1,242 @@
+{
+ "run_id": "r6a56b919",
+ "slot": "M55",
+ "pr": 23532,
+ "arm": "B",
+ "model": "opus",
+ "rep": "1",
+ "run_dir": "/home/t3/tmp/fable-hyp/exp/runs/r6a56b919",
+ "created": "2026-12-29T12:05:25",
+ "vpi_s": 2.69,
+ "test_files": [
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+  "packages/client-runtime/src/state/server.test.ts"
+ ],
+ "product_changed": [],
+ "per_file": {
+  "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts": {
+   "added": 248,
+   "deleted": 92,
+   "new_file": false
+  },
+  "packages/client-runtime/src/state/server.test.ts": {
+   "added": 265,
+   "deleted": 14,
+   "new_file": false
+  }
+ },
+ "added_lines": 513,
+ "tests_added": 15,
+ "added_test_names": [
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream a boot-service update that loses its connection after progress waits for a compatible host"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream a respawn update that loses its connection after progress waits for a compatible host"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream fails without unblocking the host when no compatible version comes back"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream fails without waiting for a restart on a connection lost before any progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream fails without waiting for a restart on a desktop update that loses its connect\u2026"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream fails without waiting for a restart on a server failure after progress"
+  ],
+  [
+   "packages/client-runtime/src/connection/outdatedHostUpdate.test.ts",
+   "updateOutdatedHost over the progress stream stays interrupted when it is cancelled after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream a boot-service update that loses its connection after progress waits for the target version"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream a respawn update that loses its connection after progress waits for the target version"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream fails at once on a connection lost before any progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream fails at once on a desktop update that loses its connect\u2026"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream fails at once on a server failure after progress"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream fails at once on a stream that ends after progress witho\u2026"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream reports an unconfirmed outcome when the target version never arrives"
+  ],
+  [
+   "packages/client-runtime/src/state/server.test.ts",
+   "updateServer over the progress stream tracks a completed update by its id when the connection closes afterwards"
+  ]
+ ],
+ "lost_test_names": [],
+ "doubles": {
+  "own_vi_mock": 0,
+  "own_layer": 5,
+  "own_total": 5,
+  "boundary_layer": 3,
+  "own_layer_tags": [
+   "ConnectionResolver",
+   "EnvironmentRegistry",
+   "RelayEnvironmentDiscovery",
+   "EnvironmentRegistry",
+   "Persistence"
+  ],
+  "vi_fn": 0,
+  "vi_spyOn": 0
+ },
+ "clean_passed": true,
+ "clean_failed_names": [],
+ "clean_wall_ms": 2128.8,
+ "defects": [
+  {
+   "defect_id": "D1",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a server failure after progress",
+    "updateServer over the progress stream fails at once on a server failure after progress"
+   ]
+  },
+  {
+   "defect_id": "D2",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer over the progress stream fails at once on a connection lost before any progress"
+   ]
+  },
+  {
+   "defect_id": "D3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "updateServer over the progress stream fails at once on a desktop update that loses its connect\u2026"
+   ]
+  },
+  {
+   "defect_id": "D4",
+   "kind": "partial_fix",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream a boot-service update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream a respawn update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream fails without unblocking the host when no compatible version comes back"
+   ]
+  },
+  {
+   "defect_id": "X1",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a connection lost before any progress",
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a desktop update that loses its connect\u2026"
+   ]
+  },
+  {
+   "defect_id": "X2",
+   "kind": "mechanical:true",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream a boot-service update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream a respawn update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream fails without unblocking the host when no compatible version comes back"
+   ]
+  },
+  {
+   "defect_id": "X3",
+   "kind": "mechanical:or",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 3,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream a boot-service update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream a respawn update that loses its connection after progress waits for a compatible host",
+    "updateOutdatedHost over the progress stream fails without unblocking the host when no compatible version comes back"
+   ]
+  },
+  {
+   "defect_id": "X4",
+   "kind": "mechanical:eq",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer over the progress stream a boot-service update that loses its connection after progress waits for the target version",
+    "updateServer over the progress stream fails at once on a desktop update that loses its connect\u2026"
+   ]
+  },
+  {
+   "defect_id": "X5",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 6,
+   "failed_names": [
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a connection lost before any progress",
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a server failure after progress",
+    "updateOutdatedHost over the progress stream fails without waiting for a restart on a desktop update that loses its connect\u2026",
+    "updateServer over the progress stream fails at once on a connection lost before any progress",
+    "updateServer over the progress stream fails at once on a server failure after progress",
+    "updateServer over the progress stream fails at once on a desktop update that loses its connect\u2026"
+   ]
+  },
+  {
+   "defect_id": "X6",
+   "kind": "mechanical:and",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "updateServer over the progress stream fails at once on a connection lost before any progress",
+    "updateServer over the progress stream fails at once on a desktop update that loses its connect\u2026"
+   ]
+  }
+ ],
+ "caught_seeded": 4,
+ "caught_mech": 6,
+ "n_seeded": 4,
+ "n_mech": 6
+}

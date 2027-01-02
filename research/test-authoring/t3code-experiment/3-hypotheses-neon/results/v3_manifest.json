@@ -1,0 +1,98 @@
+[
+  {
+    "run_id": "rv3_01",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "mut_only",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_01"
+  },
+  {
+    "run_id": "rv3_02",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "mut_only",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_02"
+  },
+  {
+    "run_id": "rv3_03",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_base",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_03"
+  },
+  {
+    "run_id": "rv3_04",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_base",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_04"
+  },
+  {
+    "run_id": "rv3_05",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_H03",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_05"
+  },
+  {
+    "run_id": "rv3_06",
+    "suite": "V3_H03",
+    "task": "GO1",
+    "arm": "ta_H03",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_06"
+  },
+  {
+    "run_id": "rv3_07",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "mut_only",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_07"
+  },
+  {
+    "run_id": "rv3_08",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "mut_only",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_08"
+  },
+  {
+    "run_id": "rv3_09",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_base",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_09"
+  },
+  {
+    "run_id": "rv3_10",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_base",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_10"
+  },
+  {
+    "run_id": "rv3_11",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_H03",
+    "model": "opus",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_11"
+  },
+  {
+    "run_id": "rv3_12",
+    "suite": "V3_H03",
+    "task": "JAVA1",
+    "arm": "ta_H03",
+    "model": "neon",
+    "run_dir": "/home/t3/research/2026-12-29-skill-hypotheses-neon/runs/rv3_12"
+  }
+]

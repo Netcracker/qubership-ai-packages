@@ -1,0 +1,101 @@
+{
+ "run_id": "r1687622e",
+ "slot": "M58",
+ "arm": "A",
+ "model": "neon",
+ "defects": [
+  {
+   "defect_id": "E1",
+   "kind": "omitted_case",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "withheld file diffs advertises withheldFileDiff capability for single-file diff reads"
+   ]
+  },
+  {
+   "defect_id": "E2",
+   "kind": "interaction",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson lists only files whose diff GitLab omitted as too large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E3",
+   "kind": "wrong_condition",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "decodeMergeRequestDiffsJson lists only files whose diff GitLab omitted as too large or collapsed",
+    "decodeMergeRequestDiffsJson does not mark a slice truncated or withheld when hunks are present alongside too_large or collapsed"
+   ]
+  },
+  {
+   "defect_id": "E4",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files fails a byte-truncated raw_diffs response even when the requested file appears before the cut"
+   ]
+  },
+  {
+   "defect_id": "E5",
+   "kind": "boundary",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files truncates withheld file hunk lines past 1,000 characters while keeping 1,000-character lines whole"
+   ]
+  },
+  {
+   "defect_id": "E6",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 1,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files skips omitted file stats and withheldFilesReadable for a commit diff"
+   ]
+  },
+  {
+   "defect_id": "E7",
+   "kind": "state_left_behind",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 2,
+   "failed_names": [
+    "legacy GitLab diff requests through GitLabCli omits withheldFilesReadable on legacy changes without withheld files",
+    "legacy GitLab diff requests through GitLabCli reads omitted file stats on legacy changes without marking withheld files readable"
+   ]
+  },
+  {
+   "defect_id": "E8",
+   "kind": "error_handling",
+   "applied": true,
+   "caught": true,
+   "load_error": false,
+   "failed_tests": 4,
+   "failed_names": [
+    "GitLabPullRequestCli.layer withheld diff files reads omitted file stats for withheld files on page 1 with withheldFilesReadable set",
+    "GitLabPullRequestCli.layer withheld diff files omits omittedFileStats when GraphQL stats match none of the page's withheld files",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with a command error",
+    "GitLabPullRequestCli.layer withheld diff files keeps the diff page without omittedFileStats when the stats read fails with unreadable JSON"
+   ]
+  }
+ ]
+}

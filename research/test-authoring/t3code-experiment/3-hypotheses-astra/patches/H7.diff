@@ -1,0 +1,13 @@
+--- a/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
++++ b/agent-packages/test-authoring/.apm/skills/test-authoring/SKILL.md
+@@ -279,8 +279,8 @@
+   For a duration, control the clock (§8) or assert the relation between the configured values where the code reads them,
+   rather than waiting the duration out. Where the first case cannot pass because the other limit is fixed outside the
+   documented configuration, the defect is in the code, not in the test.
+-- **A decision table when the outcome depends on a combination of conditions.** One case per feasible column, so the
+-  happy column is not the only one tested.
++- **A decision table when the outcome depends on a combination of conditions.** Merge columns that differ only in a
++  condition the specification makes irrelevant for that outcome. Keep each distinct reason for the outcome.
+ - **A state-transition test when the behavior depends on history.** Every valid transition once; each invalid transition
+   as a case of its own.
+ - **The state the system starts from, where the change reads or replaces what an earlier version left behind.** A
