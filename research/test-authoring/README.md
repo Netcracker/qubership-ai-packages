@@ -176,7 +176,10 @@ from `production-paths` restored to the base. Both runs use the session's tests.
 directory holds `result.diff`, `result-note.md`, `result-build.txt`, and `run.txt`, plus `skill-tree` for a pinned
 run. Use a fresh `--run-name` for each run; the runner refuses a destination that already holds results, even
 from another output name, and uses `RUN_NAME` if you omit `--run-name`.
-With `--keep-workspace`, the runner prints the retained temporary directory, with the checkout under `session/`.
+The runner deletes its temporary directory once the results are written. Add `--keep-workspace` only when you need the
+checkout after that, such as to run a case's `mutants.sh` or read the full Gradle logs. The runner then prints the
+directory, with the checkout under `session/`; delete it when you are done. A run that fails or is interrupted after
+the session starts can keep the directory without the flag and prints its path; delete that one too.
 A dry run prepares the prompt and command and skips the fetch and builds.
 
 For a repository case that already has a tagged fix, put the tag in `tag` in place of the patch and commit

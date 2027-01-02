@@ -89,7 +89,8 @@ scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
 ```
 
 `--keep-workspace` retains and prints the temporary directory. To grade check 2, run
-`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/session`.
+`research/test-authoring/cases/paas-mediation-167-rewrite/mutants.sh <that directory>/session`,
+then delete the directory.
 
 ## Red on the base
 

@@ -61,7 +61,7 @@ From the repository root, pass `--rev` for the commit that holds the skill under
 scripts/run_skill_case.py --workspace repository --rev HEAD --no-companion \
   --skill agent-packages/test-authoring/.apm/skills/test-authoring \
   --gradle-tests research/test-authoring/cases/gradle-nullaway.json \
-  --run-name trial-1 --keep-workspace \
+  --run-name trial-1 \
   research/test-authoring/cases/nullaway-1834-rewrite <model> result
 ```
 
@@ -72,8 +72,9 @@ every installed skill, every user rule, and every `CLAUDE.md` out of the session
 file to the system prompt, where a consumer's session would have it.
 
 The session may run the build, as a writer of tests would. Whatever it ran, the script then runs the test classes the
-session changed, on the fix and on the base `09fdea5a`, and records the failures in `result-build.txt`. The script
-prints the temporary directory, which holds the NullAway tree and the two build logs.
+session changed, on the fix and on the base `09fdea5a`, and records the failures in `result-build.txt`. To read
+the NullAway tree and the two build logs afterwards, add `--keep-workspace`: the script then keeps the temporary
+directory that holds them and prints its path.
 
 ## Checks
 
