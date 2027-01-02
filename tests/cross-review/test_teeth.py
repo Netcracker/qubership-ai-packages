@@ -61,12 +61,11 @@ class TeethTest(unittest.TestCase):
         with open(os.path.join(self.dir, name), "rb") as f:
             return f.read()
 
-    def teeth(self, rules, expect=None, find="fixed", replace="broken", edits=None, glob="reports/TEST-*.xml"):
+    def teeth(self, rules, expect, find="fixed", replace="broken", edits=None, glob="reports/TEST-*.xml"):
         """Run one revert of app.txt and return the exit code and combined output."""
         self.write("rules.json", json.dumps(rules).encode())
-        revert = {"id": "F-001", "edits": edits or [{"file": "app.txt", "find": find, "replace": replace}]}
-        if expect:
-            revert["expect"] = expect
+        revert = {"id": "F-001", "expect": expect,
+                  "edits": edits or [{"file": "app.txt", "find": find, "replace": replace}]}
         config = {"command": [sys.executable, "suite.py", str(self.seen)], "results_glob": glob,
                   "reverts": [revert]}
         return self.invoke(config)
@@ -78,7 +77,7 @@ class TeethTest(unittest.TestCase):
                               env=dict(self.env, TMPDIR=self.scratch), capture_output=True, encoding="utf-8")
         return proc.returncode, proc.stdout + proc.stderr
 
-    def reports(self, baseline, reverted, expect=None):
+    def reports(self, baseline, reverted, expect):
         self.write("app.txt", b"fixed")
         self.write("suite.py", b"""
 import json
@@ -97,7 +96,7 @@ for index, xml in enumerate(contents):
         for files in [[], ["<truncated"], [valid, "<truncated"], ["<testsuite/>"],
                       ['<testsuite><testcase name="test"><skipped/></testcase></testsuite>']]:
             with self.subTest(files=files):
-                code, out = self.reports(files, [valid])
+                code, out = self.reports(files, [valid], ["test"])
                 self.assertEqual(2, code, out)
                 self.assertIn("baseline: NO RESULT", out)
 
@@ -108,9 +107,9 @@ for index, xml in enumerate(contents):
         other = '<testcase classname="B" name="check"/>'
         other_error = '<testcase classname="B" name="check"><error/></testcase>'
         for before, after, expect, result in [
-            (other, other + failed, None, "NO TEETH"),
+            (other, other + failed, ["A.check"], "NO TEETH"),
             (other + skipped, other + failed, ["A.check"], "NO TEETH"),
-            (passed, passed, None, "NO TEETH"),
+            (passed, passed, ["A.check"], "NO TEETH"),
             (passed, failed, ["check"], "teeth"),
             (passed + other_error, failed + other_error, ["A.check"], "teeth"),
             (passed + other, failed + other, ["check"], "PARTIAL"),
@@ -128,7 +127,7 @@ for index, xml in enumerate(contents):
         valid = '<testsuite><testcase name="test"/></testsuite>'
         for files, reason in [([], "no report written"), (["<truncated"], "TEST-0.xml")]:
             with self.subTest(files=files):
-                code, out = self.reports([valid], files)
+                code, out = self.reports([valid], files, ["test"])
                 self.assertEqual(1, code, out)
                 self.assertIn("F-001: NO RESULT", out)
                 self.assertIn(reason, out)
@@ -142,7 +141,7 @@ if pathlib.Path("app.txt").read_bytes() == b"broken":
 else:
     pathlib.Path("TEST.xml").write_text('<testsuite><testcase name="test"/></testsuite>')
 """)
-        code, out = self.teeth({}, glob="TEST.xml")
+        code, out = self.teeth({}, expect=["test"], glob="TEST.xml")
         self.assertEqual(-signal.SIGTERM, code, out)
         self.assertEqual(b"fixed", self.read("app.txt"))
 
@@ -156,7 +155,7 @@ if Path("app.txt").read_bytes() == b"broken":
     time.sleep(2)
 """)
         code, out = self.invoke({"command": [sys.executable, "suite.py"], "results_glob": "TEST.xml",
-                                 "timeout": 1, "reverts": [{"id": "slow", "edits": [
+                                 "timeout": 1, "reverts": [{"id": "slow", "expect": ["test"], "edits": [
                                      {"file": "app.txt", "find": "fixed", "replace": "broken"}]}]})
         self.assertEqual(1, code, out)
         self.assertIn("slow: NO RESULT", out)
@@ -202,7 +201,7 @@ else:
 Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcase></testsuite>')
 """)
         shared = {"command": [sys.executable, "suite.py"], "results_glob": "TEST.xml"}
-        revert = {"restore_from": "HEAD", "paths": ["old.txt", "new.txt", "tracked.txt"]}
+        revert = {"expect": ["test"], "restore_from": "HEAD", "paths": ["old.txt", "new.txt", "tracked.txt"]}
         os.mkdir(os.path.join(self.dir, "checks"))
         self.write("checks/_config.json", json.dumps(shared).encode())
         for name in ("first", "second"):
@@ -225,19 +224,24 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
         self.write("app.txt", b"fixed")
         self.write("rules.json", b'{"tests": {"regression":"when-broken"}}')
         edit = {"file": "app.txt", "find": "fixed", "replace": "broken"}
-        revert = {"id": "one", "edits": [edit]}
+        revert = {"id": "one", "expect": ["regression"], "edits": [edit]}
+        unnamed = {"id": "one", "edits": [edit]}
         for reason, reverts, args in [
             ("absent", [revert], ["--only", "absent"]),
             ("absent", [revert], ["--only", "one", "--only", "absent"]),
             ("no revert", [], []),
             ("duplicate", [revert, revert], []),
             ("expects", [dict(revert, expects=["unrelated"])], []),
-            ("expect", [dict(revert, expect=[])], []),
+            ("one: expect must list the tests", [unnamed], []),
+            ("one: expect must list the tests", [unnamed], ["--baseline-only"]),
+            ("one: expect must list the tests", [unnamed, dict(revert, id="two")], ["--only", "two"]),
+            ("one: expect must list the tests", [dict(revert, expect=[])], []),
+            ("one: expect must list the tests", [dict(revert, expect="regression")], []),
             ("match", [dict(revert, edits=[dict(edit, match="fixed")])], []),
             ("repository-relative", [dict(revert, edits=[dict(edit, file="../app.txt")])], []),
             ("repository-relative", [dict(revert, paths=[self.dir], restore_from="HEAD")], []),
         ]:
-            with self.subTest(reason=reason, args=args):
+            with self.subTest(reason=reason, reverts=reverts, args=args):
                 code, out = self.invoke({"command": [sys.executable, "suite.py"],
                                          "results_glob": "reports/*.xml", "reverts": reverts}, *args)
                 self.assertNotEqual(0, code, out)
@@ -254,7 +258,8 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
         self.assertEqual(0, code, out)
         code, out = self.invoke({}, "--dir", "checks", "--all")
         self.assertNotEqual(0, code, out)
-        self.write("checks/fix.json", b'{"edits":[{"file":"app.txt","find":"fixed","replace":"broken"}]}')
+        self.write("checks/fix.json", b'{"expect":["regression"],'
+                                      b'"edits":[{"file":"app.txt","find":"fixed","replace":"broken"}]}')
         code, out = self.invoke({}, "--dir", "checks", "--only", "fix")
         self.assertEqual(0, code, out)
         self.assertIn("fix: teeth", out)
@@ -271,7 +276,7 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
 
     def test_a_revert_that_stops_at_an_unmatched_edit_puts_back_the_original_bytes(self):
         self.write("app.txt", b"fixed\r\nsecond\r\n")
-        code, out = self.teeth({"tests": {"regression": "when-broken"}},
+        code, out = self.teeth({"tests": {"regression": "when-broken"}}, expect=["regression"],
                                edits=[{"file": "app.txt", "find": "fixed", "replace": "broken"},
                                       {"file": "app.txt", "find": "absent", "replace": "x"}])
         self.assertEqual((1, "PATCH"), (code, out.splitlines()[-1].split()[0]), out)
@@ -311,7 +316,7 @@ Path("TEST.xml").write_text(f'<testsuite><testcase name="test">{result}</testcas
 
     def test_a_failing_exit_with_no_failed_test_gives_the_baseline_no_result(self):
         self.write("app.txt", b"fixed\n")
-        code, out = self.teeth({"tests": {"regression": "when-broken"}, "exit": 3})
+        code, out = self.teeth({"tests": {"regression": "when-broken"}, "exit": 3}, expect=["regression"])
         self.assertEqual(2, code, out)
         self.assertIn("baseline: NO RESULT — exit 3, no failed test in the reports", out)
 

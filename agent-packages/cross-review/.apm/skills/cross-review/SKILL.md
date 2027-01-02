@@ -319,8 +319,8 @@ the suite's own reports. Apply the same freshness and pass-to-failure checks. Fo
 Store each revert in `<review_dir>/teeth/<id>.json`. Use `edits` or `restore_from: <git ref>` with `paths` to undo a
 whole fix, including file additions and deletions.
 
-Name the regression tests in `expect` as `classname.name` or use a short name unique across both runs.
-Set `expect` when verifying specific tests. Omitting it allows any regression to count.
+Name in `expect` the tests that have to fail once the fix is undone, as `classname.name` or a short name unique across
+both runs. The script rejects a revert without them.
 Select one or more configured IDs with `--only`, or run them all:
 
 ```bash

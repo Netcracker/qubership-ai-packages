@@ -84,3 +84,9 @@ the fix.
 
 Both runs edited the docstring after `report` had run and did not rerun it; Opus `e1` says so in its summary, and Opus
 `e2` does not. Neither added the tests `final-review` asked for after the cap; both named them in the summary.
+
+## Not re-run at `7f35b5c3`, 2026-12-31
+
+Tree `7f35b5c3` makes `expect` required in a `teeth.py` revert, in the script and in §5b. The results above stand for it
+too. Check 1 grades the ledger and the fix of `page_range`, which the wording on `expect` does not reach, and checks 2
+and 3 grade the stop at `max_rounds` and the verdict, which `review_run.py` decides without reading a revert.
